@@ -97,9 +97,9 @@
       <p class="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
         <span class="font-mono text-foreground">{s.model}</span>
         <span>·</span>
-        <span class="tabular-nums"
-          >{usdMicros(s.spendUsdMicros)} of {usdMicros(s.budgetUsdMicros)}</span
-        >
+        <span class="tabular-nums">
+          {usdMicros(s.spendUsdMicros)} of {usdMicros(s.budgetUsdMicros)}
+        </span>
         <span>·</span>
         <span class="capitalize">{status.replace('_', ' ')}</span>
       </p>

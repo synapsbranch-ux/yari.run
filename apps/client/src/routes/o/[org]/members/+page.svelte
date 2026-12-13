@@ -39,9 +39,9 @@
             <p class="font-medium">{m.name}</p>
             {#if m.email}<p class="text-xs text-muted-foreground">{m.email}</p>{/if}
           </td>
-          <td class="px-4 py-3"
-            ><Badge variant="outline" class="rounded-md">{KIND[m.kind] ?? m.kind}</Badge></td
-          >
+          <td class="px-4 py-3">
+            <Badge variant="outline" class="rounded-md">{KIND[m.kind] ?? m.kind}</Badge>
+          </td>
           <td class="px-4 py-3">
             <div class="flex flex-wrap gap-1">
               {#each (grants.data ?? []).filter((g) => g.principalId === m.id) as g (g.id)}

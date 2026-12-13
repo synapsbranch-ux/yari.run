@@ -273,9 +273,9 @@ Pinned versions of the main pieces, checked against the registries and docs on t
 | Area | Versions |
 | --- | --- |
 | Database and infra | PostgreSQL 18.6, Zitadel v4.20.1, LiteLLM `v1.83.14-stable.patch.3` (`litellm-database`), OpenHands agent server 1.60.1 |
-| Go libraries | connect 1.21.1, pgx 5.12.0, River 0.51.1, go-oidc 3.21.0, MCP go-sdk 1.8.0, Docker SDK (`moby/moby/client`) 0.6.2, cobra 1.10, oapi-codegen 2.8.2 |
-| Go tools (`tool` directives) | buf 1.75.0, sqlc 1.31.1, goose 3.29.0, protoc-gen-go, protoc-gen-connect-go. buf requires an unreleased `google.golang.org/protobuf` snapshot, which `go.mod` therefore pins |
-| TypeScript | Svelte 5.57.3, SvelteKit 3.1.1, adapter-static 4.0.1, Vite 8.3.6, Tailwind 4.3.5, shadcn-svelte 1.8.0, @xyflow/svelte 1.7.1, TanStack Svelte Query 6.4.1, TypeScript 6.0.3, protobuf-es and Connect-ES 2.x |
+| Go libraries | connect 1.21.1, pgx 5.13.0, River 0.51.2, go-oidc 3.22.0, MCP go-sdk 1.9.1, Docker SDK (`moby/moby/client`) 0.6.4, cobra 1.10, oapi-codegen 2.8.2 |
+| Go tools (`tool` directives) | buf 1.75.0, sqlc 1.31.1, goose 3.30.2, protoc-gen-go, protoc-gen-connect-go. buf requires an unreleased `google.golang.org/protobuf` snapshot, which `go.mod` therefore pins |
+| TypeScript | Svelte 5.60.2, SvelteKit 3.5.2, adapter-static 4.0.1, Vite 8.4.2, Tailwind 4.3.5, shadcn-svelte 1.8.2, @xyflow/svelte 1.7.1, TanStack Svelte Query 6.4.10, TypeScript 6.0.3, protobuf-es and Connect-ES 2.x |
 | Shells | Tauri 2.12.5 (plugin-notification 2.8.0), Capacitor 8.6.0 (local-notifications 8.3.1, `@aparajita/capacitor-secure-storage` 8.0.1) |
 
 Mobile secure storage uses `@aparajita/capacitor-secure-storage` (Android Keystore with AES-GCM, iOS Keychain), chosen over `capacitor-secure-storage-plugin` because it is more recently maintained and typed. Tokens never go to Preferences or localStorage.

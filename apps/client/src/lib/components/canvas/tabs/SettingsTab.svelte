@@ -41,8 +41,10 @@
         variant="outline"
         size="sm"
         class="mt-3"
-        onclick={() => canvas.removeDraft(service.id)}>Remove draft</Button
+        onclick={() => canvas.removeDraft(service.id)}
       >
+        Remove draft
+      </Button>
     {:else}
       <p class="text-[13px] font-medium">Delete service</p>
       <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -54,15 +56,19 @@
           variant="outline"
           size="sm"
           class="mt-3"
-          onclick={() => canvas.unstageDelete(service.id)}>Keep this service</Button
+          onclick={() => canvas.unstageDelete(service.id)}
         >
+          Keep this service
+        </Button>
       {:else}
         <Button
           variant="destructive"
           size="sm"
           class="mt-3"
-          onclick={() => canvas.stageDelete(service)}>Add delete to Plan</Button
+          onclick={() => canvas.stageDelete(service)}
         >
+          Add delete to Plan
+        </Button>
       {/if}
     {/if}
   </div>

@@ -59,8 +59,9 @@
 
 <nav aria-label="Breadcrumb" class="flex min-w-0 items-center text-[13px]">
   {#each levels as level, i (level.label)}
-    {#if i > 0}<span class="px-0.5 text-muted-foreground/50 select-none" aria-hidden="true">/</span
-      >{/if}
+    {#if i > 0}<span class="px-0.5 text-muted-foreground/50 select-none" aria-hidden="true">
+        /
+      </span>{/if}
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         class="flex max-w-[160px] items-center gap-1 rounded-md px-1.5 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 {i ===

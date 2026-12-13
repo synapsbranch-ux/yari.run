@@ -149,9 +149,9 @@
       {#if startError}<p class="text-xs text-destructive">{startError}</p>{/if}
       <div class="flex justify-end gap-2">
         {#if list.length > 0}
-          <Button type="button" variant="ghost" size="sm" onclick={() => (composing = false)}
-            >Cancel</Button
-          >
+          <Button type="button" variant="ghost" size="sm" onclick={() => (composing = false)}>
+            Cancel
+          </Button>
         {/if}
         <Button type="submit" size="sm" disabled={starting || !goal.trim()}>Start session</Button>
       </div>

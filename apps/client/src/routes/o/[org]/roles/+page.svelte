@@ -19,9 +19,9 @@
       <p class="mt-1 text-xs text-muted-foreground">{r.summary}</p>
       <div class="mt-3 flex flex-wrap gap-1.5">
         {#each r.permissions as perm (perm)}
-          <code class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
-            >{perm}</code
-          >
+          <code class="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+            {perm}
+          </code>
         {/each}
       </div>
     </article>

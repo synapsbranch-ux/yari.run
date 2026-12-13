@@ -65,3 +65,10 @@ Two tests feed the fake AWS-style key `AKIAABCDEFGHIJKLMNOP` through the sandbox
 ## D-015 (2026-12-13): local verification environment
 
 Docker Hub rate-limited this work environment, so local database tests ran against PostgreSQL 16 instead of the pinned 18.6 image. CI runs the pinned `postgres:18.6`. `vuln.go.dev` is not reachable from this environment, so `govulncheck` runs only in CI.
+
+## D-016 (2026-12-13): version refresh in M1 (minor and patch only)
+
+Checked every direct dependency against npm and the Go module proxy on 2026-12-13 and moved to the newest minor or patch release (Svelte, SvelteKit, Vite, TanStack Query, bits-ui, Connect-ES, pgx, River, go-oidc, MCP Go SDK, Docker SDK, goose and others). Two rules held:
+
+- **pnpm's minimum release age policy is never bypassed.** Svelte 5.61.0 was published hours earlier and is refused by that policy, so 5.60.2 is used.
+- **Major upgrades wait for the milestone that tests them:** `@xyflow/svelte` 2.x moves with the canvas work in M5, Capacitor 9 with the mobile work in M5. `google.golang.org/protobuf` stays on the snapshot `buf` needs; the only newer release is a release candidate.

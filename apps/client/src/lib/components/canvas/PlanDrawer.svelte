@@ -132,9 +132,9 @@
               : `Plan ${sent.id} is being applied to ${ctx.environment.name}.`}
           </p>
           {#if sent.requiresApproval}
-            <Button href="/approvals" variant="outline" size="sm" class="mt-4"
-              >Open approvals</Button
-            >
+            <Button href="/approvals" variant="outline" size="sm" class="mt-4">
+              Open approvals
+            </Button>
           {/if}
         </div>
       {:else if loading}
@@ -170,17 +170,21 @@
                 variant="outline"
                 size="sm"
                 disabled={decide.isPending}
-                onclick={() => decide.mutate({ id: plan.id, approve: false })}>Reject</Button
+                onclick={() => decide.mutate({ id: plan.id, approve: false })}
               >
+                Reject
+              </Button>
               <Button
                 size="sm"
                 disabled={decide.isPending}
-                onclick={() => decide.mutate({ id: plan.id, approve: true })}>Approve</Button
+                onclick={() => decide.mutate({ id: plan.id, approve: true })}
               >
+                Approve
+              </Button>
             {:else}
-              <span class="text-xs text-muted-foreground capitalize"
-                >{plan.status.replace('_', ' ')}</span
-              >
+              <span class="text-xs text-muted-foreground capitalize">
+                {plan.status.replace('_', ' ')}
+              </span>
             {/if}
           {:else}
             <Button variant="outline" size="sm" onclick={() => close(false)}>Cancel</Button>

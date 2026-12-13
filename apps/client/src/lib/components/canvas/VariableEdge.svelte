@@ -52,7 +52,9 @@
         'rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] leading-none whitespace-nowrap text-muted-foreground',
         selected && 'border-primary text-foreground'
       )}
-      title={variables.map((v) => v.name).join(', ')}>{label}</span
+      title={variables.map((v) => v.name).join(', ')}
     >
+      {label}
+    </span>
   </EdgeLabel>
 {/if}

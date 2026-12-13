@@ -66,10 +66,9 @@
 </script>
 
 <svelte:window {onkeydown} />
-<svelte:head
-  ><title>{ctx ? `${ctx.project.name} · ${ctx.environment.name}` : 'Canvas'} · yari.run</title
-  ></svelte:head
->
+<svelte:head>
+  <title>{ctx ? `${ctx.project.name} · ${ctx.environment.name}` : 'Canvas'} · yari.run</title>
+</svelte:head>
 
 <div class="flex h-dvh flex-col">
   <header class="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
@@ -143,9 +142,9 @@
                 class="mt-3"
                 onclick={() => (canvas.paletteOpen = true)}
               >
-                What would you like to create? <kbd class="ml-1 text-[11px] text-muted-foreground"
-                  >{shortcut}</kbd
-                >
+                What would you like to create? <kbd class="ml-1 text-[11px] text-muted-foreground">
+                  {shortcut}
+                </kbd>
               </Button>
             </div>
           </div>

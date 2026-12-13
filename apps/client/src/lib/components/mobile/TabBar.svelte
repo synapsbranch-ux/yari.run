@@ -43,8 +43,9 @@
           {#if t.href === '/m/approvals' && pending > 0}
             <span
               class="absolute top-1.5 left-1/2 ml-2 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground"
-              >{pending}</span
             >
+              {pending}
+            </span>
           {/if}
         </a>
       </li>

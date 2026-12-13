@@ -14,5 +14,7 @@
   class={cn(
     'inline-flex h-[18px] items-center rounded-full border border-border bg-muted/40 px-1.5 text-[10.5px] leading-none font-medium whitespace-nowrap text-muted-foreground',
     className
-  )}>{name ?? providerLabel(provider)}</span
+  )}
 >
+  {name ?? providerLabel(provider)}
+</span>

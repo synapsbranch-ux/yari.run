@@ -35,9 +35,9 @@
             </p>
             <p class="mt-0.5 truncate text-xs text-muted-foreground">{e.target} · {e.scope.name}</p>
           </div>
-          <time class="shrink-0 text-[11px] text-muted-foreground" datetime={e.occurredAt}
-            >{relativeTime(e.occurredAt)}</time
-          >
+          <time class="shrink-0 text-[11px] text-muted-foreground" datetime={e.occurredAt}>
+            {relativeTime(e.occurredAt)}
+          </time>
         </li>
       {/each}
     </ul>
