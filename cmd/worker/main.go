@@ -19,6 +19,7 @@ import (
 	"github.com/synapsbranch-ux/yari.run/agent/prompts"
 	"github.com/synapsbranch-ux/yari.run/internal/agent"
 	agentfake "github.com/synapsbranch-ux/yari.run/internal/agent/fake"
+	brokerclient "github.com/synapsbranch-ux/yari.run/internal/broker/client"
 	"github.com/synapsbranch-ux/yari.run/internal/config"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
 	"github.com/synapsbranch-ux/yari.run/internal/gateway"
@@ -59,13 +60,22 @@ func run() error {
 	}
 	defer pool.Close()
 
-	// The scaffold applies plans with in-memory fakes: no provider credentials, no network.
-	registry, err := all.Fake(catalog.MustLoad())
+	// Plans apply through the real adapters. Provider credentials stay in the credential broker:
+	// the worker only holds its own broker token and per-plan leases.
+	registry, err := all.Default(catalog.MustLoad())
+	if err != nil {
+		return err
+	}
+	brokerURL, brokerToken := os.Getenv("YARI_BROKER_URL"), os.Getenv("YARI_BROKER_WORKER_TOKEN")
+	if brokerURL == "" || brokerToken == "" {
+		return fmt.Errorf("YARI_BROKER_URL and YARI_BROKER_WORKER_TOKEN are required: plans apply through the credential broker")
+	}
+	broker, err := brokerclient.New(brokerURL, brokerToken)
 	if err != nil {
 		return err
 	}
 
-	deps := jobs.Deps{Pool: pool, Registry: registry, Leaser: jobs.FakeLeaser{}, Config: cfg}
+	deps := jobs.Deps{Pool: pool, Registry: registry, Leases: jobs.BrokerLeases{Client: broker}, Config: cfg}
 	var live *jobs.LiveSessions
 	if cfg.LiteLLMMasterKey == "" {
 		slog.Warn("LITELLM_MASTER_KEY is not set: agent sessions are disabled, plan applies still run")

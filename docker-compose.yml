@@ -62,6 +62,18 @@ services:
       retries: 30
       start_period: 20s
 
+  # Key service for the credential broker. LOCAL DEVELOPMENT ONLY: dev mode keeps keys in memory
+  # and unseals itself. Production runs a sealed, persistent OpenBao (docs/threat-model-broker.md).
+  openbao:
+    image: openbao/openbao:2.7.3
+    restart: unless-stopped
+    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200"]
+    cap_add: ["IPC_LOCK"]
+    environment:
+      BAO_DEV_ROOT_TOKEN_ID: ${YARI_BROKER_OPENBAO_TOKEN:-change-me}
+    ports:
+      - "127.0.0.1:8200:8200"
+
   # Model gateway for agent sessions. Start with: docker compose --profile agent up -d
   # It holds the real provider keys and is the only place they exist.
   litellm:

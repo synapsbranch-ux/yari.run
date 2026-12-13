@@ -288,13 +288,14 @@ make setup          # creates .env from .env.example, downloads Go modules, inst
 make up migrate gen agent-image
 ```
 
-`make up` starts Postgres, `make migrate` applies goose then River migrations, `make gen` regenerates Go, TypeScript and SQL code (no diff expected), and `make agent-image` builds the hardened agent image `yari-agent:dev` and the MCP image.
+`make up` starts Postgres and a local OpenBao for the credential broker, `make migrate` applies goose then River migrations, `make gen` regenerates Go, TypeScript and SQL code (no diff expected), and `make agent-image` builds the hardened agent image `yari-agent:dev` and the MCP image.
 
 Run the services, each in its own terminal:
 
 ```bash
 make api            # Connect API on :8080
-make worker         # River worker: plan applies and agent sessions
+make broker         # credential broker on :8095 (the only process that can decrypt a Connection)
+make worker         # River worker: plan applies (through the broker) and agent sessions
 make client         # the web client on http://localhost:5173
 ```
 
@@ -363,7 +364,7 @@ The app starts on `/m`. A phone cannot use `http://localhost:8080`, so mobile bu
 | `make lint` | `buf lint`, `go vet`, and lint plus type check of the TypeScript workspace |
 | `make test` | `go test ./...` (see below for the opt-in database, Docker and OpenHands tests) |
 | `make build` | Build the Go binaries into `./bin` and the client SPA |
-| `make api` / `make worker` / `make mcp` | Run the API, the worker, the MCP server |
+| `make api` / `make broker` / `make worker` / `make mcp` | Run the API, the credential broker, the worker, the MCP server |
 | `make agent-image` | Cross-build the MCP binary, build `yari-agent:dev` and the MCP image |
 | `make service-binaries` | Cross-build the Go services that compose images use |
 | `make catalog-table` | Print the Provider Catalog as Markdown |

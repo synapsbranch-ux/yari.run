@@ -16,20 +16,21 @@ endif
 # yari services started from make never see them.
 unexport ANTHROPIC_API_KEY OPENAI_API_KEY
 
-.PHONY: demo catalog-table service-binaries help setup up down migrate gen lint test build api worker mcp agent-image client desktop mobile
+.PHONY: demo catalog-table service-binaries help setup up down migrate gen lint test build api broker worker mcp agent-image client desktop mobile
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 setup: ## Create .env, download Go modules, install JS dependencies
 	@echo ">> setup: creating .env if missing, downloading Go modules, installing pnpm workspace"
-	@test -f .env || cp .env.example .env
+	@test -f .env || sed -e "s|^YARI_BROKER_API_TOKEN=.*|YARI_BROKER_API_TOKEN=$$(openssl rand -hex 32)|" \
+		-e "s|^YARI_BROKER_WORKER_TOKEN=.*|YARI_BROKER_WORKER_TOKEN=$$(openssl rand -hex 32)|" .env.example > .env
 	go mod download
 	pnpm install
 
-up: ## Start local infrastructure (Postgres) and wait until healthy
-	@echo ">> up: starting Postgres (use 'docker compose --profile auth|agent up -d' for Zitadel or LiteLLM)"
-	$(COMPOSE) up -d --wait postgres
+up: ## Start local infrastructure (Postgres, OpenBao for the broker) and wait until healthy
+	@echo ">> up: starting Postgres and OpenBao (use 'docker compose --profile auth|agent up -d' for Zitadel or LiteLLM)"
+	$(COMPOSE) up -d --wait postgres openbao
 
 down: ## Stop all local infrastructure, all profiles (keeps data volumes)
 	@echo ">> down: stopping local infrastructure"
@@ -65,6 +66,11 @@ build: ## Build Go binaries into ./bin and the client SPA
 api: ## Run the Connect API server
 	@echo ">> api: listening on $${YARI_API_ADDR:-:8080}"
 	go run ./cmd/api
+
+broker: ## Run the credential broker (creates the local Transit key first)
+	@echo ">> broker: credential broker on $${YARI_BROKER_ADDR:-:8095}"
+	go run ./cmd/broker setup
+	go run ./cmd/broker
 
 worker: ## Run the River worker (plan applies, agent sessions)
 	@echo ">> worker: River worker with agent runtime '$${YARI_AGENT_RUNTIME:-fake}'"

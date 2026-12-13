@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/synapsbranch-ux/yari.run/internal/audit"
@@ -42,6 +43,7 @@ var (
 	ErrPlanNotActive = errors.New("store: plan is not applying")
 	ErrLeaseInvalid  = errors.New("store: lease is unknown, expired or revoked")
 	ErrBadRequest    = errors.New("store: invalid request")
+	ErrConflict      = errors.New("store: a Connection for this provider already exists in this scope")
 )
 
 // Store is the broker's persistence. Pool must connect as yari_broker.
@@ -102,6 +104,10 @@ func (s *Store) CreateConnection(ctx context.Context, nc NewConnection) (Connect
 			Name: nc.Name, AuthMethod: nc.AuthMethod, Ciphertext: sealed.Ciphertext,
 			WrappedDataKey: sealed.WrappedDataKey, KmsKeyRef: sealed.KeyRef,
 		})
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return ErrConflict
+		}
 		if err != nil {
 			return fmt.Errorf("store: insert connection: %w", err)
 		}

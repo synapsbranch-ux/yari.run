@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/synapsbranch-ux/yari.run/internal/provider"
+	"github.com/synapsbranch-ux/yari.run/internal/provider/catalog"
 )
 
 // Lease is a lease for the in-memory provider. Its transport refuses every request, because the
@@ -224,4 +225,14 @@ func Registry(docs provider.DocsResolver, ids []string) (*provider.Registry, err
 		}
 	}
 	return reg, nil
+}
+
+// CatalogRegistry registers an in-memory provider for every catalog id. For tests only: no
+// service binary links this package (see internal/broker/keys/deps_test.go).
+func CatalogRegistry(cat *catalog.Catalog) (*provider.Registry, error) {
+	var ids []string
+	for _, e := range cat.Entries() {
+		ids = append(ids, e.ID)
+	}
+	return Registry(cat, ids)
 }

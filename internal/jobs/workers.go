@@ -1,7 +1,6 @@
 package jobs
 
 import (
-	"context"
 	"io/fs"
 	"time"
 
@@ -10,9 +9,7 @@ import (
 
 	"github.com/synapsbranch-ux/yari.run/internal/agent"
 	"github.com/synapsbranch-ux/yari.run/internal/config"
-	"github.com/synapsbranch-ux/yari.run/internal/orchestrator"
 	"github.com/synapsbranch-ux/yari.run/internal/provider"
-	"github.com/synapsbranch-ux/yari.run/internal/provider/fake"
 	"github.com/synapsbranch-ux/yari.run/internal/sandbox"
 )
 
@@ -21,7 +18,7 @@ import (
 type Deps struct {
 	Pool     *pgxpool.Pool
 	Registry *provider.Registry
-	Leaser   orchestrator.Leaser
+	Leases   PlanLeases
 
 	Config     config.Config
 	Sandboxes  sandbox.Manager
@@ -36,7 +33,7 @@ type Deps struct {
 // NewWorkers registers every worker.
 func NewWorkers(d Deps) (*river.Workers, error) {
 	w := river.NewWorkers()
-	if err := river.AddWorkerSafely(w, &ApplyPlanWorker{Pool: d.Pool, Registry: d.Registry, Leaser: d.Leaser}); err != nil {
+	if err := river.AddWorkerSafely(w, &ApplyPlanWorker{Pool: d.Pool, Registry: d.Registry, Leases: d.Leases}); err != nil {
 		return nil, err
 	}
 	if d.Sandboxes != nil {
@@ -51,12 +48,4 @@ func NewWorkers(d Deps) (*river.Workers, error) {
 		}
 	}
 	return w, nil
-}
-
-// FakeLeaser issues fake leases. The credential broker will replace it.
-type FakeLeaser struct{}
-
-// Lease implements orchestrator.Leaser.
-func (FakeLeaser) Lease(_ context.Context, providerID string) (provider.Lease, error) {
-	return fake.Lease{ScopeName: providerID}, nil
 }

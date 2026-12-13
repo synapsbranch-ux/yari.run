@@ -24,7 +24,7 @@ type ApplyPlanWorker struct {
 	river.WorkerDefaults[ApplyPlanArgs]
 	Pool     *pgxpool.Pool
 	Registry *provider.Registry
-	Leaser   orchestrator.Leaser
+	Leases   PlanLeases
 }
 
 // Work implements river.Worker. The plan row is the outcome: a failed apply sets the plan to
@@ -59,7 +59,12 @@ func (w *ApplyPlanWorker) Work(ctx context.Context, job *river.Job[ApplyPlanArgs
 	var res *orchestrator.Result
 	if err == nil {
 		changes = w.fillDeleteProviders(ctx, org, env, changes)
-		res, err = orchestrator.Run(ctx, w.Registry, w.Leaser, changes)
+		res, err = orchestrator.Run(ctx, w.Registry, w.Leases.ForPlan(org, planID), changes)
+	}
+	// The plan is about to leave applying, which ends its leases anyway; revoke them now so they
+	// stop working before the status write, and so the revocation is in the audit log.
+	if rerr := w.Leases.Release(ctx, org, planID); rerr != nil {
+		slog.Error("revoking plan leases failed", "plan", planID, "error", rerr)
 	}
 
 	status, msg := "applied", ""

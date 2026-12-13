@@ -87,7 +87,7 @@ type testEnv struct {
 func newEnv(t *testing.T) testEnv {
 	t.Helper()
 	cat := catalog.MustLoad()
-	reg, err := all.Fake(cat)
+	reg, err := fake.CatalogRegistry(cat)
 	require.NoError(t, err)
 	return testEnv{reg: reg, cat: cat, leaser: orchestrator.LeaserFunc(func(context.Context, string) (provider.Lease, error) {
 		return fake.Lease{ScopeName: "test"}, nil

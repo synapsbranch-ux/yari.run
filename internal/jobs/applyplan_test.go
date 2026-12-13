@@ -4,10 +4,12 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
@@ -22,8 +24,10 @@ import (
 	"github.com/synapsbranch-ux/yari.run/internal/db/dbtest"
 	"github.com/synapsbranch-ux/yari.run/internal/gateway"
 	"github.com/synapsbranch-ux/yari.run/internal/jobs"
-	"github.com/synapsbranch-ux/yari.run/internal/provider/all"
+	"github.com/synapsbranch-ux/yari.run/internal/orchestrator"
+	"github.com/synapsbranch-ux/yari.run/internal/provider"
 	"github.com/synapsbranch-ux/yari.run/internal/provider/catalog"
+	"github.com/synapsbranch-ux/yari.run/internal/provider/fake"
 )
 
 type models struct{}
@@ -55,9 +59,10 @@ func TestPlanAppliesEndToEndThroughTheAPIAndTheWorker(t *testing.T) {
 	defer cancel()
 
 	cat := catalog.MustLoad()
-	registry, err := all.Fake(cat)
+	registry, err := fake.CatalogRegistry(cat)
 	require.NoError(t, err)
-	workers, err := jobs.NewWorkers(jobs.Deps{Pool: pool, Registry: registry, Leaser: jobs.FakeLeaser{}})
+	leases := &memLeases{}
+	workers, err := jobs.NewWorkers(jobs.Deps{Pool: pool, Registry: registry, Leases: leases})
 	require.NoError(t, err)
 	worker, err := river.NewClient[pgx.Tx](riverpgxv5.New(pool), &river.Config{
 		Queues: map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 5}}, Workers: workers, FetchCooldown: 20 * time.Millisecond, FetchPollInterval: 100 * time.Millisecond,
@@ -130,5 +135,29 @@ func TestPlanAppliesEndToEndThroughTheAPIAndTheWorker(t *testing.T) {
 		actions = append(actions, e.Action)
 	}
 	require.Contains(t, actions, "plan.applied")
+	leases.mu.Lock()
+	// The shared test database can hold apply jobs from other packages, so look for this plan only.
+	require.Contains(t, leases.released, uuid.MustParse(created.Msg.Plan.Id), "the worker releases the plan's leases when the apply ends")
+	leases.mu.Unlock()
 	require.Contains(t, actions, "plan.apply")
+}
+
+// memLeases hands out in-memory provider leases and records releases. The broker path is tested
+// in internal/broker/server against a real broker.
+type memLeases struct {
+	mu       sync.Mutex
+	released []uuid.UUID
+}
+
+func (m *memLeases) ForPlan(_, _ uuid.UUID) orchestrator.Leaser {
+	return orchestrator.LeaserFunc(func(_ context.Context, p string) (provider.Lease, error) {
+		return fake.Lease{ScopeName: p}, nil
+	})
+}
+
+func (m *memLeases) Release(_ context.Context, _, planID uuid.UUID) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.released = append(m.released, planID)
+	return nil
 }

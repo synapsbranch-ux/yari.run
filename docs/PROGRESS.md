@@ -35,6 +35,9 @@ M1 does not depend on any of these and proceeds now.
 - Migration 00006: `yari_broker` role, column privileges (the app role can no longer read ciphertext or wrapped keys), `credential_leases` table.
 - `internal/broker/store`: create and rotate Connections, issue, redeem and revoke operation-scoped leases, audit rows for each step. Integration tests prove the app role is denied, a moved ciphertext fails to open, leases die with their plan, expire, and are bound to the calling service.
 - `provider.Lease` no longer exposes a token: adapters get an `http.RoundTripper` that goes through the broker (D-019).
+- `cmd/broker` and `internal/broker/server`: Connections, leases and the forward endpoint over HTTP, one token per calling service. End to end tests against real Postgres, real OpenBao and a TLS provider stand-in: the provider receives the credential, the worker never does, echoed tokens are redacted, redirects are not followed, other hosts are refused, nothing secret is logged.
+- The worker now applies plans through the real adapters and broker leases (D-020). The in-memory provider is test-only and a test fails if any service binary links it. Until the Railway, Vercel and Supabase adapters land (blocked on P1 to P3), applies to those providers fail with a clear error instead of pretending to deploy.
+- Still to do in the unblocked part of M2: Connections API and screen, data key rewrap job. The worker still offers the scripted `fake` agent runtime; M4 replaces it.
 
 ## Milestones
 

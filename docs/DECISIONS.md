@@ -87,3 +87,7 @@ The first CI run of `govulncheck` found five reachable standard library vulnerab
 - **Which Connection a lease uses:** the broker resolves it, not the caller. A workspace has at most one Connection per provider and the organization at most one organization-wide Connection per provider; the workspace one wins. The caller only names the provider and the Plan (apply) or the workspace and principal (read operations).
 - **Lease secrets travel in a header,** not in the URL as the first draft of the threat model said, so proxies and access logs never record them. Only their SHA-256 is stored.
 - **Leases are bound to the calling service** (from its broker token), capped at 15 minutes, and an apply lease stops working as soon as its Plan leaves `applying`.
+
+## D-020 (2026-12-13): the worker stops applying plans to in-memory providers
+
+The scaffold worker applied every plan to an in-memory provider, which would show users a deploy that never happened. The worker now uses the real adapter registry and broker leases, and refuses to start without `YARI_BROKER_URL` and `YARI_BROKER_WORKER_TOKEN`. The in-memory provider stays for tests only. Until the adapters exist, an apply to Railway, Vercel or Supabase fails with an explicit error; that is the honest state while P1 to P3 are missing.

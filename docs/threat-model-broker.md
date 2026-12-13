@@ -71,15 +71,15 @@ Boundaries: (1) internet to API; (2) API and worker to broker, on the private ne
 
 ## 7. Implementation checklist (M2-02 to M2-06)
 
-- [ ] `cmd/broker`: separate binary
+- [x] `cmd/broker`: separate binary, its own database role and service tokens (`internal/broker/server`)
 - [x] API, worker, MCP server and CLI do not link the key code (test on `go list -deps`)
 - [x] `yari_broker` database role and column privileges migration (00006), with a test that the app role is denied
 - [x] Envelope encryption with associated data (`internal/broker/keys`), integration test against a real OpenBao Transit 2.7.3 (local container, and in CI)
 - [x] Lease store with plan checks, TTL, caller binding, revocation, audit rows (`internal/broker/store`)
-- [ ] Lease HTTP API in `cmd/broker`
-- [ ] Forwarding proxy with per-provider host allowlist and response redaction
-- [ ] Adapters use the broker `RoundTripper`; `internal/jobs/workers.go` stops using the test `fake.Lease`
-- [ ] Redaction test over broker logs
+- [x] Lease HTTP API in `cmd/broker`, leases bound to the calling service
+- [x] Forwarding proxy with per-provider host allowlist, HTTPS only, no redirects followed, streaming response redaction
+- [x] `provider.Lease` exposes only a broker `RoundTripper`; the worker gets per-plan leases from the broker and revokes them when the apply ends
+- [x] Redaction test over broker logs and responses (`internal/broker/server`)
 - [ ] Data key rewrap job
 
 ## 8. Open questions for Sami
