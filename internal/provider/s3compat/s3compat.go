@@ -2,9 +2,10 @@
 // Tigris, and the object storage of Cloudflare R2, DigitalOcean Spaces, Scaleway, Hetzner, Linode
 // and Vultr, which are configured from their parent catalog entries.
 //
-// TODO: implement bucket lifecycle with the S3 API (CreateBucket, DeleteBucket, HeadBucket) and
-// each provider's key management API. Until then every method except Name and Capabilities
-// returns provider.ErrNotImplemented. This stub makes no network calls.
+// Every member of the family is `planned` in the Provider Catalog, so the registry answers
+// provider.ErrNotSupported before this code is reached. Bucket lifecycle over the S3 API comes
+// with the first storage adapter after the MVP. Until then every method except Name and
+// Capabilities returns provider.ErrNotImplemented, and no network call is made.
 package s3compat
 
 import (

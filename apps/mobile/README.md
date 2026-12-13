@@ -7,9 +7,9 @@ A thin native shell around the shared UI in `apps/client`. The app starts on the
 ## Layout
 
 - `capacitor.config.ts`: app id `run.yari.app`, `webDir: '../client/build'`, start path `/m`.
-- `android/`: the generated Android project (placeholder launcher icon and splash, backup disabled,
+- `android/`: the generated Android project (neutral launcher icon and splash, backup disabled,
   monochrome notification icon `ic_stat_yari`).
-- `src/push.ts`: push notification interface only, `TODO(shell)`.
+- `src/push.ts`: the push notification interface. FCM delivery is built in milestone M5.
 - `PLATFORM.md`: ready to paste TypeScript for `apps/client/src/lib/platform.ts`.
 
 Plugins: `@capacitor/local-notifications` and `@aparajita/capacitor-secure-storage`. Tokens must

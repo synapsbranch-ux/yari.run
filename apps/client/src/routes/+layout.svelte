@@ -7,6 +7,7 @@
   import { theme } from '#lib/theme.svelte.js';
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import CatalogSync from '#lib/components/common/CatalogSync.svelte';
+  import ShellSync from '#lib/components/common/ShellSync.svelte';
 
   let { children }: { children: Snippet } = $props();
 
@@ -36,6 +37,7 @@
 <QueryClientProvider client={queryClient}>
   <Tooltip.Provider delayDuration={300}>
     <CatalogSync />
+    <ShellSync />
     {@render children()}
   </Tooltip.Provider>
 </QueryClientProvider>

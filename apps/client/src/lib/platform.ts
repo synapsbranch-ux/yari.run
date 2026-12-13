@@ -84,8 +84,8 @@ const tauriImpl: PlatformImpl = {
   async notify(title, body) {
     await tauriNotify(title, body);
   },
-  // TODO(shell): back this with an OS keychain plugin. Until then tokens live in memory only and
-  // are lost on restart, which is the safe default. Never localStorage.
+  // Tokens stay in memory until desktop sign-in (M3) adds an OS keychain store. Losing them on
+  // restart is the safe default. Never localStorage.
   secureStore: webImpl.secureStore
 };
 
@@ -195,3 +195,21 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 export const secureStore: SecureStore = impl.secureStore;
+
+/**
+ * Reports the pending approval and running agent session counts to the desktop tray.
+ * A no-op outside Tauri. Never throws: the tray is a convenience, not a source of truth.
+ */
+export async function setTrayCounts(approvals: number, agents: number): Promise<void> {
+  if (platform !== 'tauri') return;
+  const w = window as unknown as {
+    __TAURI__?: {
+      core?: { invoke(cmd: string, args?: Record<string, unknown>): Promise<unknown> };
+    };
+  };
+  try {
+    await w.__TAURI__?.core?.invoke('set_tray_counts', { approvals, agents });
+  } catch {
+    // Best effort.
+  }
+}

@@ -396,7 +396,7 @@ Opt-in tests, because they need infrastructure:
 - **Tokens**: API tokens are shown once and stored as SHA-256 hashes. Session tokens expire with the session and are revoked when it ends. The dev identity header `X-Yari-Dev-Subject` works only when `YARI_ENV=dev`, and the API logs a warning at start.
 - **Credentials**: provider credentials are stored only as ciphertext with a wrapped data key and handed to adapters as short-lived, operation-scoped leases. The broker that issues leases is not part of this scaffold. Secret outputs redact themselves when printed, and the orchestrator strips secret values from errors. Plans refuse literal secret values.
 - **Sandbox isolation**: see the agent section above.
-- **Never commit secrets**. `.env` is git-ignored, `.env.example` holds only `change-me` placeholders, and test data is obviously fake (`postgres://fake:fake@fake.invalid/fake`).
+- **Never commit secrets**. `.env` is git-ignored, `.env.example` holds only `change-me` values, and test data is obviously fake (`postgres://fake:fake@fake.invalid/fake`).
 
 ## Roadmap
 

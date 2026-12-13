@@ -1,5 +1,5 @@
 # Local development stack for yari.run. Nothing here is production configuration.
-# Every password below is a placeholder. Override through your shell or a .env file.
+# Every password below is a local `change-me` default. Override through your shell or a .env file.
 name: yari
 
 services:

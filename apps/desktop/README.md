@@ -8,9 +8,11 @@ call in Rust: the web code talks to the API like it does in the browser.
 
 - `src-tauri/tauri.conf.json`: window, CSP, bundle settings. `withGlobalTauri` is on, so the web
   code reaches `window.__TAURI__` and no `@tauri-apps/*` package is bundled into the client.
-- `src-tauri/src/lib.rs`: tray (open, pending approvals, agent sessions, quit) and the startup
-  notification. The counters are fake; see the `TODO(shell)` comments.
-- `src-tauri/capabilities/default.json`: `core:default` and `notification:default`, nothing else.
+- `src-tauri/src/lib.rs`: tray (open, pending approvals, agent sessions, quit) and the
+  `set_tray_counts` command. The web UI (`ShellSync.svelte`) reads the counts from the API every
+  30 seconds, reports them to the tray and raises a native notification for each new approval.
+- `src-tauri/capabilities/default.json`: `core:default`, `notification:default` and
+  `allow-set-tray-counts`, nothing else.
 - `PLATFORM.md`: ready to paste TypeScript for `apps/client/src/lib/platform.ts`.
 
 ## Prerequisites
@@ -64,7 +66,7 @@ required by Tauri 2 for command calls.
 
 ## Icons
 
-`pnpm --filter desktop icons` regenerates the neutral placeholder (`scripts/make-icon.mjs`) and
+`pnpm --filter desktop icons` regenerates the neutral icon (`scripts/make-icon.mjs`) and
 derives the set with `tauri icon`. Replace `src-tauri/app-icon.png` with real artwork later and
 run `pnpm --filter desktop exec tauri icon src-tauri/app-icon.png`, then delete the generated
 `icons/android` and `icons/ios` folders (unused here).

@@ -1,8 +1,8 @@
 // Package railway is the yari.run adapter stub for Railway.
 //
-// TODO: implement the adapter against the official API: https://docs.railway.com/reference/public-api
-// Until then every method except Name and Capabilities returns provider.ErrNotImplemented.
-// This stub makes no network calls.
+// The real adapter is built in milestone M2 against the official API: https://docs.railway.com/reference/public-api
+// Until it lands, every method except Name and Capabilities returns provider.ErrNotImplemented
+// and no network call is made.
 package railway
 
 import "github.com/synapsbranch-ux/yari.run/internal/provider"

@@ -1,22 +1,53 @@
 //! yari.run desktop shell.
 //!
-//! Scope is deliberately tiny: window, system tray and one native notification.
+//! Scope is deliberately tiny: window, system tray and native notifications.
 //! No business logic, no credentials and no provider calls live in Rust. Everything
-//! the user sees comes from the shared web UI in `apps/client`.
+//! the user sees comes from the shared web UI in `apps/client`, which reads the API and
+//! reports the tray counts through the `set_tray_counts` command. Rust never calls the API.
 
 use tauri::{
-    menu::{MenuBuilder, MenuItemBuilder},
+    menu::{MenuBuilder, MenuItem, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager,
+    AppHandle, Manager, State, Wry,
 };
-use tauri_plugin_notification::NotificationExt;
 
-// TODO(shell): replace these fake counters. The web UI polls `PlanService.ListPendingApprovals`
-// and the agent session list through the client's API layer and should push the numbers here
-// (for example via a small Tauri command or event called from `src/lib/platform.ts`).
-// Rust must never call the API itself.
-const FAKE_PENDING_APPROVALS: u32 = 3;
-const FAKE_AGENT_SESSIONS_RUNNING: u32 = 2;
+/// Tray items whose labels follow the counts reported by the web UI.
+struct TrayCounters {
+    approvals: MenuItem<Wry>,
+    agents: MenuItem<Wry>,
+}
+
+fn approvals_label(n: Option<u32>) -> String {
+    match n {
+        Some(n) => format!("Pending approvals: {n}"),
+        None => "Pending approvals".to_string(),
+    }
+}
+
+fn agents_label(n: Option<u32>) -> String {
+    match n {
+        Some(n) => format!("Agent sessions running: {n}"),
+        None => "Agent sessions".to_string(),
+    }
+}
+
+/// Called by the web UI each time it has fresh counts from the API.
+#[tauri::command]
+fn set_tray_counts(
+    counters: State<'_, TrayCounters>,
+    approvals: u32,
+    agents: u32,
+) -> Result<(), String> {
+    counters
+        .approvals
+        .set_text(approvals_label(Some(approvals)))
+        .map_err(|e| e.to_string())?;
+    counters
+        .agents
+        .set_text(agents_label(Some(agents)))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
 
 const MENU_OPEN: &str = "open";
 const MENU_APPROVALS: &str = "approvals";
@@ -56,16 +87,9 @@ fn open_route(app: &AppHandle, route: &str) {
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItemBuilder::with_id(MENU_OPEN, "Open yari.run").build(app)?;
-    let approvals = MenuItemBuilder::with_id(
-        MENU_APPROVALS,
-        format!("Pending approvals: {FAKE_PENDING_APPROVALS}"),
-    )
-    .build(app)?;
-    let agents = MenuItemBuilder::with_id(
-        MENU_AGENTS,
-        format!("Agent sessions running: {FAKE_AGENT_SESSIONS_RUNNING}"),
-    )
-    .build(app)?;
+    // No number until the web UI has read the real counts from the API.
+    let approvals = MenuItemBuilder::with_id(MENU_APPROVALS, approvals_label(None)).build(app)?;
+    let agents = MenuItemBuilder::with_id(MENU_AGENTS, agents_label(None)).build(app)?;
     let quit = MenuItemBuilder::with_id(MENU_QUIT, "Quit").build(app)?;
 
     let menu = MenuBuilder::new(app)
@@ -104,6 +128,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         tray = tray.icon(icon.clone());
     }
     tray.build(app)?;
+    app.manage(TrayCounters { approvals, agents });
     Ok(())
 }
 
@@ -111,20 +136,9 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
+        .invoke_handler(tauri::generate_handler![set_tray_counts])
         .setup(|app| {
             build_tray(app.handle())?;
-
-            // TODO(shell): drive this from the real pending approvals count.
-            if FAKE_PENDING_APPROVALS > 0 {
-                let _ = app
-                    .notification()
-                    .builder()
-                    .title("yari.run")
-                    .body(format!(
-                        "{FAKE_PENDING_APPROVALS} approvals are waiting for you."
-                    ))
-                    .show();
-            }
             Ok(())
         })
         .run(tauri::generate_context!())
