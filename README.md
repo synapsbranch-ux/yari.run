@@ -14,7 +14,7 @@ Three equal pillars:
 
 ## Status
 
-Pre-alpha scaffold. The Railway, Vercel and Supabase adapters come first; today they are stubs that return `ErrNotImplemented`. Every other provider in the catalog is `planned` and answers `ErrNotSupported` with a link to its API docs. Plans are applied by an in-memory fake provider, so the whole flow runs without any cloud account. No provider API is called anywhere in this repository.
+Pre-alpha, being built toward production in milestones M0 to M7 (see `docs/PLAN.md` and `docs/PROGRESS.md`). The client reads only the real API. The Railway, Vercel and Supabase adapters are built in M2; until then they return `ErrNotImplemented`, so applying a Plan to them fails with that error. Every other provider in the catalog is `planned` and answers `ErrNotSupported` with a link to its API docs. The in-memory `fake` provider and the `fake` agent runtime exist for automated tests only.
 
 ## Architecture
 
@@ -250,7 +250,7 @@ Models are the aliases in [`agent/litellm/config.yaml`](agent/litellm/config.yam
 ├── apps/client     the only UI codebase (SvelteKit SPA)
 ├── apps/desktop    Tauri 2 shell around the client build
 ├── apps/mobile     Capacitor shell around the client build
-├── packages/       api-client (generated TypeScript client), fixtures (shared fake data)
+├── packages/       api-client (generated TypeScript client), fixtures (test data, tests only)
 ├── docker-compose.yml, Makefile, buf.yaml, buf.gen.yaml, sqlc.yaml
 ```
 
@@ -298,7 +298,7 @@ make worker         # River worker: plan applies and agent sessions
 make client         # the web client on http://localhost:5173
 ```
 
-Open <http://localhost:5173>. The client starts on fake data (`PUBLIC_USE_FAKE_DATA=true`): a canvas, the Provider Catalog, approvals, the agent panel and the mobile routes at `/m`. Set `PUBLIC_USE_FAKE_DATA=false` in `.env` to use the API; in dev builds the Settings page lets you set a dev subject.
+Open <http://localhost:5173>. The client talks to the API on `PUBLIC_API_URL`. Until OIDC sign-in lands (M3), development builds identify you with `PUBLIC_DEV_SUBJECT` (sent as `X-Yari-Dev-Subject`, honoured only with `YARI_ENV=dev`). Create an organization, then a project, and the canvas opens.
 
 `make mcp` runs the MCP server on the host for external MCP clients. Agent sandboxes reach the one in the compose stack instead.
 
@@ -340,7 +340,7 @@ make desktop          # Tauri dev shell, loads the client dev server
 pnpm --filter client build && pnpm --filter desktop tauri build
 ```
 
-The shell has a tray (open, pending approvals, running agent sessions, quit) and a native notification at startup. Its CSP allows only `http://localhost:8080` for the API; change it in `apps/desktop/src-tauri/tauri.conf.json` for another API URL. The counts in the tray are fake for now. See `apps/desktop/README.md`.
+The shell has a tray (open, pending approvals, running agent sessions, quit). The web UI reads the counts from the API and raises a native notification for each new approval. Its CSP allows only `http://localhost:8080` for the API; change it in `apps/desktop/src-tauri/tauri.conf.json` for another API URL. See `apps/desktop/README.md`.
 
 ### Mobile
 
