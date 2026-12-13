@@ -309,7 +309,8 @@ func (s *Server) ListPendingApprovals(ctx context.Context, _ *connect.Request[ya
 	return connect.NewResponse(resp), nil
 }
 
-// ApprovePlan approves a plan waiting for approval. The creator can never approve its own plan.
+// ApprovePlan approves a plan waiting for approval and starts the apply its author asked for.
+// The creator can never approve its own plan.
 func (s *Server) ApprovePlan(ctx context.Context, req *connect.Request[yariv1.ApprovePlanRequest]) (*connect.Response[yariv1.ApprovePlanResponse], error) {
 	id, err := parseID("plan_id", req.Msg.PlanId)
 	if err != nil {
@@ -331,10 +332,21 @@ func (s *Server) ApprovePlan(ctx context.Context, req *connect.Request[yariv1.Ap
 		if p.Status != "pending_approval" {
 			return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("plan is %s, only pending_approval plans can be approved", p.Status))
 		}
-		if out, err = t.Q.SetPlanStatus(ctx, dbsqlc.SetPlanStatusParams{ID: id, Status: "approved", ApprovedBy: uuid.NullUUID{UUID: t.P.ID, Valid: true}}); err != nil {
+		if _, err = t.Q.SetPlanStatus(ctx, dbsqlc.SetPlanStatusParams{ID: id, Status: "approved", ApprovedBy: uuid.NullUUID{UUID: t.P.ID, Valid: true}}); err != nil {
 			return err
 		}
-		return t.audit(ctx, "plan.approve", scope, id.String(), nil, id, p.AgentSessionID.UUID)
+		if err := t.audit(ctx, "plan.approve", scope, id.String(), nil, id, p.AgentSessionID.UUID); err != nil {
+			return err
+		}
+		// A plan only waits for approval after its author asked to apply it, so the approval
+		// completes that request: the apply starts in the same transaction.
+		if out, err = t.Q.SetPlanStatus(ctx, dbsqlc.SetPlanStatusParams{ID: id, Status: "applying"}); err != nil {
+			return err
+		}
+		if _, err := s.River.InsertTx(ctx, t.Tx, jobs.ApplyPlanArgs{OrganizationID: t.Org, PlanID: id}, nil); err != nil {
+			return fmt.Errorf("enqueue apply: %w", err)
+		}
+		return t.audit(ctx, "plan.apply", scope, id.String(), map[string]any{"after_approval": true}, id, p.AgentSessionID.UUID)
 	})
 	if err != nil {
 		return nil, err

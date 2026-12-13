@@ -1,9 +1,12 @@
 <script lang="ts">
+  import Bell from '@lucide/svelte/icons/bell';
+  import BellDot from '@lucide/svelte/icons/bell-dot';
   import Bot from '@lucide/svelte/icons/bot';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import Network from '@lucide/svelte/icons/network';
   import { approvalsQuery, sessionsQuery } from '#lib/data/queries.js';
   import type { Organization } from '#lib/data/types';
+  import { notifications } from '#lib/notifications.svelte.js';
   import { workbench } from '#lib/workbench.svelte.js';
 
   let {
@@ -35,7 +38,7 @@
 
   <div class="ml-auto flex items-stretch">
     <a
-      href="/approvals"
+      href={org ? `/o/${org.slug}/approvals` : '/approvals'}
       class="flex items-center gap-1.5 px-3 hover:bg-accent hover:text-foreground"
     >
       <CircleCheck class="size-3" />
@@ -57,6 +60,24 @@
       onclick={() => workbench.togglePanel()}
     >
       {mod} J panel
+    </button>
+    <button
+      type="button"
+      class="flex items-center gap-1 px-3 hover:bg-accent hover:text-foreground"
+      title={notifications.connected
+        ? 'Notifications'
+        : 'Notifications (reconnecting to live updates)'}
+      aria-label={notifications.unread > 0
+        ? `Notifications, ${notifications.unread} new`
+        : 'Notifications'}
+      onclick={() => notifications.openCenter()}
+    >
+      {#if notifications.unread > 0}
+        <BellDot class="size-3.5 text-primary" />
+        <span class="tabular-nums">{notifications.unread}</span>
+      {:else}
+        <Bell class="size-3.5" />
+      {/if}
     </button>
   </div>
 </footer>

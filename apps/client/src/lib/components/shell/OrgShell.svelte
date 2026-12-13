@@ -4,19 +4,23 @@
   import CircleCheckBig from '@lucide/svelte/icons/circle-check-big';
   import Files from '@lucide/svelte/icons/files';
   import Plug from '@lucide/svelte/icons/plug';
+  import { useQueryClient } from '@tanstack/svelte-query';
   import type { Component, Snippet } from 'svelte';
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import ActivityBar from '#lib/components/workbench/ActivityBar.svelte';
   import BottomPanel from '#lib/components/workbench/BottomPanel.svelte';
   import EditorTabs from '#lib/components/workbench/EditorTabs.svelte';
   import SideBar from '#lib/components/workbench/SideBar.svelte';
   import NewProjectDialog from '#lib/components/org/NewProjectDialog.svelte';
   import GoTo from '#lib/components/workbench/GoTo.svelte';
+  import NotificationCenter from '#lib/components/workbench/NotificationCenter.svelte';
+  import NotificationToasts from '#lib/components/workbench/NotificationToasts.svelte';
   import { SECTIONS, describePath } from '#lib/components/workbench/sections';
   import StatusBar from '#lib/components/workbench/StatusBar.svelte';
   import TitleBar from '#lib/components/workbench/TitleBar.svelte';
   import * as Sheet from '#lib/components/ui/sheet/index.js';
   import { organizationsQuery } from '#lib/data/queries.js';
+  import { notifications } from '#lib/notifications.svelte.js';
   import { cn } from '#lib/utils.js';
   import { workbench, type SideView } from '#lib/workbench.svelte.js';
 
@@ -33,6 +37,13 @@
   const mod = isMac ? '⌘' : 'Ctrl';
 
   onMount(() => workbench.init());
+
+  // Live notifications for this Organization, for as long as the workbench is open.
+  const queryClient = useQueryClient();
+  $effect(() => {
+    if (org) notifications.watch(org.id, org.slug, queryClient);
+  });
+  onDestroy(() => notifications.stop());
 
   const DRAWER_VIEWS: { id: SideView; label: string; icon: Component }[] = [
     { id: 'explorer', label: 'Explorer', icon: Files },
@@ -147,6 +158,8 @@
   </div>
 
   <StatusBar {org} title={here.title} kind={here.kind} {mod} />
+  <NotificationToasts />
+  <NotificationCenter />
 
   <!-- Phone: a bottom bar with the main areas. -->
   <nav

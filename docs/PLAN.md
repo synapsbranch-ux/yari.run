@@ -172,7 +172,7 @@ Deploy flow, edges, drift
 | M3-04 | Sign-up creates the personal Organization; Workspaces, Projects, Environments CRUD in the UI | Playwright flow on a real account |
 | M3-05, M3-06 | Invitations by real email through the email provider, accept flow, expiry | An invite reaches a real inbox and joins the org |
 | M3-07 | Roles at every level and the environment permissions matrix UI | Authz tests plus screenshot review |
-| M3-08, M3-09 | Approvals inbox, in-app notifications (WebSocket), approval emails | A production plan by a developer emails the admin; approving applies it |
+| M3-08, M3-09 | Approvals inbox, in-app notifications (Connect stream, D-026), approval emails | A production plan by a developer emails the admin; approving applies it |
 | M3-10 | Audit log filters and CSV export | CSV of a real session matches the table |
 | M3-11 | API tokens for users and CI, scoped and revocable | CLI works with a token; revoked token gets 401 |
 | M3-12 | Usage page: agent spend from LiteLLM, sessions, deployments | Numbers match LiteLLM spend logs |

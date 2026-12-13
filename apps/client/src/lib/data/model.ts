@@ -156,6 +156,36 @@ export interface Plan {
   createdAt: Iso;
 }
 
+// Notifications
+
+export type NotificationKind =
+  | 'approval_requested'
+  | 'approval_resolved'
+  | 'plan_approved'
+  | 'plan_cancelled'
+  | 'plan_applied'
+  | 'plan_failed'
+  | 'session_ended';
+
+/** Something the signed-in person should hear about, as it happens. */
+export interface AppNotification {
+  /** The audit event id, unique and growing. */
+  id: string;
+  kind: NotificationKind;
+  occurredAt: Iso;
+  organizationId: string;
+  environmentId: string;
+  /** "project / environment", resolved for display. */
+  where: string;
+  /** Link to the environment canvas, when it is known. */
+  href?: string;
+  planId?: string;
+  agentSessionId?: string;
+  /** Who acted; absent for work the platform did on its own. */
+  actor?: PrincipalRef;
+  detail?: string;
+}
+
 // Access
 
 export type Role = 'viewer' | 'developer' | 'admin' | 'owner';

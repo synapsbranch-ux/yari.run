@@ -589,7 +589,7 @@ func (x *ListApiTokensResponse) GetTokens() []*ApiToken {
 type CreateServiceAccountRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	// Shown wherever the account acts, for example "GitHub Actions deploy".
+	// Shown wherever the account acts, for example "Release bot".
 	DisplayName   string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

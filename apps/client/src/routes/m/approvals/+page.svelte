@@ -1,7 +1,6 @@
 <script lang="ts">
-  import Bot from '@lucide/svelte/icons/bot';
+  import PrincipalIcon from '#lib/components/common/PrincipalIcon.svelte';
   import Lock from '@lucide/svelte/icons/lock';
-  import User from '@lucide/svelte/icons/user';
   import EmptyState from '#lib/components/common/EmptyState.svelte';
   import Money from '#lib/components/common/Money.svelte';
   import RiskBadge from '#lib/components/common/RiskBadge.svelte';
@@ -60,9 +59,7 @@
             <p class="mt-1.5 text-[13px] font-medium">{p.summary}</p>
             <div class="mt-2.5 flex items-center justify-between text-xs">
               <span class="inline-flex items-center gap-1.5 text-muted-foreground">
-                {#if p.proposedBy.kind === 'agent'}<Bot class="size-3.5" />{:else}<User
-                    class="size-3.5"
-                  />{/if}
+                <PrincipalIcon kind={p.proposedBy.kind} />
                 {p.proposedBy.name}
               </span>
               <span class="flex items-center gap-3">

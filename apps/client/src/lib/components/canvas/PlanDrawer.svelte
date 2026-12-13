@@ -132,7 +132,12 @@
               : `Plan ${sent.id} is being applied to ${ctx.environment.name}.`}
           </p>
           {#if sent.requiresApproval}
-            <Button href="/approvals" variant="outline" size="sm" class="mt-4">
+            <Button
+              href={`/o/${ctx.organization.slug}/approvals?plan=${sent.id}`}
+              variant="outline"
+              size="sm"
+              class="mt-4"
+            >
               Open approvals
             </Button>
           {/if}

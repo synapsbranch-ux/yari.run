@@ -75,6 +75,7 @@ func (s *Server) Handler() http.Handler {
 		func() (string, http.Handler) { return yariv1connect.NewAccessServiceHandler(s, opts...) },
 		func() (string, http.Handler) { return yariv1connect.NewPlanServiceHandler(s, opts...) },
 		func() (string, http.Handler) { return yariv1connect.NewAuditServiceHandler(s, opts...) },
+		func() (string, http.Handler) { return yariv1connect.NewNotificationServiceHandler(s, opts...) },
 		func() (string, http.Handler) { return yariv1connect.NewCatalogServiceHandler(s, opts...) },
 		func() (string, http.Handler) { return yariv1connect.NewAgentServiceHandler(s, opts...) },
 		func() (string, http.Handler) { return yariv1connect.NewConnectionServiceHandler(s, opts...) },

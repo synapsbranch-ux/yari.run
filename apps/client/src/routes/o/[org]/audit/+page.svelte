@@ -1,8 +1,6 @@
 <script lang="ts">
-  import Bot from '@lucide/svelte/icons/bot';
+  import PrincipalIcon from '#lib/components/common/PrincipalIcon.svelte';
   import Download from '@lucide/svelte/icons/download';
-  import KeyRound from '@lucide/svelte/icons/key-round';
-  import User from '@lucide/svelte/icons/user';
   import EmptyState from '#lib/components/common/EmptyState.svelte';
   import PageHeader from '#lib/components/common/PageHeader.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -188,11 +186,7 @@
           <span
             class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
           >
-            {#if e.principal.kind === 'agent'}<Bot
-                class="size-3.5"
-              />{:else if e.principal.kind === 'human'}<User class="size-3.5" />{:else}<KeyRound
-                class="size-3.5"
-              />{/if}
+            <PrincipalIcon kind={e.principal.kind} />
           </span>
           <div class="min-w-0 flex-1">
             <p class="text-[13px]">

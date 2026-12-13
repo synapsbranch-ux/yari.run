@@ -1,7 +1,6 @@
 <script lang="ts">
-  import Bot from '@lucide/svelte/icons/bot';
   import Lock from '@lucide/svelte/icons/lock';
-  import User from '@lucide/svelte/icons/user';
+  import PrincipalIcon, { principalKindLabel } from '#lib/components/common/PrincipalIcon.svelte';
   import Money from '#lib/components/common/Money.svelte';
   import RiskBadge from '#lib/components/common/RiskBadge.svelte';
   import { relativeTime } from '#lib/format.js';
@@ -24,10 +23,10 @@
     <p class="mt-1.5 text-sm font-medium">{plan.summary}</p>
     <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
       <span class="inline-flex items-center gap-1.5">
-        {#if byAgent}<Bot class="size-3.5" />{:else}<User class="size-3.5" />{/if}
+        <PrincipalIcon kind={plan.proposedBy.kind} />
         Proposed by {plan.proposedBy.name}
         <span class="rounded-full border border-border px-1.5 py-px text-[10.5px]">
-          {byAgent ? 'agent' : 'human'}
+          {principalKindLabel[plan.proposedBy.kind]}
         </span>
       </span>
       <span>·</span>

@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package yari.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// NotificationKind says what happened, from the point of view of the person told.
+enum NotificationKind {
+  NOTIFICATION_KIND_UNSPECIFIED = 0;
+  // A plan waits for an approval the recipient can give.
+  NOTIFICATION_KIND_APPROVAL_REQUESTED = 1;
+  // A plan the recipient could approve was approved or cancelled by someone else.
+  NOTIFICATION_KIND_APPROVAL_RESOLVED = 2;
+  // The recipient's plan was approved.
+  NOTIFICATION_KIND_PLAN_APPROVED = 3;
+  // The recipient's plan was cancelled by someone else.
+  NOTIFICATION_KIND_PLAN_CANCELLED = 4;
+  // The recipient's plan finished applying.
+  NOTIFICATION_KIND_PLAN_APPLIED = 5;
+  // The recipient's plan failed to apply.
+  NOTIFICATION_KIND_PLAN_FAILED = 6;
+  // An agent session the recipient started has ended.
+  NOTIFICATION_KIND_SESSION_ENDED = 7;
+}
+
+message Notification {
+  // The id of the audit event behind it. Ids only grow.
+  int64 id = 1;
+  NotificationKind kind = 2;
+  google.protobuf.Timestamp occurred_at = 3;
+  string organization_id = 4;
+  string environment_id = 5;
+  string plan_id = 6;
+  string agent_session_id = 7;
+  // The principal who acted. Empty for work the platform did on its own.
+  string actor_id = 8;
+  // A short fact about the outcome, such as the error of a failed apply or the end status of a session.
+  string detail = 9;
+}
+
+message WatchNotificationsRequest {
+  string organization_id = 1;
+  // Resume after this cursor. 0 starts at the present and replays nothing.
+  int64 after_id = 2;
+}
+
+message WatchNotificationsResponse {
+  // Absent on the first message, which only carries the starting cursor.
+  Notification notification = 1;
+  // Pass this as after_id to resume without missing or repeating anything.
+  int64 cursor = 2;
+}
+
+// NotificationService streams what the caller should hear about as it happens.
+service NotificationService {
+  rpc WatchNotifications(WatchNotificationsRequest) returns (stream WatchNotificationsResponse);
+}

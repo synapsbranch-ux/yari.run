@@ -1,5 +1,6 @@
 export type {
   AgentSession,
+  AppNotification,
   ApiToken,
   CreatedApiToken,
   AgentStep,
@@ -15,6 +16,7 @@ export type {
   Member,
   MetricSeries,
   ModelInfo,
+  NotificationKind,
   Organization,
   Plan,
   PlanChange,
@@ -41,6 +43,7 @@ export type {
 
 import type {
   AgentSession,
+  AppNotification,
   ApiToken,
   CreatedApiToken,
   AgentStep,
@@ -107,6 +110,14 @@ export interface WatchHandlers {
   onStep: (step: AgentStep) => void;
   onStatus: (status: SessionStatus) => void;
   onError?: (error: unknown) => void;
+}
+
+export interface NotificationHandlers {
+  onNotification: (n: AppNotification) => void;
+  /** Called each time the stream is (re)connected. */
+  onConnected?: () => void;
+  /** Called when the stream drops; it reconnects on its own until the signal aborts. */
+  onDisconnected?: (error: unknown) => void;
 }
 
 export interface StartSessionInput {
@@ -212,4 +223,13 @@ export interface DataSource {
   stopAgentSession(sessionId: string): Promise<AgentSession>;
   /** Streams the step log of a session until the signal aborts or the stream ends. */
   watchAgentSession(sessionId: string, handlers: WatchHandlers, signal: AbortSignal): Promise<void>;
+  /**
+   * Streams the signed-in person's notifications in one Organization until the signal aborts.
+   * Reconnects with backoff and resumes where it left off.
+   */
+  watchNotifications(
+    organizationId: string,
+    handlers: NotificationHandlers,
+    signal: AbortSignal
+  ): Promise<void>;
 }

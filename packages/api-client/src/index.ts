@@ -8,6 +8,7 @@ import { CatalogService } from "./gen/yari/v1/catalog_pb.js";
 import { ConnectionService } from "./gen/yari/v1/connection_pb.js";
 import { HierarchyService } from "./gen/yari/v1/hierarchy_pb.js";
 import { IdentityService } from "./gen/yari/v1/identity_pb.js";
+import { NotificationService } from "./gen/yari/v1/notification_pb.js";
 import { PlanService } from "./gen/yari/v1/plan_pb.js";
 
 export * from "./gen/yari/v1/access_pb.js";
@@ -18,6 +19,7 @@ export * from "./gen/yari/v1/common_pb.js";
 export * from "./gen/yari/v1/connection_pb.js";
 export * from "./gen/yari/v1/hierarchy_pb.js";
 export * from "./gen/yari/v1/identity_pb.js";
+export * from "./gen/yari/v1/notification_pb.js";
 export * from "./gen/yari/v1/plan_pb.js";
 
 /** Returns the headers to send with every request, for example Authorization. */
@@ -33,6 +35,7 @@ export interface YariClient {
   catalog: ReturnType<typeof createConnectClient<typeof CatalogService>>;
   agent: ReturnType<typeof createConnectClient<typeof AgentService>>;
   connection: ReturnType<typeof createConnectClient<typeof ConnectionService>>;
+  notification: ReturnType<typeof createConnectClient<typeof NotificationService>>;
 }
 
 /**
@@ -59,6 +62,7 @@ export function createClient(baseUrl: string, getAuthHeaders: AuthHeaders = () =
     catalog: createConnectClient(CatalogService, transport),
     agent: createConnectClient(AgentService, transport),
     connection: createConnectClient(ConnectionService, transport),
+    notification: createConnectClient(NotificationService, transport),
   };
 }
 
@@ -70,5 +74,6 @@ export {
   ConnectionService,
   HierarchyService,
   IdentityService,
+  NotificationService,
   PlanService,
 };

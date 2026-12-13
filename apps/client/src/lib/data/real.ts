@@ -6,6 +6,7 @@ import { session } from '../session.svelte';
 import type {
   AgentSession,
   AgentStep,
+  AppNotification,
   ApiToken,
   AuditEvent,
   ChangeAction,
@@ -14,6 +15,7 @@ import type {
   Environment,
   HierarchyContext,
   Member,
+  NotificationKind,
   Organization,
   Plan,
   PlanChange,
@@ -103,6 +105,16 @@ const actionIn: Record<ChangeAction, pb.ChangeAction> = {
   update: pb.ChangeAction.UPDATE,
   delete: pb.ChangeAction.DELETE,
   noop: pb.ChangeAction.NOOP
+};
+
+const notificationKind: Record<number, NotificationKind> = {
+  [pb.NotificationKind.APPROVAL_REQUESTED]: 'approval_requested',
+  [pb.NotificationKind.APPROVAL_RESOLVED]: 'approval_resolved',
+  [pb.NotificationKind.PLAN_APPROVED]: 'plan_approved',
+  [pb.NotificationKind.PLAN_CANCELLED]: 'plan_cancelled',
+  [pb.NotificationKind.PLAN_APPLIED]: 'plan_applied',
+  [pb.NotificationKind.PLAN_FAILED]: 'plan_failed',
+  [pb.NotificationKind.SESSION_ENDED]: 'session_ended'
 };
 
 const sessionStatus: Record<number, SessionStatus> = {
@@ -715,8 +727,78 @@ export const real: DataSource = {
     } catch (err) {
       if (!signal.aborted) handlers.onError?.(err);
     }
+  },
+  async watchNotifications(organizationId, handlers, signal) {
+    let cursor = 0n;
+    let delay = 1000;
+    while (!signal.aborted) {
+      try {
+        const stream = api().notification.watchNotifications(
+          { organizationId, afterId: cursor },
+          { signal }
+        );
+        for await (const msg of stream) {
+          cursor = msg.cursor;
+          if (!msg.notification) {
+            delay = 1000;
+            handlers.onConnected?.();
+            continue;
+          }
+          const kind = notificationKind[msg.notification.kind];
+          if (kind) handlers.onNotification(await mapNotification(msg.notification, kind));
+        }
+        // The server ended the stream (a deploy or restart): reconnect right away.
+        if (!signal.aborted) handlers.onDisconnected?.(undefined);
+        await sleep(1000, signal);
+      } catch (err) {
+        if (signal.aborted) return;
+        handlers.onDisconnected?.(err);
+        await sleep(delay, signal);
+        delay = Math.min(delay * 2, 30_000);
+      }
+    }
   }
 };
+
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => (clearTimeout(t), resolve()), { once: true });
+  });
+}
+
+async function mapNotification(
+  n: pb.Notification,
+  kind: NotificationKind
+): Promise<AppNotification> {
+  // A plan may come from an environment created after the index was cached.
+  let idx = await hierarchyIndex();
+  if (n.environmentId && !idx.environments.some((e) => e.id === n.environmentId)) {
+    indexCache = undefined;
+    idx = await hierarchyIndex();
+  }
+  const people = await principalIndex([n.organizationId]);
+  const env = idx.environments.find((e) => e.id === n.environmentId);
+  const project = idx.projects.find((p) => p.id === env?.projectId);
+  const workspace = idx.workspaces.find((w) => w.id === project?.workspaceId);
+  const org = idx.orgs.find((o) => o.id === n.organizationId);
+  return {
+    id: n.id.toString(),
+    kind,
+    occurredAt: iso(n.occurredAt),
+    organizationId: n.organizationId,
+    environmentId: n.environmentId,
+    where: env ? labelFor(env.id, idx) : 'an environment you cannot see',
+    href:
+      env && project && workspace && org
+        ? `/o/${org.slug}/w/${workspace.slug}/p/${project.slug}/e/${env.slug}`
+        : undefined,
+    planId: n.planId || undefined,
+    agentSessionId: n.agentSessionId || undefined,
+    actor: n.actorId ? principal(n.actorId, people) : undefined,
+    detail: n.detail || undefined
+  };
+}
 
 function labelFor(environmentId: string, idx: HierarchyIndex): string {
   const env = idx.environments.find((e) => e.id === environmentId);

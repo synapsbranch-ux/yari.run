@@ -125,6 +125,9 @@ func (h *harness) as(a auth) clients {
 	}
 }
 
+// client is the HTTP client the test clients use.
+func (h *harness) client() *http.Client { return http.DefaultClient }
+
 func code(err error) connect.Code { return connect.CodeOf(err) }
 
 func webChange(name, provider string) *yariv1.PlanChange {
@@ -245,14 +248,15 @@ func TestDeveloperApplyOnProductionGoesToPendingApprovalWithoutJob(t *testing.T)
 	pending, err = owner.Plan.ListPendingApprovals(ctx, connect.NewRequest(&yariv1.ListPendingApprovalsRequest{}))
 	require.NoError(t, err)
 	require.Len(t, pending.Msg.Plans, 1)
-	_, err = owner.Plan.ApprovePlan(ctx, connect.NewRequest(&yariv1.ApprovePlanRequest{PlanId: planID}))
+	approved, err := owner.Plan.ApprovePlan(ctx, connect.NewRequest(&yariv1.ApprovePlanRequest{PlanId: planID}))
 	require.NoError(t, err)
-	require.Zero(t, countJobs(t, h.pool, "apply_plan", "plan_id", planID), "approval alone does not apply")
+	// The approval completes the developer's apply request: the apply starts right away, once.
+	require.Equal(t, yariv1.PlanStatus_PLAN_STATUS_APPLYING, approved.Msg.Plan.Status)
+	require.NotEmpty(t, approved.Msg.Plan.ApprovedBy)
+	require.Equal(t, 1, countJobs(t, h.pool, "apply_plan", "plan_id", planID))
 
-	applied, err = dc.Plan.ApplyPlan(ctx, connect.NewRequest(&yariv1.ApplyPlanRequest{PlanId: planID}))
-	require.NoError(t, err)
-	require.False(t, applied.Msg.RequiresApproval)
-	require.Equal(t, yariv1.PlanStatus_PLAN_STATUS_APPLYING, applied.Msg.Plan.Status)
+	_, err = dc.Plan.ApplyPlan(ctx, connect.NewRequest(&yariv1.ApplyPlanRequest{PlanId: planID}))
+	require.Equal(t, connect.CodeFailedPrecondition, code(err), "already applying")
 	require.Equal(t, 1, countJobs(t, h.pool, "apply_plan", "plan_id", planID))
 
 	acts := auditActions(t, h.pool, o.ID)

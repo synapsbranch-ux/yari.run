@@ -13,6 +13,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const auditCursor = `-- name: AuditCursor :one
+SELECT coalesce(max(id), 0)::bigint AS id, now()::timestamptz AS at FROM audit_events
+`
+
+type AuditCursorRow struct {
+	ID int64
+	At time.Time
+}
+
+// The newest event id and the database clock, where a notification stream starts.
+func (q *Queries) AuditCursor(ctx context.Context) (AuditCursorRow, error) {
+	row := q.db.QueryRow(ctx, auditCursor)
+	var i AuditCursorRow
+	err := row.Scan(&i.ID, &i.At)
+	return i, err
+}
+
 const insertAuditEvent = `-- name: InsertAuditEvent :one
 INSERT INTO audit_events (organization_id, principal_id, action, scope_type, scope_id, target, plan_id, agent_session_id, metadata)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -99,6 +116,108 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 		arg.Until,
 		arg.PageSize,
 	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AuditEvent{}
+	for rows.Next() {
+		var i AuditEvent
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.OccurredAt,
+			&i.PrincipalID,
+			&i.Action,
+			&i.ScopeType,
+			&i.ScopeID,
+			&i.Target,
+			&i.PlanID,
+			&i.AgentSessionID,
+			&i.Metadata,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLateNotifiableEvents = `-- name: ListLateNotifiableEvents :many
+SELECT id, organization_id, occurred_at, principal_id, action, scope_type, scope_id, target, plan_id, agent_session_id, metadata FROM audit_events
+WHERE id <= $1
+  AND occurred_at >= greatest($2::timestamptz, now() - make_interval(secs => $3::int))
+  AND action = ANY($4::text[])
+ORDER BY id
+LIMIT 500
+`
+
+type ListLateNotifiableEventsParams struct {
+	AfterID       int64
+	Since         time.Time
+	WindowSeconds int32
+	Actions       []string
+}
+
+// Events at or below the cursor that are recent. Ids are taken at insert and transactions commit
+// in any order, so a lower id can become visible after a higher one was already read.
+func (q *Queries) ListLateNotifiableEvents(ctx context.Context, arg ListLateNotifiableEventsParams) ([]AuditEvent, error) {
+	rows, err := q.db.Query(ctx, listLateNotifiableEvents,
+		arg.AfterID,
+		arg.Since,
+		arg.WindowSeconds,
+		arg.Actions,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AuditEvent{}
+	for rows.Next() {
+		var i AuditEvent
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.OccurredAt,
+			&i.PrincipalID,
+			&i.Action,
+			&i.ScopeType,
+			&i.ScopeID,
+			&i.Target,
+			&i.PlanID,
+			&i.AgentSessionID,
+			&i.Metadata,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotifiableEventsAfter = `-- name: ListNotifiableEventsAfter :many
+SELECT id, organization_id, occurred_at, principal_id, action, scope_type, scope_id, target, plan_id, agent_session_id, metadata FROM audit_events
+WHERE id > $1
+  AND action = ANY($2::text[])
+ORDER BY id
+LIMIT $3
+`
+
+type ListNotifiableEventsAfterParams struct {
+	AfterID  int64
+	Actions  []string
+	PageSize int32
+}
+
+// Oldest first after a cursor, only the actions that can become notifications.
+func (q *Queries) ListNotifiableEventsAfter(ctx context.Context, arg ListNotifiableEventsAfterParams) ([]AuditEvent, error) {
+	rows, err := q.db.Query(ctx, listNotifiableEventsAfter, arg.AfterID, arg.Actions, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}

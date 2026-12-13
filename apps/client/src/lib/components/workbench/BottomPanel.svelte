@@ -171,7 +171,7 @@
           {#each approvals.data as p (p.id)}
             <li>
               <a
-                href="/approvals"
+                href={`/o/${p.organizationSlug}/approvals?plan=${p.id}`}
                 class="flex items-center gap-3 rounded px-2 py-1 hover:bg-accent"
               >
                 <span class="w-28 shrink-0 text-status-deploying">Needs review</span>

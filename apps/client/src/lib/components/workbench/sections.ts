@@ -1,4 +1,4 @@
-import Activity from '@lucide/svelte/icons/activity';
+import CircleCheckBig from '@lucide/svelte/icons/circle-check-big';
 import FolderTree from '@lucide/svelte/icons/folder-tree';
 import Gauge from '@lucide/svelte/icons/gauge';
 import KeyRound from '@lucide/svelte/icons/key-round';
@@ -25,7 +25,7 @@ export const SECTIONS: Section[] = [
   { id: 'audit', label: 'Audit log', icon: ScrollText, href: (o) => `/o/${o}/audit` },
   { id: 'tokens', label: 'API tokens', icon: KeyRound, href: (o) => `/o/${o}/tokens` },
   { id: 'usage', label: 'Usage', icon: Gauge, href: (o) => `/o/${o}/usage` },
-  { id: 'approvals', label: 'Approvals', icon: Activity, href: () => '/approvals' },
+  { id: 'approvals', label: 'Approvals', icon: CircleCheckBig, href: (o) => `/o/${o}/approvals` },
   { id: 'settings', label: 'Settings', icon: Settings, href: (o) => `/o/${o}/settings` }
 ];
 
@@ -33,7 +33,6 @@ export const SECTIONS: Section[] = [
 export function describePath(path: string): { section: string; title: string; kind: string } {
   const env = path.match(/^\/o\/[^/]+\/w\/[^/]+\/p\/([^/]+)\/e\/([^/]+)/);
   if (env) return { section: 'projects', title: `${env[1]} · ${env[2]}`, kind: 'canvas' };
-  if (path === '/approvals') return { section: 'approvals', title: 'Approvals', kind: 'approvals' };
   const page = path.match(/^\/o\/[^/]+\/([^/]+)/)?.[1];
   const s = SECTIONS.find((x) => x.id === (page ?? 'projects'));
   return { section: s?.id ?? 'projects', title: s?.label ?? 'Projects', kind: s?.id ?? 'projects' };

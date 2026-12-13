@@ -275,7 +275,7 @@ export type CreateServiceAccountRequest = Message<"yari.v1.CreateServiceAccountR
   organizationId: string;
 
   /**
-   * Shown wherever the account acts, for example "GitHub Actions deploy".
+   * Shown wherever the account acts, for example "Release bot".
    *
    * @generated from field: string display_name = 2;
    */

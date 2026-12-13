@@ -1,6 +1,5 @@
 <script lang="ts">
-  import Bot from '@lucide/svelte/icons/bot';
-  import User from '@lucide/svelte/icons/user';
+  import PrincipalIcon from '#lib/components/common/PrincipalIcon.svelte';
   import EmptyState from '#lib/components/common/EmptyState.svelte';
   import Screen from '#lib/components/mobile/Screen.svelte';
   import { auditQuery, organizationsQuery } from '#lib/data/queries.js';
@@ -24,9 +23,7 @@
           <span
             class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
           >
-            {#if e.principal.kind === 'agent'}<Bot class="size-3.5" />{:else}<User
-                class="size-3.5"
-              />{/if}
+            <PrincipalIcon kind={e.principal.kind} />
           </span>
           <div class="min-w-0 flex-1">
             <p class="text-[13px] leading-snug">

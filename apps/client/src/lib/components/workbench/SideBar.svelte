@@ -213,7 +213,7 @@
     <Pane id="approvals" title="Waiting for review" grow>
       {#snippet actions()}
         <a
-          href="/approvals"
+          href={`/o/${orgSlug}/approvals`}
           class={paneAction}
           aria-label="Open approvals"
           title="Open approvals"
@@ -233,7 +233,7 @@
           {#each approvals.data as p (p.id)}
             <li>
               <a
-                href="/approvals"
+                href={`/o/${p.organizationSlug}/approvals?plan=${p.id}`}
                 onclick={() => onnavigate?.()}
                 class={cn(treeRow, 'h-auto py-1 pl-5')}
               >

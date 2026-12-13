@@ -76,7 +76,7 @@ message ListApiTokensResponse {
 
 message CreateServiceAccountRequest {
   string organization_id = 1;
-  // Shown wherever the account acts, for example "GitHub Actions deploy".
+  // Shown wherever the account acts, for example "Release bot".
   string display_name = 2;
 }
 
