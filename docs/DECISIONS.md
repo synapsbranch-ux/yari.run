@@ -99,3 +99,7 @@ Only providers with a working adapter can be connected or picked on the canvas: 
 ## D-022 (2026-12-13): OpenBao Transit protects Connection secrets
 
 Sami chose self-hosted OpenBao over AWS KMS. The broker keeps using the OpenBao Transit wrapper in `internal/broker/keys`; no AWS account or long-lived AWS key is needed. Production (M6) runs a sealed, persistent OpenBao next to the broker on the private network, with a broker token limited to `datakey/plaintext`, `decrypt` and `rewrap` on one key. This supersedes the KMS recommendation in D-006 and settles P10.
+
+## D-023 (2026-12-13): OpenCode is the agent harness, shown to users
+
+Sami chose OpenCode over OpenHands as the agent harness, and the product says so: users see that the agent runs on OpenCode. This replaces the OpenHands choice in `project-instructions.md` (principle 6 and the stack table, where OpenCode was the fallback). Everything around the harness stays: one hardened sandbox per Agent Session, the budgeted LiteLLM virtual key, yari tools over MCP, the tamper-evident step log, the deny list, Plans and approvals, and no long-lived credential in a sandbox. The OpenCode server runs inside the sandbox and the Go worker drives it behind the existing `agent.Runtime` interface; the OpenHands runtime is removed when the OpenCode one lands in M4.
