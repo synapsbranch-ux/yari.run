@@ -29,10 +29,10 @@ So M1 is "close the gaps in the existing foundation", not "scaffold from zero". 
 | M2 | Broker, Railway, Vercel, Supabase, GitHub App, deploy flow, edges, drift | 40 | P1 Railway, P2 Vercel, P3 Supabase, P4 GitHub org, P10 KMS |
 | M3 | Identity and governance complete | 14 | P8 email provider |
 | M4 | Real agent: Ops mode and Code mode v1 | 22 | P5 model key, P7 sandbox VM, P6 domain (previews) |
-| M5 | Every screen on real data, desktop and Android complete | 22 | P9 Firebase (Apple optional) |
+| M5 | Every screen on real data, desktop and Android complete | 23 | P9 Firebase (Apple optional) |
 | M6 | Production on the real domain | 14 | P6 domain, hosting budget |
 | M7 | Keynote film and teaser of the live app | 15 | the live app, a real phone |
-| | **Total** | **136 working days** | |
+| | **Total** | **137 working days** | |
 
 Honest reading of that total: this is about six months of focused work for one engineer. Tasks are sized so each ends with something checkable, and each milestone ships in its own pull request.
 
@@ -208,6 +208,7 @@ Deploy flow, edges, drift
 | M5-19, M5-20 | Mobile: tabs on real data, FCM push for approvals and sessions | A real approval request pushes to an Android device |
 | M5-21 | Installable signed Android build (APK or AAB) | Installs on a device and signs in |
 | M5-22 | iOS: APNs and build if the Apple account exists, otherwise recorded as a known gap | Status in `PREREQUISITES.md` |
+| M5-23 | Major upgrades deferred from M1 (D-016): `@xyflow/svelte` 2.x and Capacitor 9 | Canvas and Android screenshots unchanged, all checks green |
 
 ### M6: production (PR `m6/production`)
 
