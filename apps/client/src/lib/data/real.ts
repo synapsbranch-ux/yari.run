@@ -1,6 +1,7 @@
 import * as pb from '@yari/api-client';
 import { createClient, type YariClient } from '@yari/api-client';
-import * as fx from '@yari/fixtures';
+import type { Role } from './model';
+import { builtinRoles } from './roles';
 import { session } from '../session.svelte';
 import type {
   AgentSession,
@@ -10,6 +11,7 @@ import type {
   DataSource,
   Environment,
   HierarchyContext,
+  Member,
   Organization,
   Plan,
   PlanChange,
@@ -235,12 +237,62 @@ function hierarchyIndex(): Promise<HierarchyIndex> {
   return value;
 }
 
-function principal(id: string, agentSession?: string): PrincipalRef {
-  if (agentSession) return { id, name: 'yari agent', kind: 'agent' };
-  return { id, name: id ? `${id.slice(0, 8)}` : 'unknown', kind: 'human' };
+/** A readable name for a grant or audit scope, from the hierarchy index. */
+function scopeName(type: ScopeType, id: string, idx: HierarchyIndex): string {
+  switch (type) {
+    case 'organization':
+      return idx.orgs.find((o) => o.id === id)?.name ?? id;
+    case 'workspace':
+      return idx.workspaces.find((w) => w.id === id)?.name ?? id;
+    case 'project':
+      return idx.projects.find((p) => p.id === id)?.name ?? id;
+    case 'environment':
+      return labelFor(id, idx);
+    default:
+      return id;
+  }
 }
 
-function mapPlan(p: pb.Plan, idx: HierarchyIndex): Plan {
+// Principal names per Organization, cached briefly like the hierarchy index.
+type PrincipalIndex = Map<string, Member>;
+const principalCache = new Map<string, { at: number; value: Promise<Member[]> }>();
+
+function orgPrincipals(organizationId: string): Promise<Member[]> {
+  const hit = principalCache.get(organizationId);
+  if (hit && Date.now() - hit.at < 20_000) return hit.value;
+  const value = real.listMembers(organizationId);
+  principalCache.set(organizationId, { at: Date.now(), value });
+  value.catch(() => principalCache.delete(organizationId));
+  return value;
+}
+
+async function principalIndex(organizationIds: string[]): Promise<PrincipalIndex> {
+  const lists = await Promise.all(
+    [...new Set(organizationIds.filter(Boolean))].map((id) =>
+      orgPrincipals(id).catch(() => [] as Member[])
+    )
+  );
+  return new Map(lists.flat().map((m) => [m.id, m]));
+}
+
+/** Audit targets are often hierarchy ids: show the name when the id is known. */
+function targetName(target: string, idx: HierarchyIndex): string {
+  return (
+    idx.orgs.find((o) => o.id === target)?.name ??
+    idx.workspaces.find((w) => w.id === target)?.name ??
+    idx.projects.find((p) => p.id === target)?.name ??
+    (idx.environments.some((e) => e.id === target) ? labelFor(target, idx) : target)
+  );
+}
+
+function principal(id: string, people: PrincipalIndex, agentSession?: string): PrincipalRef {
+  const m = people.get(id);
+  if (m) return { id, name: m.name, kind: m.kind };
+  if (agentSession) return { id, name: 'yari agent', kind: 'agent' };
+  return { id, name: id ? id.slice(0, 8) : 'unknown', kind: 'human' };
+}
+
+function mapPlan(p: pb.Plan, idx: HierarchyIndex, people: PrincipalIndex): Plan {
   const env = idx.environments.find((e) => e.id === p.environmentId);
   const project = idx.projects.find((x) => x.id === env?.projectId);
   const workspace = idx.workspaces.find((w) => w.id === project?.workspaceId);
@@ -258,7 +310,7 @@ function mapPlan(p: pb.Plan, idx: HierarchyIndex): Plan {
     environmentSlug: env?.slug ?? '',
     environmentProtected: env?.protected ?? false,
     status: planStatus[p.status] ?? 'draft',
-    proposedBy: principal(p.createdBy, p.agentSessionId),
+    proposedBy: principal(p.createdBy, people, p.agentSessionId),
     agentSessionId: p.agentSessionId || undefined,
     summary: changes.length === 1 ? changes[0].description : `${changes.length} changes`,
     changes,
@@ -283,6 +335,30 @@ export const real: DataSource = {
 
   async listOrganizations() {
     return (await api().hierarchy.listOrganizations({})).organizations.map(mapOrg);
+  },
+  async createOrganization(input) {
+    const res = await api().hierarchy.createOrganization(input);
+    indexCache = undefined;
+    if (!res.organization) throw new Error('The API returned no organization');
+    return mapOrg(res.organization);
+  },
+  async createWorkspace(input) {
+    const res = await api().hierarchy.createWorkspace(input);
+    indexCache = undefined;
+    if (!res.workspace) throw new Error('The API returned no workspace');
+    return mapWorkspace(res.workspace);
+  },
+  async createProject(input) {
+    const res = await api().hierarchy.createProject(input);
+    indexCache = undefined;
+    if (!res.project) throw new Error('The API returned no project');
+    return mapProject(res.project);
+  },
+  async createEnvironment(input) {
+    const res = await api().hierarchy.createEnvironment(input);
+    indexCache = undefined;
+    if (!res.environment) throw new Error('The API returned no environment');
+    return mapEnv(res.environment);
   },
   async listWorkspaces(organizationId) {
     return (await api().hierarchy.listWorkspaces({ organizationId })).workspaces.map(mapWorkspace);
@@ -358,7 +434,7 @@ export const real: DataSource = {
     const res = await api().hierarchy.listServices({ environmentId });
     return res.services.map((s) => mapService(s, environmentId));
   },
-  // TODO(api): edges, deployments, logs and metrics have no API yet.
+  // Edges, deployments, logs and metrics have no API before M2: the UI shows them as empty.
   async listEdges() {
     return [];
   },
@@ -382,7 +458,8 @@ export const real: DataSource = {
 
   async listPendingApprovals() {
     const [res, idx] = await Promise.all([api().plan.listPendingApprovals({}), hierarchyIndex()]);
-    return res.plans.map((p) => mapPlan(p, idx));
+    const people = await principalIndex(res.plans.map((p) => p.organizationId));
+    return res.plans.map((p) => mapPlan(p, idx, people));
   },
   async approvePlan(planId) {
     await api().plan.approvePlan({ planId });
@@ -393,9 +470,10 @@ export const real: DataSource = {
   },
   async getPlan(planId) {
     const [res, idx] = await Promise.all([api().plan.getPlan({ planId }), hierarchyIndex()]);
-    return res.plan ? mapPlan(res.plan, idx) : null;
+    if (!res.plan) return null;
+    return mapPlan(res.plan, idx, await principalIndex([res.plan.organizationId]));
   },
-  // TODO(api): staged (not yet proposed) changes live in the client for now.
+  // Staged (not yet proposed) changes live in the client until they are submitted as a Plan.
   async getStagedPlan() {
     return null;
   },
@@ -415,35 +493,54 @@ export const real: DataSource = {
     const planId = created.plan?.id ?? '';
     const applied = await c.plan.applyPlan({ planId });
     const idx = await hierarchyIndex();
-    const plan = mapPlan(applied.plan ?? created.plan!, idx);
+    const raw = applied.plan ?? created.plan!;
+    const plan = mapPlan(raw, idx, await principalIndex([raw.organizationId]));
     return { plan, requiresApproval: applied.requiresApproval };
   },
 
   async listAuditEvents(organizationId) {
-    const res = await api().audit.listAuditEvents({ organizationId, pageSize: 100 });
+    const [res, idx, people] = await Promise.all([
+      api().audit.listAuditEvents({ organizationId, pageSize: 100 }),
+      hierarchyIndex(),
+      principalIndex([organizationId])
+    ]);
     return res.events.map((e): AuditEvent => ({
       id: Number(e.id),
       organizationId: e.organizationId,
       occurredAt: iso(e.occurredAt),
-      principal: principal(e.principalId, e.agentSessionId),
+      principal: principal(e.principalId, people, e.agentSessionId),
       action: e.action,
       scope: {
         type: scopeType[e.scope?.type ?? 0] ?? 'organization',
         id: e.scope?.id ?? '',
-        name: e.scope?.id ?? ''
+        name: scopeName(scopeType[e.scope?.type ?? 0] ?? 'organization', e.scope?.id ?? '', idx)
       },
-      target: e.target,
+      target: targetName(e.target, idx),
       planId: e.planId || undefined,
       agentSessionId: e.agentSessionId || undefined
     }));
   },
-  // TODO(api): no member listing yet. Grants are real, built-in roles are static.
-  async listMembers() {
-    return [];
+  async listMembers(organizationId) {
+    const res = await api().access.listPrincipals({ organizationId });
+    const kind: Record<number, Member['kind']> = {
+      [pb.PrincipalKind.HUMAN]: 'human',
+      [pb.PrincipalKind.API_KEY]: 'api_key',
+      [pb.PrincipalKind.CI]: 'ci',
+      [pb.PrincipalKind.AGENT]: 'agent'
+    };
+    return res.principals.map((p): Member => ({
+      id: p.id,
+      name: p.displayName,
+      email: p.email || undefined,
+      kind: kind[p.kind] ?? 'human'
+    }));
   },
   async listGrants(organizationId) {
-    const res = await api().access.listGrants({ organizationId });
-    const role: Record<number, fx.Role> = {
+    const [res, idx] = await Promise.all([
+      api().access.listGrants({ organizationId }),
+      hierarchyIndex()
+    ]);
+    const role: Record<number, Role> = {
       [pb.Role.VIEWER]: 'viewer',
       [pb.Role.DEVELOPER]: 'developer',
       [pb.Role.ADMIN]: 'admin',
@@ -456,12 +553,12 @@ export const real: DataSource = {
       scope: {
         type: scopeType[g.scope?.type ?? 0] ?? 'organization',
         id: g.scope?.id ?? '',
-        name: g.scope?.id ?? ''
+        name: scopeName(scopeType[g.scope?.type ?? 0] ?? 'organization', g.scope?.id ?? '', idx)
       }
     }));
   },
   async listRoles() {
-    return fx.roles;
+    return builtinRoles;
   },
   async getUsage() {
     return { period: 'This month', totalCents: 0, rows: [] };

@@ -5,8 +5,8 @@ import { defineConfig } from 'vite';
 
 // One static SPA build for the browser, the Tauri 2 shell and the Capacitor shell.
 // - SSR is off (see src/routes/+layout.ts) and index.html is the fallback for every route.
-// - Public variables (PUBLIC_API_URL, PUBLIC_USE_FAKE_DATA) come from the repository root .env.
-//   When it is missing, safe defaults apply: fake data on (see src/lib/env.ts).
+// - Public variables (PUBLIC_API_URL) come from the repository root .env.
+//   When it is missing, safe defaults apply (see src/lib/env.ts).
 export default defineConfig({
   envDir: '../..',
   envPrefix: 'PUBLIC_',

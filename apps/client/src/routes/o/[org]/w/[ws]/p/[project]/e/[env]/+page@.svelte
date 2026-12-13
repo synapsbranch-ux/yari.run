@@ -45,7 +45,7 @@
   $effect(() => {
     void slugs.env;
     void slugs.project;
-    canvas.drafts = [];
+    canvas.clearPending();
     canvas.closeDock();
   });
 
@@ -62,14 +62,13 @@
     }
   }
 
-  const changeCount = $derived(canvas.drafts.length);
+  const changeCount = $derived(canvas.pendingCount);
 </script>
 
 <svelte:window {onkeydown} />
-<svelte:head
-  ><title>{ctx ? `${ctx.project.name} · ${ctx.environment.name}` : 'Canvas'} · yari.run</title
-  ></svelte:head
->
+<svelte:head>
+  <title>{ctx ? `${ctx.project.name} · ${ctx.environment.name}` : 'Canvas'} · yari.run</title>
+</svelte:head>
 
 <div class="flex h-dvh flex-col">
   <header class="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
@@ -128,6 +127,28 @@
         {#key ctx.environment.id}
           <Board services={services.data} edges={edges.data} />
         {/key}
+        {#if services.data.length === 0 && canvas.drafts.length === 0}
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div
+              class="pointer-events-auto max-w-sm rounded-xl border border-dashed border-border bg-card/80 p-6 text-center backdrop-blur"
+            >
+              <p class="text-sm font-medium">This canvas is empty</p>
+              <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Add a web app, a database or a worker, then deploy it as a Plan.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                class="mt-3"
+                onclick={() => (canvas.paletteOpen = true)}
+              >
+                What would you like to create? <kbd class="ml-1 text-[11px] text-muted-foreground">
+                  {shortcut}
+                </kbd>
+              </Button>
+            </div>
+          </div>
+        {/if}
       {:else if hierarchy.isError || services.isError}
         <div class="flex h-full items-center justify-center">
           <p class="text-sm text-muted-foreground">

@@ -58,9 +58,9 @@
           {LOCATION[step.location]}
         </span>
       {/if}
-      <time class="shrink-0 text-[10.5px] text-muted-foreground/70" datetime={step.at}
-        >{clockTime(step.at)}</time
-      >
+      <time class="shrink-0 text-[10.5px] text-muted-foreground/70" datetime={step.at}>
+        {clockTime(step.at)}
+      </time>
     </div>
     <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{step.summary}</p>
     {#if step.planId && onreviewplan}

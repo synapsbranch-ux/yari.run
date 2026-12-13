@@ -1,8 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import { DEMO_CANVAS_PATH } from '#lib/env.js';
 import { platform } from '#lib/platform.js';
 
-// The Capacitor shell opens the phone layout. Everything else opens the demo canvas.
+// The Capacitor shell opens the phone layout. Everywhere else, +page.svelte picks the organization.
 export function load() {
-  redirect(307, platform === 'capacitor' ? '/m' : DEMO_CANVAS_PATH);
+  if (platform === 'capacitor') redirect(307, '/m');
 }

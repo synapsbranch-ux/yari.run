@@ -3,7 +3,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 COMPOSE ?= docker compose
-# Load .env when present (else .env.example, whose values are local-only placeholders) so local
+# Load .env when present (else .env.example, whose values are local-only `change-me` defaults) so local
 # commands see the same configuration as the services.
 ifneq (,$(wildcard .env))
 include .env

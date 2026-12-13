@@ -49,11 +49,16 @@
   const plan = $derived.by<Plan | null>(() => {
     if (!view) return null;
     if (view.mode === 'review') return reviewed.data ?? null;
-    if (canvas.drafts.length > 0) {
-      const n = canvas.drafts.length;
+    if (canvas.pendingCount > 0) {
+      const parts: string[] = [];
+      const c = canvas.drafts.length;
+      const d = canvas.deletions.length;
+      if (c) parts.push(`create ${c} new ${c === 1 ? 'service' : 'services'}`);
+      if (d) parts.push(`delete ${d} ${d === 1 ? 'service' : 'services'}`);
+      const text = parts.join(' and ');
       return synth(
         canvas.draftChanges(),
-        `Create ${n} new ${n === 1 ? 'service' : 'services'} from the canvas.`
+        `${text[0].toUpperCase()}${text.slice(1)} from the canvas.`
       );
     }
     return staged.data ?? null;
@@ -67,6 +72,8 @@
     mutationFn: (changes: PlanChange[]) => data.submitPlan(ctx.environment.id, changes),
     onSuccess: ({ plan: created, requiresApproval }) => {
       sent = { requiresApproval, id: created.id };
+      canvas.clearPending();
+      client.invalidateQueries({ queryKey: keys.services(ctx.environment.id) });
       client.invalidateQueries({ queryKey: keys.approvals });
     }
   }));
@@ -125,9 +132,9 @@
               : `Plan ${sent.id} is being applied to ${ctx.environment.name}.`}
           </p>
           {#if sent.requiresApproval}
-            <Button href="/approvals" variant="outline" size="sm" class="mt-4"
-              >Open approvals</Button
-            >
+            <Button href="/approvals" variant="outline" size="sm" class="mt-4">
+              Open approvals
+            </Button>
           {/if}
         </div>
       {:else if loading}
@@ -163,17 +170,21 @@
                 variant="outline"
                 size="sm"
                 disabled={decide.isPending}
-                onclick={() => decide.mutate({ id: plan.id, approve: false })}>Reject</Button
+                onclick={() => decide.mutate({ id: plan.id, approve: false })}
               >
+                Reject
+              </Button>
               <Button
                 size="sm"
                 disabled={decide.isPending}
-                onclick={() => decide.mutate({ id: plan.id, approve: true })}>Approve</Button
+                onclick={() => decide.mutate({ id: plan.id, approve: true })}
               >
+                Approve
+              </Button>
             {:else}
-              <span class="text-xs text-muted-foreground capitalize"
-                >{plan.status.replace('_', ' ')}</span
-              >
+              <span class="text-xs text-muted-foreground capitalize">
+                {plan.status.replace('_', ' ')}
+              </span>
             {/if}
           {:else}
             <Button variant="outline" size="sm" onclick={() => close(false)}>Cancel</Button>

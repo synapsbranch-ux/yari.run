@@ -19,12 +19,21 @@ M1 does not depend on any of these and proceeds now.
 - All prerequisites missing; asked Sami.
 - Sami owns yari.run (D-007) and will send the other prerequisites over time (D-008). M1 starts.
 
+### 2026-12-13 (M1)
+- Fresh-clone audit: `go build`, `go vet`, `go test` (with database tests on PostgreSQL), `buf lint`, `make gen` without diff, client lint, type check and build, mobile type check, desktop `cargo check`: all pass.
+- Client fake-data mode removed. The client reads only the real API; fixtures are a test-only dependency.
+- New real flows: create organization, create project (with workspace, protected production and staging), member list, staged service deletes.
+- Desktop tray counts come from the API; fake counters removed.
+- `scripts/check-forbidden.sh` added and proven against seeded violations; gitleaks clean on full history; `pnpm audit --prod` clean.
+- CI workflow written: forbidden content, secret scan, Go with PostgreSQL 18.6, web, mobile, desktop.
+- Screens checked by screenshot: create organization, new project dialog, empty canvas with hint, command palette, members, audit log with readable names, usage empty state.
+
 ## Milestones
 
 | Milestone | Status | Pull request |
 | --- | --- | --- |
-| M0 plan and prerequisites | In review | see below |
-| M1 foundation | Not started | |
+| M0 plan and prerequisites | Merged 2026-12-13 | [#2](https://github.com/synapsbranch-ux/yari.run/pull/2) |
+| M1 foundation | In review | see PR list |
 | M2 integrations | Blocked on P1 to P4, P10 | |
 | M3 governance | Not started | |
 | M4 agent | Not started | |

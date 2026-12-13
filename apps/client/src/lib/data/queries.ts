@@ -4,6 +4,7 @@ import { data } from './index';
 /** Query keys, grouped so that mutations can invalidate precisely. */
 export const keys = {
   organizations: ['organizations'] as const,
+  workspaces: (orgId: string) => ['workspaces', orgId] as const,
   hierarchy: (slugs: object) => ['hierarchy', slugs] as const,
   projectSummaries: (orgId: string) => ['project-summaries', orgId] as const,
   services: (envId: string) => ['services', envId] as const,
@@ -33,6 +34,13 @@ export const hierarchyQuery = (slugs: () => Slugs) =>
     queryKey: keys.hierarchy(slugs()),
     queryFn: () => data.resolveHierarchy(slugs()),
     retry: false
+  }));
+
+export const workspacesQuery = (orgId: () => string | undefined) =>
+  createQuery(() => ({
+    queryKey: keys.workspaces(orgId() ?? ''),
+    queryFn: () => data.listWorkspaces(orgId()!),
+    enabled: !!orgId()
   }));
 
 export const projectSummariesQuery = (orgId: () => string | undefined) =>

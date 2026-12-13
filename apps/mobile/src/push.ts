@@ -1,9 +1,7 @@
 /**
- * Push notifications: interface only.
- *
- * TODO(shell): not implemented. When it is, pick one transport (FCM on Android via
- * `@capacitor/push-notifications`, APNs on iOS) and implement `PushService` behind this
- * interface. Rules for the implementation:
+ * Push notifications: the interface the mobile shell implements in milestone M5, with FCM on
+ * Android (`@capacitor/push-notifications`) and APNs on iOS. Nothing imports it before then.
+ * Rules for the implementation:
  * - The device token is sent to the yari.run API by the web layer, never stored in plain text.
  * - Payloads carry ids only (for example an approval id). Titles and bodies are fetched with
  *   the user's session after the app opens, so no sensitive plan data transits a push provider.

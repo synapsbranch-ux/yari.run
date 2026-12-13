@@ -106,14 +106,17 @@
                     {#if p.status === 'alpha'}
                       <Badge
                         variant="secondary"
-                        class="h-[18px] rounded-md px-1.5 text-[10.5px] text-primary">alpha</Badge
+                        class="h-[18px] rounded-md px-1.5 text-[10.5px] text-primary"
                       >
+                        alpha
+                      </Badge>
                     {:else}
                       <Badge
                         variant="outline"
                         class="h-[18px] rounded-md px-1.5 text-[10.5px] text-muted-foreground"
-                        >planned</Badge
                       >
+                        planned
+                      </Badge>
                     {/if}
                   </div>
                   <p class="mt-1 text-xs text-muted-foreground">
@@ -142,8 +145,10 @@
                   size="xs"
                   variant={p.status === 'alpha' ? 'default' : 'outline'}
                   disabled={p.status === 'planned'}
-                  title={p.status === 'planned' ? 'Coming soon' : undefined}>Connect</Button
+                  title={p.status === 'planned' ? 'Coming soon' : undefined}
                 >
+                  Connect
+                </Button>
               </div>
             </article>
           {/each}

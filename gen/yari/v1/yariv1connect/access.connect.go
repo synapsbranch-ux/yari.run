@@ -44,6 +44,9 @@ const (
 	// AccessServiceListGrantsProcedure is the fully-qualified name of the AccessService's ListGrants
 	// RPC.
 	AccessServiceListGrantsProcedure = "/yari.v1.AccessService/ListGrants"
+	// AccessServiceListPrincipalsProcedure is the fully-qualified name of the AccessService's
+	// ListPrincipals RPC.
+	AccessServiceListPrincipalsProcedure = "/yari.v1.AccessService/ListPrincipals"
 )
 
 // AccessServiceClient is a client for the yari.v1.AccessService service.
@@ -52,6 +55,7 @@ type AccessServiceClient interface {
 	GrantRole(context.Context, *connect.Request[v1.GrantRoleRequest]) (*connect.Response[v1.GrantRoleResponse], error)
 	RevokeGrant(context.Context, *connect.Request[v1.RevokeGrantRequest]) (*connect.Response[v1.RevokeGrantResponse], error)
 	ListGrants(context.Context, *connect.Request[v1.ListGrantsRequest]) (*connect.Response[v1.ListGrantsResponse], error)
+	ListPrincipals(context.Context, *connect.Request[v1.ListPrincipalsRequest]) (*connect.Response[v1.ListPrincipalsResponse], error)
 }
 
 // NewAccessServiceClient constructs a client for the yari.v1.AccessService service. By default, it
@@ -89,6 +93,12 @@ func NewAccessServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(accessServiceMethods.ByName("ListGrants")),
 			connect.WithClientOptions(opts...),
 		),
+		listPrincipals: connect.NewClient[v1.ListPrincipalsRequest, v1.ListPrincipalsResponse](
+			httpClient,
+			baseURL+AccessServiceListPrincipalsProcedure,
+			connect.WithSchema(accessServiceMethods.ByName("ListPrincipals")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -98,6 +108,7 @@ type accessServiceClient struct {
 	grantRole       *connect.Client[v1.GrantRoleRequest, v1.GrantRoleResponse]
 	revokeGrant     *connect.Client[v1.RevokeGrantRequest, v1.RevokeGrantResponse]
 	listGrants      *connect.Client[v1.ListGrantsRequest, v1.ListGrantsResponse]
+	listPrincipals  *connect.Client[v1.ListPrincipalsRequest, v1.ListPrincipalsResponse]
 }
 
 // CheckPermission calls yari.v1.AccessService.CheckPermission.
@@ -120,12 +131,18 @@ func (c *accessServiceClient) ListGrants(ctx context.Context, req *connect.Reque
 	return c.listGrants.CallUnary(ctx, req)
 }
 
+// ListPrincipals calls yari.v1.AccessService.ListPrincipals.
+func (c *accessServiceClient) ListPrincipals(ctx context.Context, req *connect.Request[v1.ListPrincipalsRequest]) (*connect.Response[v1.ListPrincipalsResponse], error) {
+	return c.listPrincipals.CallUnary(ctx, req)
+}
+
 // AccessServiceHandler is an implementation of the yari.v1.AccessService service.
 type AccessServiceHandler interface {
 	CheckPermission(context.Context, *connect.Request[v1.CheckPermissionRequest]) (*connect.Response[v1.CheckPermissionResponse], error)
 	GrantRole(context.Context, *connect.Request[v1.GrantRoleRequest]) (*connect.Response[v1.GrantRoleResponse], error)
 	RevokeGrant(context.Context, *connect.Request[v1.RevokeGrantRequest]) (*connect.Response[v1.RevokeGrantResponse], error)
 	ListGrants(context.Context, *connect.Request[v1.ListGrantsRequest]) (*connect.Response[v1.ListGrantsResponse], error)
+	ListPrincipals(context.Context, *connect.Request[v1.ListPrincipalsRequest]) (*connect.Response[v1.ListPrincipalsResponse], error)
 }
 
 // NewAccessServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -159,6 +176,12 @@ func NewAccessServiceHandler(svc AccessServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(accessServiceMethods.ByName("ListGrants")),
 		connect.WithHandlerOptions(opts...),
 	)
+	accessServiceListPrincipalsHandler := connect.NewUnaryHandler(
+		AccessServiceListPrincipalsProcedure,
+		svc.ListPrincipals,
+		connect.WithSchema(accessServiceMethods.ByName("ListPrincipals")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/yari.v1.AccessService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AccessServiceCheckPermissionProcedure:
@@ -169,6 +192,8 @@ func NewAccessServiceHandler(svc AccessServiceHandler, opts ...connect.HandlerOp
 			accessServiceRevokeGrantHandler.ServeHTTP(w, r)
 		case AccessServiceListGrantsProcedure:
 			accessServiceListGrantsHandler.ServeHTTP(w, r)
+		case AccessServiceListPrincipalsProcedure:
+			accessServiceListPrincipalsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -192,4 +217,8 @@ func (UnimplementedAccessServiceHandler) RevokeGrant(context.Context, *connect.R
 
 func (UnimplementedAccessServiceHandler) ListGrants(context.Context, *connect.Request[v1.ListGrantsRequest]) (*connect.Response[v1.ListGrantsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AccessService.ListGrants is not implemented"))
+}
+
+func (UnimplementedAccessServiceHandler) ListPrincipals(context.Context, *connect.Request[v1.ListPrincipalsRequest]) (*connect.Response[v1.ListPrincipalsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AccessService.ListPrincipals is not implemented"))
 }

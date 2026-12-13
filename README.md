@@ -14,7 +14,7 @@ Three equal pillars:
 
 ## Status
 
-Pre-alpha scaffold. The Railway, Vercel and Supabase adapters come first; today they are stubs that return `ErrNotImplemented`. Every other provider in the catalog is `planned` and answers `ErrNotSupported` with a link to its API docs. Plans are applied by an in-memory fake provider, so the whole flow runs without any cloud account. No provider API is called anywhere in this repository.
+Pre-alpha, being built toward production in milestones M0 to M7 (see `docs/PLAN.md` and `docs/PROGRESS.md`). The client reads only the real API. The Railway, Vercel and Supabase adapters are built in M2; until then they return `ErrNotImplemented`, so applying a Plan to them fails with that error. Every other provider in the catalog is `planned` and answers `ErrNotSupported` with a link to its API docs. The in-memory `fake` provider and the `fake` agent runtime exist for automated tests only.
 
 ## Architecture
 
@@ -250,7 +250,7 @@ Models are the aliases in [`agent/litellm/config.yaml`](agent/litellm/config.yam
 ├── apps/client     the only UI codebase (SvelteKit SPA)
 ├── apps/desktop    Tauri 2 shell around the client build
 ├── apps/mobile     Capacitor shell around the client build
-├── packages/       api-client (generated TypeScript client), fixtures (shared fake data)
+├── packages/       api-client (generated TypeScript client), fixtures (test data, tests only)
 ├── docker-compose.yml, Makefile, buf.yaml, buf.gen.yaml, sqlc.yaml
 ```
 
@@ -273,9 +273,9 @@ Pinned versions of the main pieces, checked against the registries and docs on t
 | Area | Versions |
 | --- | --- |
 | Database and infra | PostgreSQL 18.6, Zitadel v4.20.1, LiteLLM `v1.83.14-stable.patch.3` (`litellm-database`), OpenHands agent server 1.60.1 |
-| Go libraries | connect 1.21.1, pgx 5.12.0, River 0.51.1, go-oidc 3.21.0, MCP go-sdk 1.8.0, Docker SDK (`moby/moby/client`) 0.6.2, cobra 1.10, oapi-codegen 2.8.2 |
-| Go tools (`tool` directives) | buf 1.75.0, sqlc 1.31.1, goose 3.29.0, protoc-gen-go, protoc-gen-connect-go. buf requires an unreleased `google.golang.org/protobuf` snapshot, which `go.mod` therefore pins |
-| TypeScript | Svelte 5.57.3, SvelteKit 3.1.1, adapter-static 4.0.1, Vite 8.3.6, Tailwind 4.3.5, shadcn-svelte 1.8.0, @xyflow/svelte 1.7.1, TanStack Svelte Query 6.4.1, TypeScript 6.0.3, protobuf-es and Connect-ES 2.x |
+| Go libraries | connect 1.21.1, pgx 5.13.0, River 0.51.2, go-oidc 3.22.0, MCP go-sdk 1.9.1, Docker SDK (`moby/moby/client`) 0.6.4, cobra 1.10, oapi-codegen 2.8.2 |
+| Go tools (`tool` directives) | buf 1.75.0, sqlc 1.31.1, goose 3.30.2, protoc-gen-go, protoc-gen-connect-go. buf requires an unreleased `google.golang.org/protobuf` snapshot, which `go.mod` therefore pins |
+| TypeScript | Svelte 5.60.2, SvelteKit 3.5.2, adapter-static 4.0.1, Vite 8.4.2, Tailwind 4.3.5, shadcn-svelte 1.8.2, @xyflow/svelte 1.7.1, TanStack Svelte Query 6.4.10, TypeScript 6.0.3, protobuf-es and Connect-ES 2.x |
 | Shells | Tauri 2.12.5 (plugin-notification 2.8.0), Capacitor 8.6.0 (local-notifications 8.3.1, `@aparajita/capacitor-secure-storage` 8.0.1) |
 
 Mobile secure storage uses `@aparajita/capacitor-secure-storage` (Android Keystore with AES-GCM, iOS Keychain), chosen over `capacitor-secure-storage-plugin` because it is more recently maintained and typed. Tokens never go to Preferences or localStorage.
@@ -298,7 +298,7 @@ make worker         # River worker: plan applies and agent sessions
 make client         # the web client on http://localhost:5173
 ```
 
-Open <http://localhost:5173>. The client starts on fake data (`PUBLIC_USE_FAKE_DATA=true`): a canvas, the Provider Catalog, approvals, the agent panel and the mobile routes at `/m`. Set `PUBLIC_USE_FAKE_DATA=false` in `.env` to use the API; in dev builds the Settings page lets you set a dev subject.
+Open <http://localhost:5173>. The client talks to the API on `PUBLIC_API_URL`. Until OIDC sign-in lands (M3), development builds identify you with `PUBLIC_DEV_SUBJECT` (sent as `X-Yari-Dev-Subject`, honoured only with `YARI_ENV=dev`). Create an organization, then a project, and the canvas opens.
 
 `make mcp` runs the MCP server on the host for external MCP clients. Agent sandboxes reach the one in the compose stack instead.
 
@@ -340,7 +340,7 @@ make desktop          # Tauri dev shell, loads the client dev server
 pnpm --filter client build && pnpm --filter desktop tauri build
 ```
 
-The shell has a tray (open, pending approvals, running agent sessions, quit) and a native notification at startup. Its CSP allows only `http://localhost:8080` for the API; change it in `apps/desktop/src-tauri/tauri.conf.json` for another API URL. The counts in the tray are fake for now. See `apps/desktop/README.md`.
+The shell has a tray (open, pending approvals, running agent sessions, quit). The web UI reads the counts from the API and raises a native notification for each new approval. Its CSP allows only `http://localhost:8080` for the API; change it in `apps/desktop/src-tauri/tauri.conf.json` for another API URL. See `apps/desktop/README.md`.
 
 ### Mobile
 
@@ -396,7 +396,7 @@ Opt-in tests, because they need infrastructure:
 - **Tokens**: API tokens are shown once and stored as SHA-256 hashes. Session tokens expire with the session and are revoked when it ends. The dev identity header `X-Yari-Dev-Subject` works only when `YARI_ENV=dev`, and the API logs a warning at start.
 - **Credentials**: provider credentials are stored only as ciphertext with a wrapped data key and handed to adapters as short-lived, operation-scoped leases. The broker that issues leases is not part of this scaffold. Secret outputs redact themselves when printed, and the orchestrator strips secret values from errors. Plans refuse literal secret values.
 - **Sandbox isolation**: see the agent section above.
-- **Never commit secrets**. `.env` is git-ignored, `.env.example` holds only `change-me` placeholders, and test data is obviously fake (`postgres://fake:fake@fake.invalid/fake`).
+- **Never commit secrets**. `.env` is git-ignored, `.env.example` holds only `change-me` values, and test data is obviously fake (`postgres://fake:fake@fake.invalid/fake`).
 
 ## Roadmap
 

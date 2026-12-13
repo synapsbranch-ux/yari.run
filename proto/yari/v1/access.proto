@@ -4,6 +4,7 @@ package yari.v1;
 
 import "google/protobuf/timestamp.proto";
 import "yari/v1/common.proto";
+import "yari/v1/identity.proto";
 
 enum Role {
   ROLE_UNSPECIFIED = 0;
@@ -69,9 +70,29 @@ message ListGrantsResponse {
   repeated Grant grants = 1;
 }
 
+// Principal is anyone or anything that can act in an Organization.
+message Principal {
+  string id = 1;
+  string organization_id = 2;
+  PrincipalKind kind = 3;
+  string display_name = 4;
+  // Only for humans, and only returned to callers who can manage members.
+  string email = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message ListPrincipalsRequest {
+  string organization_id = 1;
+}
+
+message ListPrincipalsResponse {
+  repeated Principal principals = 1;
+}
+
 service AccessService {
   rpc CheckPermission(CheckPermissionRequest) returns (CheckPermissionResponse);
   rpc GrantRole(GrantRoleRequest) returns (GrantRoleResponse);
   rpc RevokeGrant(RevokeGrantRequest) returns (RevokeGrantResponse);
   rpc ListGrants(ListGrantsRequest) returns (ListGrantsResponse);
+  rpc ListPrincipals(ListPrincipalsRequest) returns (ListPrincipalsResponse);
 }

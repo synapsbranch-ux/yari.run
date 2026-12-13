@@ -1,4 +1,4 @@
-// Generates src-tauri/app-icon.png: a neutral placeholder (dark rounded square, light "y").
+// Generates src-tauri/app-icon.png: the neutral app icon (dark rounded square, light "y").
 // Pure Node, no dependencies. Replace the output with real artwork when a brand exists,
 // then run `pnpm --filter desktop icons` (or `pnpm tauri icon <png>`) to derive the icon set.
 import { writeFileSync } from 'node:fs';

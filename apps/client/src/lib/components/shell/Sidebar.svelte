@@ -55,8 +55,9 @@
         <span class="flex min-w-0 items-center gap-2">
           <span
             class="flex size-5 shrink-0 items-center justify-center rounded bg-primary/15 text-[10px] font-semibold text-primary"
-            >{(org?.name ?? orgSlug)[0]?.toUpperCase()}</span
           >
+            {(org?.name ?? orgSlug)[0]?.toUpperCase()}
+          </span>
           <span class="truncate text-[13px] font-medium">{org?.name ?? orgSlug}</span>
         </span>
         <ChevronsUpDown class="size-3.5 shrink-0 text-muted-foreground" />
@@ -108,8 +109,9 @@
       {#if pending > 0}
         <span
           class="rounded-full bg-primary/15 px-1.5 text-[11px] leading-[18px] font-medium text-primary"
-          >{pending}</span
         >
+          {pending}
+        </span>
       {/if}
     </a>
   </nav>

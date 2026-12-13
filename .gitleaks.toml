@@ -1,0 +1,10 @@
+# Secret scanning for CI (gitleaks). Extends the default rules.
+[extend]
+useDefault = true
+
+# Redaction tests feed obviously fake credentials through the step log and the sandbox env
+# filter to prove they never come out. Only these exact strings, only in tests, are allowed.
+[[allowlists]]
+description = "Fake credentials used by redaction tests"
+paths = ['''_test\.go$''']
+regexes = ['''AKIAABCDEFGHIJKLMNOP''']

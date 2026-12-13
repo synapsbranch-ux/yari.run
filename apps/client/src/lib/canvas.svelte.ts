@@ -23,6 +23,32 @@ export class CanvasState {
   /** Draft nodes the user added and has not deployed yet. */
   drafts = $state<Service[]>([]);
 
+  /** Existing services the user marked for deletion in the next Plan. */
+  deletions = $state<Service[]>([]);
+
+  /** Number of changes waiting for the next Plan. */
+  get pendingCount() {
+    return this.drafts.length + this.deletions.length;
+  }
+
+  stageDelete(service: Service) {
+    if (this.deletions.some((d) => d.id === service.id)) return;
+    this.deletions = [...this.deletions, service];
+  }
+
+  unstageDelete(id: string) {
+    this.deletions = this.deletions.filter((d) => d.id !== id);
+  }
+
+  isStagedForDelete(id: string) {
+    return this.deletions.some((d) => d.id === id);
+  }
+
+  clearPending() {
+    this.drafts = [];
+    this.deletions = [];
+  }
+
   select(id: string | null) {
     this.selectedId = id;
     if (id) this.dock = 'service';
@@ -80,9 +106,18 @@ export class CanvasState {
     if (this.selectedId === id) this.select(null);
   }
 
-  /** Plan changes that deploying the drafts would make. */
+  /** Plan changes that deploying the drafts and staged deletions would make. */
   draftChanges(): PlanChange[] {
-    return this.drafts.map((d) => ({
+    const deletes: PlanChange[] = this.deletions.map((d) => ({
+      service: d.name,
+      kind: d.kind,
+      provider: d.provider,
+      action: 'delete',
+      risk: 'high',
+      costDeltaCents: -(d.monthlyCostCents ?? 0),
+      description: `Delete ${kindLabel(d.kind).toLowerCase()} "${d.name}" and its resources on the provider.`
+    }));
+    const creates: PlanChange[] = this.drafts.map((d) => ({
       service: d.name,
       kind: d.kind,
       provider: d.provider || 'auto',
@@ -93,6 +128,7 @@ export class CanvasState {
         d.provider ? '' : '. yari.run picks the provider with the best fit'
       }.`
     }));
+    return [...creates, ...deletes];
   }
 }
 

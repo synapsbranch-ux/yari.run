@@ -2,7 +2,6 @@
   import Screen from '#lib/components/mobile/Screen.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
-  import { USE_FAKE_DATA } from '#lib/env.js';
   import { platform } from '#lib/platform.js';
   import { session } from '#lib/session.svelte.js';
 
@@ -24,18 +23,13 @@
         <Input
           id="api-url"
           bind:value={session.apiUrl}
-          disabled={USE_FAKE_DATA}
           inputmode="url"
           autocapitalize="off"
           autocorrect="off"
           spellcheck="false"
           class="h-9 font-mono text-[13px]"
         />
-        <p class="text-xs text-muted-foreground">
-          {USE_FAKE_DATA
-            ? 'Demo data is on, so no API calls are made.'
-            : 'The Connect API this app talks to.'}
-        </p>
+        <p class="text-xs text-muted-foreground">The Connect API this app talks to.</p>
       </div>
 
       {#if session.devControls}
@@ -59,8 +53,6 @@
 
     <section class="rounded-xl border border-border bg-card p-4 text-xs">
       <dl class="grid grid-cols-[110px_1fr] gap-y-2">
-        <dt class="text-muted-foreground">Data</dt>
-        <dd>{USE_FAKE_DATA ? 'Demo data' : 'Live API'}</dd>
         <dt class="text-muted-foreground">Platform</dt>
         <dd class="capitalize">{platform}</dd>
       </dl>

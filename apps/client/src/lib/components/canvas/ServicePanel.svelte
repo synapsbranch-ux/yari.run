@@ -48,9 +48,9 @@
       </div>
       <div class="mt-1 flex items-center gap-2">
         {#if service.provider}<ProviderBadge provider={service.provider} />{/if}
-        <span class="truncate text-xs text-muted-foreground"
-          >{service.domain ?? kindLabel(service.kind)}</span
-        >
+        <span class="truncate text-xs text-muted-foreground">
+          {service.domain ?? kindLabel(service.kind)}
+        </span>
       </div>
     </div>
     <Button variant="ghost" size="icon-sm" onclick={onclose} aria-label="Close panel">

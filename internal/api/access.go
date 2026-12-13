@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	yariv1 "github.com/synapsbranch-ux/yari.run/gen/yari/v1"
 	"github.com/synapsbranch-ux/yari.run/internal/authz"
@@ -157,6 +158,55 @@ func (s *Server) ListGrants(ctx context.Context, req *connect.Request[yariv1.Lis
 		}
 		for _, g := range rows {
 			resp.Grants = append(resp.Grants, grantToProto(g))
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(resp), nil
+}
+
+var principalKindToProto = map[string]yariv1.PrincipalKind{
+	"human":   yariv1.PrincipalKind_PRINCIPAL_KIND_HUMAN,
+	"api_key": yariv1.PrincipalKind_PRINCIPAL_KIND_API_KEY,
+	"ci":      yariv1.PrincipalKind_PRINCIPAL_KIND_CI,
+	"agent":   yariv1.PrincipalKind_PRINCIPAL_KIND_AGENT,
+}
+
+// ListPrincipals lists the Principals of an Organization. Needs organization.read; emails are
+// only returned to callers who also hold member.manage on the Organization.
+func (s *Server) ListPrincipals(ctx context.Context, req *connect.Request[yariv1.ListPrincipalsRequest]) (*connect.Response[yariv1.ListPrincipalsResponse], error) {
+	org, err := parseID("organization_id", req.Msg.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	resp := &yariv1.ListPrincipalsResponse{}
+	err = s.inOrg(ctx, org, func(ctx context.Context, t *tx) error {
+		scope := authz.Scope{Type: authz.ScopeOrganization, ID: org}
+		if _, err := t.check(ctx, authz.OrganizationRead, scope); err != nil {
+			return err
+		}
+		manage, err := t.Az.Can(ctx, t.P, authz.MemberManage, scope)
+		if err != nil {
+			return err
+		}
+		rows, err := t.Q.ListPrincipalsWithUsers(ctx)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			p := &yariv1.Principal{
+				Id:             r.ID.String(),
+				OrganizationId: r.OrganizationID.String(),
+				Kind:           principalKindToProto[r.Kind],
+				DisplayName:    r.UserDisplayName,
+				CreatedAt:      timestamppb.New(r.CreatedAt),
+			}
+			if manage.Allowed {
+				p.Email = r.Email
+			}
+			resp.Principals = append(resp.Principals, p)
 		}
 		return nil
 	})

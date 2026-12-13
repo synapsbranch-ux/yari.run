@@ -65,9 +65,9 @@
                   />{/if}
                 {p.proposedBy.name}
               </span>
-              <span class="flex items-center gap-3"
-                ><Money cents={p.costDeltaCents} /><RiskBadge risk={p.risk} /></span
-              >
+              <span class="flex items-center gap-3">
+                <Money cents={p.costDeltaCents} /><RiskBadge risk={p.risk} />
+              </span>
             </div>
           </button>
         </li>
@@ -104,8 +104,9 @@
       </div>
       <div class="pb-safe-4 grid grid-cols-2 gap-2 border-t border-border px-4 pt-4">
         {#if confirming}
-          <Button variant="outline" onclick={() => (confirming = null)} disabled={busy}>Back</Button
-          >
+          <Button variant="outline" onclick={() => (confirming = null)} disabled={busy}>
+            Back
+          </Button>
           <Button
             variant={confirming === 'approve' ? 'default' : 'destructive'}
             onclick={() => confirm(open)}

@@ -125,8 +125,9 @@
               <p class="text-xs text-muted-foreground">
                 <span class="text-foreground capitalize">{r.role}</span>
                 {#if r.from}<span>
-                    · inherited from {r.from.type.toLowerCase()} {r.from.name}</span
-                  >{/if}
+                    · inherited from {r.from.type.toLowerCase()}
+                    {r.from.name}
+                  </span>{/if}
               </p>
             </div>
           </div>
@@ -140,8 +141,10 @@
                     : cap.includes('approval')
                       ? 'border-status-deploying/40 text-status-deploying'
                       : 'border-border text-foreground'
-                )}>{cap}</span
+                )}
               >
+                {cap}
+              </span>
             {/each}
           </div>
         </li>

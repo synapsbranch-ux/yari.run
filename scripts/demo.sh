@@ -27,4 +27,4 @@ echo ">> production environment $ENV_ID (protected automatically)"
 echo ">> starting the agent"
 SESSION=$(yari agent start --env "$ENV_ID" "Make the sample build pass and deploy it" | awk 'NR==1{print $2}')
 yari agent watch "$SESSION"
-echo ">> open http://localhost:5173/approvals with PUBLIC_USE_FAKE_DATA=false to approve the plan"
+echo ">> open http://localhost:5173/approvals to approve the plan"

@@ -45,7 +45,7 @@ and keeps the non-root user.
       "usage_id": "yari-session",
       "model": "openai/yari-default",
       "base_url": "http://litellm.internal:4000/v1",
-      "api_key": "sk-session-virtual-key-placeholder",
+      "api_key": "sk-session-virtual-key-example",
       "num_retries": 2
     },
     "tools": [
@@ -57,7 +57,7 @@ and keeps the non-root user.
       "yari": {
         "url": "http://yari-mcp.internal:8080/mcp",
         "transport": "streamable-http",
-        "headers": {"Authorization": "Bearer yari-mcp-session-token-placeholder"}
+        "headers": {"Authorization": "Bearer yari-mcp-session-token-example"}
       }
     }
   },

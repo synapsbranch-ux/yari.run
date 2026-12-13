@@ -44,3 +44,12 @@ UPDATE api_tokens SET revoked_at = now() WHERE label = @label AND revoked_at IS 
 
 -- name: GetServiceByName :one
 SELECT * FROM services WHERE project_id = @project_id AND name = @name;
+
+-- name: ListPrincipalsWithUsers :many
+-- Principals of the current Organization (row-level security), with the user's email for humans.
+SELECT p.id, p.organization_id, p.kind, p.display_name, p.created_at,
+       COALESCE(u.email, '')::text AS email,
+       COALESCE(NULLIF(u.display_name, ''), p.display_name)::text AS user_display_name
+FROM principals p
+LEFT JOIN users u ON u.id = p.user_id
+ORDER BY p.kind, p.created_at;

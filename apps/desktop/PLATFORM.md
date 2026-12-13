@@ -38,8 +38,7 @@ Use it as `async notify(title, body) { await tauriNotify(title, body); }`.
 
 Keep the existing in-memory `Map` implementation for now.
 
-TODO(shell): choose an OS keychain plugin (for example a keyring based Tauri plugin) and back
-`secureStore` with it. Until then tokens live in memory only and are lost on restart, which is
+Desktop sign-in (milestone M3) backs `secureStore` with an OS keychain plugin. Until then tokens live in memory only and are lost on restart, which is
 the safe default. Do not use `localStorage`, and do not add the Stronghold plugin without an
 explicit decision (it needs a password and a larger capability surface).
 

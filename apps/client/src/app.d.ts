@@ -7,7 +7,7 @@ declare global {
 
   interface ImportMetaEnv {
     readonly PUBLIC_API_URL?: string;
-    readonly PUBLIC_USE_FAKE_DATA?: string;
+    readonly PUBLIC_DEV_SUBJECT?: string;
   }
 }
 

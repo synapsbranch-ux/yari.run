@@ -15,7 +15,7 @@
 //
 //	# 1. Start the new image and save its full spec (any session key works):
 //	docker run -d --rm --name oh-spec -p 127.0.0.1:18000:8000 \
-//	    -e OH_SESSION_API_KEYS_0=spec-only-placeholder yari-agent:dev
+//	    -e OH_SESSION_API_KEYS_0=spec-only-dummy-key yari-agent:dev
 //	curl -fsS http://127.0.0.1:18000/openapi.json -o /tmp/openhands-openapi-full.json
 //	docker rm -f oh-spec
 //

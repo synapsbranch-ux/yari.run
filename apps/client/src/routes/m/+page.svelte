@@ -33,8 +33,10 @@
           class={cn(
             'shrink-0 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground',
             org?.id === o.id && 'border-foreground/20 bg-accent text-foreground'
-          )}>{o.name}</button
+          )}
         >
+          {o.name}
+        </button>
       {/each}
     </div>
   {/if}
