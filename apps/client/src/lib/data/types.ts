@@ -3,6 +3,7 @@ export type {
   AgentStep,
   AuditEvent,
   ChangeAction,
+  Connection,
   Deployment,
   Edge,
   Environment,
@@ -40,6 +41,7 @@ import type {
   AgentSession,
   AgentStep,
   AuditEvent,
+  Connection,
   Edge,
   Environment,
   Grant,
@@ -144,6 +146,19 @@ export interface DataSource {
 
   listAuditEvents(organizationId: string): Promise<AuditEvent[]>;
   listMembers(organizationId: string): Promise<Member[]>;
+
+  listConnections(organizationId: string): Promise<Connection[]>;
+  /** The secret goes to the credential broker; it is never returned or stored by the client. */
+  createConnection(input: {
+    organizationId: string;
+    workspaceId: string;
+    provider: string;
+    name: string;
+    authMethod: string;
+    secret: string;
+  }): Promise<Connection>;
+  rotateConnection(connectionId: string, secret: string): Promise<Connection>;
+  deleteConnection(connectionId: string): Promise<void>;
   listGrants(organizationId: string): Promise<Grant[]>;
   listRoles(): Promise<RoleDefinition[]>;
   getUsage(organizationId: string): Promise<UsageSummary>;

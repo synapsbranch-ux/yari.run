@@ -8,6 +8,7 @@ import type {
   AgentStep,
   AuditEvent,
   ChangeAction,
+  Connection,
   DataSource,
   Environment,
   HierarchyContext,
@@ -28,6 +29,19 @@ import type {
   StepLocation,
   Workspace
 } from './types';
+
+function mapConnection(c: pb.Connection): Connection {
+  return {
+    id: c.id,
+    organizationId: c.organizationId,
+    workspaceId: c.workspaceId,
+    provider: c.provider,
+    name: c.name,
+    authMethod: c.authMethod,
+    createdAt: iso(c.createdAt),
+    rotatedAt: iso(c.rotatedAt)
+  };
+}
 
 // Client
 
@@ -519,6 +533,23 @@ export const real: DataSource = {
       planId: e.planId || undefined,
       agentSessionId: e.agentSessionId || undefined
     }));
+  },
+  async listConnections(organizationId) {
+    const res = await api().connection.listConnections({ organizationId });
+    return res.connections.map(mapConnection);
+  },
+  async createConnection(input) {
+    const res = await api().connection.createConnection(input);
+    if (!res.connection) throw new Error('The API returned no connection');
+    return mapConnection(res.connection);
+  },
+  async rotateConnection(connectionId, secret) {
+    const res = await api().connection.rotateConnection({ connectionId, secret });
+    if (!res.connection) throw new Error('The API returned no connection');
+    return mapConnection(res.connection);
+  },
+  async deleteConnection(connectionId) {
+    await api().connection.deleteConnection({ connectionId });
   },
   async listMembers(organizationId) {
     const res = await api().access.listPrincipals({ organizationId });

@@ -91,3 +91,7 @@ The first CI run of `govulncheck` found five reachable standard library vulnerab
 ## D-020 (2026-12-13): the worker stops applying plans to in-memory providers
 
 The scaffold worker applied every plan to an in-memory provider, which would show users a deploy that never happened. The worker now uses the real adapter registry and broker leases, and refuses to start without `YARI_BROKER_URL` and `YARI_BROKER_WORKER_TOKEN`. The in-memory provider stays for tests only. Until the adapters exist, an apply to Railway, Vercel or Supabase fails with an explicit error; that is the honest state while P1 to P3 are missing.
+
+## D-021 (2026-12-13): providers without an adapter
+
+Only providers with a working adapter can be connected or picked on the canvas: Railway, Vercel and Supabase. The Connections screen still lists the rest of the Provider Catalog as read-only reference (which kinds each provider can run, with its documentation link), with no button and no "coming soon" label. The forbidden-content check fails on "coming soon" in shipped code.

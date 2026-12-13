@@ -37,7 +37,9 @@ M1 does not depend on any of these and proceeds now.
 - `provider.Lease` no longer exposes a token: adapters get an `http.RoundTripper` that goes through the broker (D-019).
 - `cmd/broker` and `internal/broker/server`: Connections, leases and the forward endpoint over HTTP, one token per calling service. End to end tests against real Postgres, real OpenBao and a TLS provider stand-in: the provider receives the credential, the worker never does, echoed tokens are redacted, redirects are not followed, other hosts are refused, nothing secret is logged.
 - The worker now applies plans through the real adapters and broker leases (D-020). The in-memory provider is test-only and a test fails if any service binary links it. Until the Railway, Vercel and Supabase adapters land (blocked on P1 to P3), applies to those providers fail with a clear error instead of pretending to deploy.
-- Still to do in the unblocked part of M2: Connections API and screen, data key rewrap job. The worker still offers the scripted `fake` agent runtime; M4 replaces it.
+- Connections API (`ConnectionService`) and Connections screen: connect Railway, Vercel or Supabase for the organization or one workspace, replace a token, remove a Connection. The token goes from the browser to the API to the broker and is never returned. Checked in a browser against a real API, broker, Postgres and OpenBao: no console errors, the token never appears in the page or any log, every step is in the audit log.
+- `scripts/check-forbidden.sh` now also fails on "coming soon". It found two: the old Connections page (a disabled Connect button with a "Coming soon" tooltip) and the canvas palette. Providers without an adapter are now absent from the palette and cannot be connected (D-021).
+- Still to do in the unblocked part of M2: data key rewrap job. The worker still offers the scripted `fake` agent runtime; M4 replaces it.
 
 ## Milestones
 

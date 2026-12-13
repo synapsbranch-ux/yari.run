@@ -5,6 +5,7 @@ import { data } from './index';
 export const keys = {
   organizations: ['organizations'] as const,
   workspaces: (orgId: string) => ['workspaces', orgId] as const,
+  connections: (orgId: string) => ['connections', orgId] as const,
   hierarchy: (slugs: object) => ['hierarchy', slugs] as const,
   projectSummaries: (orgId: string) => ['project-summaries', orgId] as const,
   services: (envId: string) => ['services', envId] as const,
@@ -99,6 +100,13 @@ export const auditQuery = (orgId: () => string | undefined) =>
   createQuery(() => ({
     queryKey: keys.audit(orgId() ?? ''),
     queryFn: () => data.listAuditEvents(orgId()!),
+    enabled: !!orgId()
+  }));
+
+export const connectionsQuery = (orgId: () => string | undefined) =>
+  createQuery(() => ({
+    queryKey: keys.connections(orgId() ?? ''),
+    queryFn: () => data.listConnections(orgId()!),
     enabled: !!orgId()
   }));
 

@@ -167,6 +167,19 @@ export interface Scope {
   name: string;
 }
 
+/** A provider credential held by the credential broker. The secret is never returned. */
+export interface Connection {
+  id: string;
+  organizationId: string;
+  /** Empty for an organization-wide Connection. */
+  workspaceId: string;
+  provider: string;
+  name: string;
+  authMethod: string;
+  createdAt: string;
+  rotatedAt: string;
+}
+
 export interface Member {
   id: string;
   name: string;

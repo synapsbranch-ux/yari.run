@@ -28,13 +28,16 @@
   const providers = $derived.by(() => {
     if (!option) return [];
     const kinds = option.kinds;
-    return (catalog.data ?? [])
-      .filter((p) => p.kinds.some((k) => kinds.includes(k)))
-      .sort(
-        (a, b) =>
-          Number(b.status === 'alpha') - Number(a.status === 'alpha') ||
-          a.name.localeCompare(b.name)
-      );
+    return (
+      (catalog.data ?? [])
+        // Only providers with an adapter: the others cannot run anything yet, so they are absent.
+        .filter((p) => p.status === 'alpha' && p.kinds.some((k) => kinds.includes(k)))
+        .sort(
+          (a, b) =>
+            Number(b.status === 'alpha') - Number(a.status === 'alpha') ||
+            a.name.localeCompare(b.name)
+        )
+    );
   });
 
   function pickOption(o: CreateOption) {
@@ -94,20 +97,10 @@
             <span class="text-xs text-muted-foreground">Best fit for your connections</span>
           </Command.Item>
           {#each providers as p (p.id)}
-            {@const planned = p.status !== 'alpha'}
-            <Command.Item
-              value={p.name}
-              keywords={[p.id, p.category]}
-              disabled={planned}
-              onSelect={() => create(p)}
-            >
+            <Command.Item value={p.name} keywords={[p.id, p.category]} onSelect={() => create(p)}>
               <span class="flex-1">{p.name}</span>
               <span class="mr-2 text-xs text-muted-foreground">{categoryLabel(p.category)}</span>
-              {#if planned}
-                <span class="text-xs text-muted-foreground">Coming soon</span>
-              {:else}
-                <ProviderBadge provider={p.id} name="alpha" />
-              {/if}
+              <ProviderBadge provider={p.id} name="alpha" />
             </Command.Item>
           {:else}
             <p class="px-2 py-3 text-xs text-muted-foreground">

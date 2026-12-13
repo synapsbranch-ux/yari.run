@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fails when shipped code contains content the kickoff brief forbids (docs/PLAN.md, M1-04):
 #   - TODO, FIXME, XXX or "placeholder" markers outside tests
+#   - "coming soon" screens or labels outside tests
 #   - em dashes in any tracked text file
 #   - app code that imports the test fixtures or the removed fake-data switch
 #   - provider.ErrNotImplemented outside the adapter stubs that milestone M2 replaces
@@ -36,6 +37,10 @@ not_text=(':!go.sum' ':!pnpm-lock.yaml' ':!**/Cargo.lock' ':!gen/**' ':!packages
 
 if hits=$(find_hits -nIE '\b(TODO|FIXME|XXX)\b' -- . "${not_shipped[@]}" "${not_text[@]}"); then
   report "TODO, FIXME or XXX markers in shipped code" "$hits"
+fi
+
+if hits=$(find_hits -nIiE 'coming soon' -- . "${not_shipped[@]}" "${not_text[@]}"); then
+  report "\"Coming soon\" in shipped code (out of scope means absent)" "$hits"
 fi
 
 if hits=$(find_hits -nIiE 'placeholder' -- . "${not_shipped[@]}" "${not_text[@]}" |

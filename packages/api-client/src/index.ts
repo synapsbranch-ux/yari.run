@@ -5,6 +5,7 @@ import { AccessService } from "./gen/yari/v1/access_pb.js";
 import { AgentService } from "./gen/yari/v1/agent_pb.js";
 import { AuditService } from "./gen/yari/v1/audit_pb.js";
 import { CatalogService } from "./gen/yari/v1/catalog_pb.js";
+import { ConnectionService } from "./gen/yari/v1/connection_pb.js";
 import { HierarchyService } from "./gen/yari/v1/hierarchy_pb.js";
 import { IdentityService } from "./gen/yari/v1/identity_pb.js";
 import { PlanService } from "./gen/yari/v1/plan_pb.js";
@@ -14,6 +15,7 @@ export * from "./gen/yari/v1/agent_pb.js";
 export * from "./gen/yari/v1/audit_pb.js";
 export * from "./gen/yari/v1/catalog_pb.js";
 export * from "./gen/yari/v1/common_pb.js";
+export * from "./gen/yari/v1/connection_pb.js";
 export * from "./gen/yari/v1/hierarchy_pb.js";
 export * from "./gen/yari/v1/identity_pb.js";
 export * from "./gen/yari/v1/plan_pb.js";
@@ -30,6 +32,7 @@ export interface YariClient {
   audit: ReturnType<typeof createConnectClient<typeof AuditService>>;
   catalog: ReturnType<typeof createConnectClient<typeof CatalogService>>;
   agent: ReturnType<typeof createConnectClient<typeof AgentService>>;
+  connection: ReturnType<typeof createConnectClient<typeof ConnectionService>>;
 }
 
 /**
@@ -55,7 +58,17 @@ export function createClient(baseUrl: string, getAuthHeaders: AuthHeaders = () =
     audit: createConnectClient(AuditService, transport),
     catalog: createConnectClient(CatalogService, transport),
     agent: createConnectClient(AgentService, transport),
+    connection: createConnectClient(ConnectionService, transport),
   };
 }
 
-export { AccessService, AgentService, AuditService, CatalogService, HierarchyService, IdentityService, PlanService };
+export {
+  AccessService,
+  AgentService,
+  AuditService,
+  CatalogService,
+  ConnectionService,
+  HierarchyService,
+  IdentityService,
+  PlanService,
+};
