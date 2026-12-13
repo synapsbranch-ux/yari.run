@@ -1,6 +1,6 @@
 # Prerequisites
 
-Last checked: 2026-12-13. Nothing has been provided yet, so nothing could be verified. Every item below is **missing**.
+Last checked: 2026-12-13. Sami owns the yari.run domain (P6). No credential has been provided yet, so nothing could be verified with an API call. Sami said on 2026-12-13 that the rest cannot all come right away; work continues on everything that does not need them.
 
 Rule: a missing prerequisite blocks the tasks that need it. It is never replaced by a simulation. M1 needs none of these and goes ahead now.
 
@@ -23,7 +23,7 @@ Use dedicated **test** accounts, teams or organizations for P1 to P3: contract t
 | P3 | Supabase account, personal access token, a test organization | Supabase adapter | M2 | `SUPABASE_TEST_ACCESS_TOKEN`, `SUPABASE_TEST_ORG_ID` | `GET https://api.supabase.com/v1/organizations` | Missing |
 | P4 | A GitHub organization for tests, and permission to register a GitHub App on it; a small test repo | Repo deploys, Code mode, PRs | M2 | `GITHUB_TEST_ORG`; the App id and private key are created in M2-07 and stored in the secret store | `GET /orgs/{org}` with the session's GitHub access | Missing |
 | P5 | Model provider key (Anthropic and/or OpenAI), set only in LiteLLM's environment | The real agent | M4 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` (LiteLLM container only) | List models on the provider API | Missing |
-| P6 | Domain with DNS control, including a wildcard for previews. Decision needed: yari.run (premium price) or a fallback such as yarirun.com | Production, preview URLs | M6 (M4 previews can use a staging subdomain once the domain exists) | `YARI_DOMAIN`, DNS provider token if DNS is automated | DNS lookup of a test record Sami creates | Missing, decision pending |
+| P6 | Domain with DNS control, including a wildcard for previews: **yari.run, owned by Sami (2026-12-13)** | Production, preview URLs | M6 (M4 previews can use a staging subdomain once the domain exists) | `YARI_DOMAIN`, DNS provider token if DNS is automated | DNS lookup of a test record Sami creates | Domain owned; DNS access not yet shared (needed by M4 previews and M6) |
 | P7 | Linux VM with nested container support where gVisor `runsc` installs (for example Hetzner or DigitalOcean), SSH access for setup | Agent sandboxes in production | M4 | `SANDBOX_HOST`, SSH key added as a secret | `runsc --version` and `docker run --runtime=runsc hello-world` on the host | Missing |
 | P8 | Email sending provider (for example Resend) with a verified sender domain | Invitations, approval emails | M3 | `RESEND_API_KEY`, `YARI_EMAIL_FROM` | List domains, check the sender domain is verified | Missing |
 | P9 | Firebase project (FCM) for Android push; Apple Developer account for iOS push and builds | Mobile push | M5 (iOS can be a recorded gap) | `FCM_SERVICE_ACCOUNT_JSON` (secret store only), `APPLE_TEAM_ID` | FCM dry-run send | Missing |
@@ -38,5 +38,5 @@ The brief says to stop before spending money beyond free or agreed tiers. These 
 | B1 | Railway plan for the test team and for hosting yari.run itself | Contract tests and production run real services | M2 (tests), M6 (production) |
 | B2 | Monthly cap on model spend (nightly agent test, development, film) | Real-model sessions cost money | M4 |
 | B3 | Sandbox VM monthly cost | Always-on host | M4 |
-| B4 | Domain purchase (premium price if yari.run) | Production | M6 |
+| B4 | Domain purchase | Not needed: Sami owns yari.run | |
 | B5 | Apple Developer Program fee, if iOS is wanted now | iOS push and builds | M5 |

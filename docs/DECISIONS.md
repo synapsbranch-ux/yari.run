@@ -29,4 +29,11 @@ The brief asks for one branch per milestone (`m0/plan`, `m1/foundation`, ...). T
 - P10 key management: recommend **AWS KMS** (one managed key, no extra service to operate and back up) over self-hosted OpenBao, provided Sami accepts an AWS account and its small monthly key cost.
 - P8 email: recommend **Resend** (simple API, already in the Provider Catalog).
 - P7 sandbox host: recommend a **Hetzner** dedicated or cloud server that supports gVisor, for cost.
-- P6 domain: no recommendation until Sami weighs the premium price of yari.run against yarirun.com.
+
+## D-007 (2026-12-13): production domain is yari.run
+
+Sami already owns yari.run. Production runs on `yari.run`, previews on `*.preview.yari.run`, staging on `staging.yari.run`. DNS access is still to be shared before M4 previews and M6.
+
+## D-008 (2026-12-13): keep building while prerequisites arrive
+
+Sami cannot provide every prerequisite now. M1 needs none and goes ahead. Tasks that need a missing item stay blocked and are listed in `PROGRESS.md`; none is replaced by a simulation.
