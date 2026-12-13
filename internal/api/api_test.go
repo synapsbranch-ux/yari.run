@@ -3,6 +3,7 @@ package api_test
 import (
 	"context"
 	"crypto/sha256"
+	"google.golang.org/protobuf/types/known/timestamppb"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -544,6 +545,63 @@ func TestAuditPagination(t *testing.T) {
 	dev := dbtest.AddMember(t, h.pool, o, "developer", "organization", o.ID)
 	_, err = h.as(asUser(dev.Subject)).Audit.ListAuditEvents(ctx, connect.NewRequest(&yariv1.ListAuditEventsRequest{OrganizationId: o.ID.String()}))
 	require.Equal(t, connect.CodePermissionDenied, code(err))
+}
+
+func TestAuditFilters(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	o := dbtest.SeedOrg(t, h.pool)
+	c := h.as(asUser(o.Subject))
+	start := time.Now().Add(-time.Second)
+	for i := 0; i < 3; i++ {
+		_, err := c.Hierarchy.CreateProject(ctx, connect.NewRequest(&yariv1.CreateProjectRequest{WorkspaceId: o.WorkspaceID.String(), Slug: "f-" + strings.Repeat("y", i+1), Name: "F"}))
+		require.NoError(t, err)
+	}
+	list := func(r *yariv1.ListAuditEventsRequest) []*yariv1.AuditEvent {
+		t.Helper()
+		r.OrganizationId = o.ID.String()
+		r.PageSize = 200
+		res, err := c.Audit.ListAuditEvents(ctx, connect.NewRequest(r))
+		require.NoError(t, err)
+		return res.Msg.Events
+	}
+
+	projects := list(&yariv1.ListAuditEventsRequest{ActionPrefix: "project."})
+	require.Len(t, projects, 3)
+	for _, e := range projects {
+		require.True(t, strings.HasPrefix(e.Action, "project."))
+	}
+	all := list(&yariv1.ListAuditEventsRequest{})
+	require.GreaterOrEqual(t, len(all), len(projects))
+	require.Empty(t, list(&yariv1.ListAuditEventsRequest{ActionPrefix: "plan."}))
+
+	require.Len(t, list(&yariv1.ListAuditEventsRequest{PrincipalId: o.PrincipalID.String()}), len(all))
+	require.Len(t, list(&yariv1.ListAuditEventsRequest{PrincipalKind: "human"}), len(all))
+	require.Empty(t, list(&yariv1.ListAuditEventsRequest{PrincipalKind: "agent"}))
+	require.Empty(t, list(&yariv1.ListAuditEventsRequest{PrincipalId: uuid.NewString()}))
+
+	require.Len(t, list(&yariv1.ListAuditEventsRequest{Since: timestamppb.New(start)}), len(all))
+	require.Empty(t, list(&yariv1.ListAuditEventsRequest{Since: timestamppb.New(time.Now().Add(time.Hour))}))
+	require.Empty(t, list(&yariv1.ListAuditEventsRequest{Until: timestamppb.New(start)}))
+
+	// Filters combine with pagination.
+	page, err := c.Audit.ListAuditEvents(ctx, connect.NewRequest(&yariv1.ListAuditEventsRequest{OrganizationId: o.ID.String(), ActionPrefix: "project.", PageSize: 2}))
+	require.NoError(t, err)
+	require.Len(t, page.Msg.Events, 2)
+	next, err := c.Audit.ListAuditEvents(ctx, connect.NewRequest(&yariv1.ListAuditEventsRequest{OrganizationId: o.ID.String(), ActionPrefix: "project.", PageSize: 2, PageToken: page.Msg.NextPageToken}))
+	require.NoError(t, err)
+	require.Len(t, next.Msg.Events, 1)
+
+	for _, bad := range []*yariv1.ListAuditEventsRequest{
+		{PrincipalKind: "robot"},
+		{PrincipalId: "nope"},
+		{Since: timestamppb.New(start), Until: timestamppb.New(start)},
+		{ActionPrefix: strings.Repeat("a", 101)},
+	} {
+		bad.OrganizationId = o.ID.String()
+		_, err := c.Audit.ListAuditEvents(ctx, connect.NewRequest(bad))
+		require.Equal(t, connect.CodeInvalidArgument, code(err))
+	}
 }
 
 func TestWatchSessionStreamsStepsUntilTheSessionEnds(t *testing.T) {

@@ -7,6 +7,7 @@ package dbsqlc
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -63,15 +64,26 @@ const listAuditEvents = `-- name: ListAuditEvents :many
 SELECT id, organization_id, occurred_at, principal_id, action, scope_type, scope_id, target, plan_id, agent_session_id, metadata FROM audit_events
 WHERE ($1::bigint = 0 OR id < $1)
   AND ($2::text IS NULL OR (scope_type = $2 AND scope_id = $3::uuid))
+  AND ($4::text = '' OR starts_with(action, $4::text))
+  AND ($5::uuid IS NULL OR principal_id = $5::uuid)
+  AND ($6::text = '' OR principal_id IN (
+    SELECT p.id FROM principals p WHERE p.kind = $6::text))
+  AND ($7::timestamptz IS NULL OR occurred_at >= $7::timestamptz)
+  AND ($8::timestamptz IS NULL OR occurred_at < $8::timestamptz)
 ORDER BY id DESC
-LIMIT $4
+LIMIT $9
 `
 
 type ListAuditEventsParams struct {
-	BeforeID  int64
-	ScopeType pgtype.Text
-	ScopeID   uuid.NullUUID
-	PageSize  int32
+	BeforeID      int64
+	ScopeType     pgtype.Text
+	ScopeID       uuid.NullUUID
+	ActionPrefix  string
+	PrincipalID   uuid.NullUUID
+	PrincipalKind string
+	Since         *time.Time
+	Until         *time.Time
+	PageSize      int32
 }
 
 // Keyset pagination, newest first. before_id of 0 means the first page.
@@ -80,6 +92,11 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 		arg.BeforeID,
 		arg.ScopeType,
 		arg.ScopeID,
+		arg.ActionPrefix,
+		arg.PrincipalID,
+		arg.PrincipalKind,
+		arg.Since,
+		arg.Until,
 		arg.PageSize,
 	)
 	if err != nil {

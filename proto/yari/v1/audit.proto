@@ -26,6 +26,16 @@ message ListAuditEventsRequest {
   int32 page_size = 3;
   // Opaque token from a previous response.
   string page_token = 4;
+  // Optional. Keeps events whose action starts with this text, such as "plan." or "connection.create".
+  string action_prefix = 5;
+  // Optional. Keeps events by this principal.
+  string principal_id = 6;
+  // Optional. Keeps events by principals of this kind: human, agent, api_key or ci.
+  string principal_kind = 7;
+  // Optional. Keeps events at or after this time.
+  google.protobuf.Timestamp since = 8;
+  // Optional. Keeps events before this time.
+  google.protobuf.Timestamp until = 9;
 }
 
 message ListAuditEventsResponse {

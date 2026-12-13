@@ -146,7 +146,17 @@ type ListAuditEventsRequest struct {
 	Scope    *Scope `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
 	PageSize int32  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// Opaque token from a previous response.
-	PageToken     string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// Optional. Keeps events whose action starts with this text, such as "plan." or "connection.create".
+	ActionPrefix string `protobuf:"bytes,5,opt,name=action_prefix,json=actionPrefix,proto3" json:"action_prefix,omitempty"`
+	// Optional. Keeps events by this principal.
+	PrincipalId string `protobuf:"bytes,6,opt,name=principal_id,json=principalId,proto3" json:"principal_id,omitempty"`
+	// Optional. Keeps events by principals of this kind: human, agent, api_key or ci.
+	PrincipalKind string `protobuf:"bytes,7,opt,name=principal_kind,json=principalKind,proto3" json:"principal_kind,omitempty"`
+	// Optional. Keeps events at or after this time.
+	Since *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=since,proto3" json:"since,omitempty"`
+	// Optional. Keeps events before this time.
+	Until         *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=until,proto3" json:"until,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -207,6 +217,41 @@ func (x *ListAuditEventsRequest) GetPageToken() string {
 		return x.PageToken
 	}
 	return ""
+}
+
+func (x *ListAuditEventsRequest) GetActionPrefix() string {
+	if x != nil {
+		return x.ActionPrefix
+	}
+	return ""
+}
+
+func (x *ListAuditEventsRequest) GetPrincipalId() string {
+	if x != nil {
+		return x.PrincipalId
+	}
+	return ""
+}
+
+func (x *ListAuditEventsRequest) GetPrincipalKind() string {
+	if x != nil {
+		return x.PrincipalKind
+	}
+	return ""
+}
+
+func (x *ListAuditEventsRequest) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *ListAuditEventsRequest) GetUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Until
+	}
+	return nil
 }
 
 type ListAuditEventsResponse struct {
@@ -279,13 +324,18 @@ const file_yari_v1_audit_proto_rawDesc = "" +
 	"\aplan_id\x18\b \x01(\tR\x06planId\x12(\n" +
 	"\x10agent_session_id\x18\t \x01(\tR\x0eagentSessionId\x123\n" +
 	"\bmetadata\x18\n" +
-	" \x01(\v2\x17.google.protobuf.StructR\bmetadata\"\xa3\x01\n" +
+	" \x01(\v2\x17.google.protobuf.StructR\bmetadata\"\xf6\x02\n" +
 	"\x16ListAuditEventsRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12$\n" +
 	"\x05scope\x18\x02 \x01(\v2\x0e.yari.v1.ScopeR\x05scope\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x04 \x01(\tR\tpageToken\"n\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12#\n" +
+	"\raction_prefix\x18\x05 \x01(\tR\factionPrefix\x12!\n" +
+	"\fprincipal_id\x18\x06 \x01(\tR\vprincipalId\x12%\n" +
+	"\x0eprincipal_kind\x18\a \x01(\tR\rprincipalKind\x120\n" +
+	"\x05since\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
+	"\x05until\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"n\n" +
 	"\x17ListAuditEventsResponse\x12+\n" +
 	"\x06events\x18\x01 \x03(\v2\x13.yari.v1.AuditEventR\x06events\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2d\n" +
@@ -320,14 +370,16 @@ var file_yari_v1_audit_proto_depIdxs = []int32{
 	4, // 1: yari.v1.AuditEvent.scope:type_name -> yari.v1.Scope
 	5, // 2: yari.v1.AuditEvent.metadata:type_name -> google.protobuf.Struct
 	4, // 3: yari.v1.ListAuditEventsRequest.scope:type_name -> yari.v1.Scope
-	0, // 4: yari.v1.ListAuditEventsResponse.events:type_name -> yari.v1.AuditEvent
-	1, // 5: yari.v1.AuditService.ListAuditEvents:input_type -> yari.v1.ListAuditEventsRequest
-	2, // 6: yari.v1.AuditService.ListAuditEvents:output_type -> yari.v1.ListAuditEventsResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	3, // 4: yari.v1.ListAuditEventsRequest.since:type_name -> google.protobuf.Timestamp
+	3, // 5: yari.v1.ListAuditEventsRequest.until:type_name -> google.protobuf.Timestamp
+	0, // 6: yari.v1.ListAuditEventsResponse.events:type_name -> yari.v1.AuditEvent
+	1, // 7: yari.v1.AuditService.ListAuditEvents:input_type -> yari.v1.ListAuditEventsRequest
+	2, // 8: yari.v1.AuditService.ListAuditEvents:output_type -> yari.v1.ListAuditEventsResponse
+	8, // [8:9] is the sub-list for method output_type
+	7, // [7:8] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_yari_v1_audit_proto_init() }

@@ -14,7 +14,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file yari/v1/audit.proto.
  */
 export const file_yari_v1_audit: GenFile = /*@__PURE__*/
-  fileDesc("ChN5YXJpL3YxL2F1ZGl0LnByb3RvEgd5YXJpLnYxIo0CCgpBdWRpdEV2ZW50EgoKAmlkGAEgASgDEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIvCgtvY2N1cnJlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMcHJpbmNpcGFsX2lkGAQgASgJEg4KBmFjdGlvbhgFIAEoCRIdCgVzY29wZRgGIAEoCzIOLnlhcmkudjEuU2NvcGUSDgoGdGFyZ2V0GAcgASgJEg8KB3BsYW5faWQYCCABKAkSGAoQYWdlbnRfc2Vzc2lvbl9pZBgJIAEoCRIpCghtZXRhZGF0YRgKIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QidwoWTGlzdEF1ZGl0RXZlbnRzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSHQoFc2NvcGUYAiABKAsyDi55YXJpLnYxLlNjb3BlEhEKCXBhZ2Vfc2l6ZRgDIAEoBRISCgpwYWdlX3Rva2VuGAQgASgJIlcKF0xpc3RBdWRpdEV2ZW50c1Jlc3BvbnNlEiMKBmV2ZW50cxgBIAMoCzITLnlhcmkudjEuQXVkaXRFdmVudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkyZAoMQXVkaXRTZXJ2aWNlElQKD0xpc3RBdWRpdEV2ZW50cxIfLnlhcmkudjEuTGlzdEF1ZGl0RXZlbnRzUmVxdWVzdBogLnlhcmkudjEuTGlzdEF1ZGl0RXZlbnRzUmVzcG9uc2VCjgEKC2NvbS55YXJpLnYxQgpBdWRpdFByb3RvUAFaNmdpdGh1Yi5jb20vc3luYXBzYnJhbmNoLXV4L3lhcmkucnVuL2dlbi95YXJpL3YxO3lhcml2MaICA1lYWKoCB1lhcmkuVjHKAgdZYXJpXFYx4gITWWFyaVxWMVxHUEJNZXRhZGF0YeoCCFlhcmk6OlYxYgZwcm90bzM", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_yari_v1_common]);
+  fileDesc("ChN5YXJpL3YxL2F1ZGl0LnByb3RvEgd5YXJpLnYxIo0CCgpBdWRpdEV2ZW50EgoKAmlkGAEgASgDEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIvCgtvY2N1cnJlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMcHJpbmNpcGFsX2lkGAQgASgJEg4KBmFjdGlvbhgFIAEoCRIdCgVzY29wZRgGIAEoCzIOLnlhcmkudjEuU2NvcGUSDgoGdGFyZ2V0GAcgASgJEg8KB3BsYW5faWQYCCABKAkSGAoQYWdlbnRfc2Vzc2lvbl9pZBgJIAEoCRIpCghtZXRhZGF0YRgKIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QikgIKFkxpc3RBdWRpdEV2ZW50c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEh0KBXNjb3BlGAIgASgLMg4ueWFyaS52MS5TY29wZRIRCglwYWdlX3NpemUYAyABKAUSEgoKcGFnZV90b2tlbhgEIAEoCRIVCg1hY3Rpb25fcHJlZml4GAUgASgJEhQKDHByaW5jaXBhbF9pZBgGIAEoCRIWCg5wcmluY2lwYWxfa2luZBgHIAEoCRIpCgVzaW5jZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKQoFdW50aWwYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlcKF0xpc3RBdWRpdEV2ZW50c1Jlc3BvbnNlEiMKBmV2ZW50cxgBIAMoCzITLnlhcmkudjEuQXVkaXRFdmVudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkyZAoMQXVkaXRTZXJ2aWNlElQKD0xpc3RBdWRpdEV2ZW50cxIfLnlhcmkudjEuTGlzdEF1ZGl0RXZlbnRzUmVxdWVzdBogLnlhcmkudjEuTGlzdEF1ZGl0RXZlbnRzUmVzcG9uc2VCjgEKC2NvbS55YXJpLnYxQgpBdWRpdFByb3RvUAFaNmdpdGh1Yi5jb20vc3luYXBzYnJhbmNoLXV4L3lhcmkucnVuL2dlbi95YXJpL3YxO3lhcml2MaICA1lYWKoCB1lhcmkuVjHKAgdZYXJpXFYx4gITWWFyaVxWMVxHUEJNZXRhZGF0YeoCCFlhcmk6OlYxYgZwcm90bzM", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_yari_v1_common]);
 
 /**
  * @generated from message yari.v1.AuditEvent
@@ -105,6 +105,41 @@ export type ListAuditEventsRequest = Message<"yari.v1.ListAuditEventsRequest"> &
    * @generated from field: string page_token = 4;
    */
   pageToken: string;
+
+  /**
+   * Optional. Keeps events whose action starts with this text, such as "plan." or "connection.create".
+   *
+   * @generated from field: string action_prefix = 5;
+   */
+  actionPrefix: string;
+
+  /**
+   * Optional. Keeps events by this principal.
+   *
+   * @generated from field: string principal_id = 6;
+   */
+  principalId: string;
+
+  /**
+   * Optional. Keeps events by principals of this kind: human, agent, api_key or ci.
+   *
+   * @generated from field: string principal_kind = 7;
+   */
+  principalKind: string;
+
+  /**
+   * Optional. Keeps events at or after this time.
+   *
+   * @generated from field: google.protobuf.Timestamp since = 8;
+   */
+  since?: Timestamp | undefined;
+
+  /**
+   * Optional. Keeps events before this time.
+   *
+   * @generated from field: google.protobuf.Timestamp until = 9;
+   */
+  until?: Timestamp | undefined;
 };
 
 /**

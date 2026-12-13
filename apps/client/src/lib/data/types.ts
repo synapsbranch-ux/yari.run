@@ -50,6 +50,7 @@ import type {
   Organization,
   Plan,
   PlanChange,
+  PrincipalKind,
   Project,
   ProviderInfo,
   RoleDefinition,
@@ -59,6 +60,21 @@ import type {
   UsageSummary,
   Workspace
 } from './model';
+
+/** Optional audit log filters. Times are ISO strings; until is exclusive. */
+export interface AuditFilter {
+  actionPrefix?: string;
+  principalId?: string;
+  principalKind?: PrincipalKind;
+  since?: string;
+  until?: string;
+}
+
+export interface AuditPage {
+  events: AuditEvent[];
+  /** Empty on the last page. */
+  nextPageToken: string;
+}
 
 /** The path from the URL resolved to real records, plus the siblings for the breadcrumb menus. */
 export interface HierarchyContext {
@@ -144,7 +160,13 @@ export interface DataSource {
     changes: PlanChange[]
   ): Promise<{ plan: Plan; requiresApproval: boolean }>;
 
-  listAuditEvents(organizationId: string): Promise<AuditEvent[]>;
+  /** One page of the audit log, newest first. Pass the previous page's token for the next one. */
+  listAuditEvents(
+    organizationId: string,
+    filter?: AuditFilter,
+    pageToken?: string,
+    pageSize?: number
+  ): Promise<AuditPage>;
   listMembers(organizationId: string): Promise<Member[]>;
 
   listConnections(organizationId: string): Promise<Connection[]>;

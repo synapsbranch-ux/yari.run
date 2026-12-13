@@ -57,6 +57,12 @@ function api(): YariClient {
 
 // Mapping helpers: protobuf shapes to view types.
 
+function timestamp(value: string): { seconds: bigint; nanos: number } {
+  const ms = new Date(value).getTime();
+  if (Number.isNaN(ms)) throw new Error(`Not a valid time: ${value}`);
+  return { seconds: BigInt(Math.floor(ms / 1000)), nanos: (ms % 1000) * 1e6 };
+}
+
 function iso(ts?: { seconds: bigint; nanos: number }): string {
   if (!ts) return new Date(0).toISOString();
   return new Date(Number(ts.seconds) * 1000 + Math.floor(ts.nanos / 1e6)).toISOString();
@@ -512,13 +518,22 @@ export const real: DataSource = {
     return { plan, requiresApproval: applied.requiresApproval };
   },
 
-  async listAuditEvents(organizationId) {
+  async listAuditEvents(organizationId, filter = {}, pageToken = '', pageSize = 100) {
     const [res, idx, people] = await Promise.all([
-      api().audit.listAuditEvents({ organizationId, pageSize: 100 }),
+      api().audit.listAuditEvents({
+        organizationId,
+        pageSize,
+        pageToken,
+        actionPrefix: filter.actionPrefix ?? '',
+        principalId: filter.principalId ?? '',
+        principalKind: filter.principalKind ?? '',
+        since: filter.since ? timestamp(filter.since) : undefined,
+        until: filter.until ? timestamp(filter.until) : undefined
+      }),
       hierarchyIndex(),
       principalIndex([organizationId])
     ]);
-    return res.events.map((e): AuditEvent => ({
+    const events = res.events.map((e): AuditEvent => ({
       id: Number(e.id),
       organizationId: e.organizationId,
       occurredAt: iso(e.occurredAt),
@@ -533,6 +548,7 @@ export const real: DataSource = {
       planId: e.planId || undefined,
       agentSessionId: e.agentSessionId || undefined
     }));
+    return { events, nextPageToken: res.nextPageToken };
   },
   async listConnections(organizationId) {
     const res = await api().connection.listConnections({ organizationId });

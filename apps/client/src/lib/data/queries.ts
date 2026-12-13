@@ -1,5 +1,11 @@
-import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
+import {
+  createInfiniteQuery,
+  createMutation,
+  createQuery,
+  useQueryClient
+} from '@tanstack/svelte-query';
 import { data } from './index';
+import type { AuditFilter, AuditPage } from './types';
 
 /** Query keys, grouped so that mutations can invalidate precisely. */
 export const keys = {
@@ -18,6 +24,7 @@ export const keys = {
   plan: (id: string) => ['plan', id] as const,
   stagedPlan: (envId: string) => ['staged-plan', envId] as const,
   audit: (orgId: string) => ['audit', orgId] as const,
+  auditLog: (orgId: string, filter: AuditFilter) => ['audit', orgId, 'log', filter] as const,
   members: (orgId: string) => ['members', orgId] as const,
   grants: (orgId: string) => ['grants', orgId] as const,
   roles: ['roles'] as const,
@@ -121,7 +128,17 @@ export const stagedPlanQuery = (envId: () => string | undefined) =>
 export const auditQuery = (orgId: () => string | undefined) =>
   createQuery(() => ({
     queryKey: keys.audit(orgId() ?? ''),
-    queryFn: () => data.listAuditEvents(orgId()!),
+    queryFn: () => data.listAuditEvents(orgId()!).then((p) => p.events),
+    enabled: !!orgId()
+  }));
+
+/** The audit log with filters, loaded a page at a time. */
+export const auditLogQuery = (orgId: () => string | undefined, filter: () => AuditFilter) =>
+  createInfiniteQuery(() => ({
+    queryKey: keys.auditLog(orgId() ?? '', filter()),
+    queryFn: ({ pageParam }) => data.listAuditEvents(orgId()!, filter(), pageParam, 100),
+    initialPageParam: '',
+    getNextPageParam: (last: AuditPage) => last.nextPageToken || undefined,
     enabled: !!orgId()
   }));
 

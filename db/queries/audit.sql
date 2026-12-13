@@ -8,5 +8,11 @@ RETURNING *;
 SELECT * FROM audit_events
 WHERE (@before_id::bigint = 0 OR id < @before_id)
   AND (sqlc.narg('scope_type')::text IS NULL OR (scope_type = sqlc.narg('scope_type') AND scope_id = sqlc.narg('scope_id')::uuid))
+  AND (@action_prefix::text = '' OR starts_with(action, @action_prefix::text))
+  AND (sqlc.narg('principal_id')::uuid IS NULL OR principal_id = sqlc.narg('principal_id')::uuid)
+  AND (@principal_kind::text = '' OR principal_id IN (
+    SELECT p.id FROM principals p WHERE p.kind = @principal_kind::text))
+  AND (sqlc.narg('since')::timestamptz IS NULL OR occurred_at >= sqlc.narg('since')::timestamptz)
+  AND (sqlc.narg('until')::timestamptz IS NULL OR occurred_at < sqlc.narg('until')::timestamptz)
 ORDER BY id DESC
 LIMIT @page_size;

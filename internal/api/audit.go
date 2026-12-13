@@ -42,25 +42,19 @@ func (s *Server) ListAuditEvents(ctx context.Context, req *connect.Request[yariv
 			return nil, invalid("page_token is invalid")
 		}
 	}
-	params := struct {
-		scopeType pgtype.Text
-		scopeID   uuid.NullUUID
-	}{}
-	if req.Msg.Scope != nil {
-		sc, err := scopeFromProto(req.Msg.Scope)
-		if err != nil {
-			return nil, err
-		}
-		params.scopeType = pgtype.Text{String: string(sc.Type), Valid: true}
-		params.scopeID = uuid.NullUUID{UUID: sc.ID, Valid: true}
+	params, err := auditFilters(req.Msg)
+	if err != nil {
+		return nil, err
 	}
+	params.BeforeID = before
+	params.PageSize = int32(size + 1)
 
 	resp := &yariv1.ListAuditEventsResponse{}
 	err = s.inOrg(ctx, org, func(ctx context.Context, t *tx) error {
 		if _, err := t.check(ctx, authz.AuditRead, authz.Scope{Type: authz.ScopeOrganization, ID: org}); err != nil {
 			return err
 		}
-		rows, err := t.Q.ListAuditEvents(ctx, listAuditParams(before, params.scopeType, params.scopeID, int32(size+1)))
+		rows, err := t.Q.ListAuditEvents(ctx, params)
 		if err != nil {
 			return err
 		}
@@ -83,6 +77,51 @@ func (s *Server) ListAuditEvents(ctx context.Context, req *connect.Request[yariv
 	return connect.NewResponse(resp), nil
 }
 
-func listAuditParams(before int64, scopeType pgtype.Text, scopeID uuid.NullUUID, limit int32) dbsqlc.ListAuditEventsParams {
-	return dbsqlc.ListAuditEventsParams{BeforeID: before, ScopeType: scopeType, ScopeID: scopeID, PageSize: limit}
+// auditPrincipalKinds are the kinds a principal_kind filter accepts.
+var auditPrincipalKinds = map[string]bool{"human": true, "agent": true, "api_key": true, "ci": true}
+
+// auditFilters turns the optional filters of a request into query parameters.
+func auditFilters(m *yariv1.ListAuditEventsRequest) (dbsqlc.ListAuditEventsParams, error) {
+	var p dbsqlc.ListAuditEventsParams
+	if m.Scope != nil {
+		sc, err := scopeFromProto(m.Scope)
+		if err != nil {
+			return p, err
+		}
+		p.ScopeType = pgtype.Text{String: string(sc.Type), Valid: true}
+		p.ScopeID = uuid.NullUUID{UUID: sc.ID, Valid: true}
+	}
+	if len(m.ActionPrefix) > 100 {
+		return p, invalid("action_prefix is too long")
+	}
+	p.ActionPrefix = m.ActionPrefix
+	if m.PrincipalId != "" {
+		id, err := parseID("principal_id", m.PrincipalId)
+		if err != nil {
+			return p, err
+		}
+		p.PrincipalID = uuid.NullUUID{UUID: id, Valid: true}
+	}
+	if m.PrincipalKind != "" && !auditPrincipalKinds[m.PrincipalKind] {
+		return p, invalid("principal_kind must be human, agent, api_key or ci")
+	}
+	p.PrincipalKind = m.PrincipalKind
+	if m.Since != nil {
+		if err := m.Since.CheckValid(); err != nil {
+			return p, invalid("since is invalid")
+		}
+		t := m.Since.AsTime()
+		p.Since = &t
+	}
+	if m.Until != nil {
+		if err := m.Until.CheckValid(); err != nil {
+			return p, invalid("until is invalid")
+		}
+		t := m.Until.AsTime()
+		p.Until = &t
+	}
+	if p.Since != nil && p.Until != nil && !p.Until.After(*p.Since) {
+		return p, invalid("until must be after since")
+	}
+	return p, nil
 }
