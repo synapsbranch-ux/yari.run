@@ -547,6 +547,37 @@ func TestAuditPagination(t *testing.T) {
 	require.Equal(t, connect.CodePermissionDenied, code(err))
 }
 
+func TestRevokeGrantGuards(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	o := dbtest.SeedOrg(t, h.pool)
+	owner := h.as(asUser(o.Subject))
+	orgID := o.ID.String()
+	admin := dbtest.AddMember(t, h.pool, o, "admin", "organization", o.ID)
+
+	grants, err := owner.Access.ListGrants(ctx, connect.NewRequest(&yariv1.ListGrantsRequest{OrganizationId: orgID, PrincipalId: o.PrincipalID.String()}))
+	require.NoError(t, err)
+	require.Len(t, grants.Msg.Grants, 1)
+	ownerGrant := grants.Msg.Grants[0].Id
+
+	// An admin cannot remove a role above their own.
+	_, err = h.as(asUser(admin.Subject)).Access.RevokeGrant(ctx, connect.NewRequest(&yariv1.RevokeGrantRequest{OrganizationId: orgID, GrantId: ownerGrant}))
+	require.Equal(t, connect.CodePermissionDenied, code(err))
+
+	// The last owner stays.
+	_, err = owner.Access.RevokeGrant(ctx, connect.NewRequest(&yariv1.RevokeGrantRequest{OrganizationId: orgID, GrantId: ownerGrant}))
+	require.Equal(t, connect.CodeFailedPrecondition, code(err))
+
+	// With a second owner, the first can step down.
+	_, err = owner.Access.GrantRole(ctx, connect.NewRequest(&yariv1.GrantRoleRequest{
+		PrincipalId: admin.PrincipalID.String(), Role: yariv1.Role_ROLE_OWNER,
+		Scope: &yariv1.Scope{Type: yariv1.ScopeType_SCOPE_TYPE_ORGANIZATION, Id: orgID},
+	}))
+	require.NoError(t, err)
+	_, err = owner.Access.RevokeGrant(ctx, connect.NewRequest(&yariv1.RevokeGrantRequest{OrganizationId: orgID, GrantId: ownerGrant}))
+	require.NoError(t, err)
+}
+
 func TestServiceAccountTokens(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()

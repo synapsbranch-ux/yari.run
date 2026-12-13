@@ -12,6 +12,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countOrganizationOwners = `-- name: CountOrganizationOwners :one
+SELECT count(*) FROM grants
+WHERE role = 'owner' AND scope_type = 'organization' AND scope_id = $1
+`
+
+// Owner grants on the Organization itself, so the last one is never removed.
+func (q *Queries) CountOrganizationOwners(ctx context.Context, organizationID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countOrganizationOwners, organizationID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createEnvironment = `-- name: CreateEnvironment :one
 INSERT INTO environments (id, organization_id, project_id, slug, name, protected, require_second_approver)
 VALUES ($1, $2, $3, $4, $5, $6, $7)

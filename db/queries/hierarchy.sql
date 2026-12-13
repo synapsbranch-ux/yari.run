@@ -99,3 +99,8 @@ ON CONFLICT (service_id, environment_id) DO UPDATE
 DELETE FROM service_instances si
 USING services s
 WHERE si.service_id = s.id AND s.project_id = @project_id AND s.name = @name AND si.environment_id = @environment_id;
+
+-- name: CountOrganizationOwners :one
+-- Owner grants on the Organization itself, so the last one is never removed.
+SELECT count(*) FROM grants
+WHERE role = 'owner' AND scope_type = 'organization' AND scope_id = @organization_id;

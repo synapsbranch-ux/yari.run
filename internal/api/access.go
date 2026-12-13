@@ -122,6 +122,24 @@ func (s *Server) RevokeGrant(ctx context.Context, req *connect.Request[yariv1.Re
 		if _, err := t.check(ctx, authz.MemberManage, scope); err != nil {
 			return err
 		}
+		// Like granting: nobody removes a role above their own.
+		mine, err := t.Az.RoleOn(ctx, t.P, scope)
+		if err != nil {
+			return err
+		}
+		if !mine.AtLeast(authz.Role(g.Role)) {
+			return connect.NewError(connect.CodePermissionDenied, fmt.Errorf("you cannot remove %s: your highest role here is %s", g.Role, mine))
+		}
+		// An Organization always keeps an owner.
+		if g.Role == "owner" && g.ScopeType == "organization" {
+			n, err := t.Q.CountOrganizationOwners(ctx, g.ScopeID)
+			if err != nil {
+				return err
+			}
+			if n <= 1 {
+				return connect.NewError(connect.CodeFailedPrecondition, errors.New("this is the last owner of the organization: make someone else owner first"))
+			}
+		}
 		if _, err := t.Q.DeleteGrant(ctx, grantID); err != nil {
 			return err
 		}
