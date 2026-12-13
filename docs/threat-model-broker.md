@@ -80,7 +80,7 @@ Boundaries: (1) internet to API; (2) API and worker to broker, on the private ne
 - [x] Forwarding proxy with per-provider host allowlist, HTTPS only, no redirects followed, streaming response redaction
 - [x] `provider.Lease` exposes only a broker `RoundTripper`; the worker gets per-plan leases from the broker and revokes them when the apply ends
 - [x] Redaction test over broker logs and responses (`internal/broker/server`)
-- [ ] Data key rewrap job
+- [x] Data key rewrap job (`broker rewrap`, tested across a real Transit key rotation)
 
 ## 8. Open questions for Sami
 

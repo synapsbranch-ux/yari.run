@@ -47,8 +47,15 @@ func required(keys ...string) error {
 }
 
 func run() error {
-	if len(os.Args) > 1 && os.Args[1] == "setup" {
-		return setup()
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "setup":
+			return setup()
+		case "rewrap":
+			return rewrap()
+		default:
+			return fmt.Errorf("unknown command %q: use no argument to serve, or setup, or rewrap", os.Args[1])
+		}
 	}
 	if err := required("YARI_BROKER_DATABASE_URL", "YARI_BROKER_OPENBAO_ADDR", "YARI_BROKER_OPENBAO_TOKEN",
 		"YARI_BROKER_API_TOKEN", "YARI_BROKER_WORKER_TOKEN"); err != nil {
@@ -113,5 +120,31 @@ func setup() error {
 		return err
 	}
 	slog.Info("transit key ready", "mount", mount, "key", key)
+	return nil
+}
+
+// rewrap moves every wrapped data key to the newest version of the Transit key. Run it after
+// rotating the key; it is safe to run at any time and never decrypts a secret.
+func rewrap() error {
+	if err := required("YARI_BROKER_DATABASE_URL", "YARI_BROKER_OPENBAO_ADDR", "YARI_BROKER_OPENBAO_TOKEN"); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	pool, err := db.NewPool(ctx, os.Getenv("YARI_BROKER_DATABASE_URL"))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	w, err := keys.NewOpenBao(os.Getenv("YARI_BROKER_OPENBAO_ADDR"), env("YARI_BROKER_TRANSIT_MOUNT", "transit"),
+		env("YARI_BROKER_TRANSIT_KEY", "yari-connections"), os.Getenv("YARI_BROKER_OPENBAO_TOKEN"))
+	if err != nil {
+		return err
+	}
+	res, err := (&store.Store{Pool: pool, Envelope: &keys.Envelope{W: w}}).RewrapAll(ctx, w)
+	if err != nil {
+		return err
+	}
+	slog.Info("rewrap done", "rewrapped", res.Rewrapped, "skipped_other_key", res.Skipped)
 	return nil
 }

@@ -25,7 +25,7 @@ type OpenBao struct {
 }
 
 // NewOpenBao returns a Transit wrapper. token is the broker's OpenBao token, which needs only
-// the Transit "datakey/plaintext" and "decrypt" capabilities on this key.
+// the Transit "datakey/plaintext", "decrypt" and "rewrap" capabilities on this key.
 func NewOpenBao(addr, mount, key, token string) (*OpenBao, error) {
 	u, err := url.Parse(addr)
 	if err != nil || u.Scheme == "" || u.Host == "" {
@@ -82,6 +82,23 @@ func (o *OpenBao) Unwrap(ctx context.Context, wrapped []byte, keyRef string) ([]
 		return nil, fmt.Errorf("keys: OpenBao returned an invalid data key")
 	}
 	return pt, nil
+}
+
+// Rewrap re-encrypts a wrapped data key under the newest version of the key encryption key. The
+// data key itself never leaves OpenBao, so the Connection ciphertext stays valid as it is.
+func (o *OpenBao) Rewrap(ctx context.Context, wrapped []byte) ([]byte, error) {
+	var out struct {
+		Data struct {
+			Ciphertext string `json:"ciphertext"`
+		} `json:"data"`
+	}
+	if err := o.call(ctx, "rewrap/"+url.PathEscape(o.key), map[string]any{"ciphertext": string(wrapped)}, &out); err != nil {
+		return nil, err
+	}
+	if !strings.HasPrefix(out.Data.Ciphertext, "vault:v") {
+		return nil, fmt.Errorf("keys: OpenBao returned an invalid wrapped key")
+	}
+	return []byte(out.Data.Ciphertext), nil
 }
 
 // call posts to the Transit mount. Errors never include the request or response body, which

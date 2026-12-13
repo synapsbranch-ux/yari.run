@@ -12,6 +12,30 @@ import (
 	"github.com/google/uuid"
 )
 
+const connectionOrganizations = `-- name: ConnectionOrganizations :many
+SELECT connection_organizations()::uuid AS organization_id
+`
+
+func (q *Queries) ConnectionOrganizations(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, connectionOrganizations)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var organization_id uuid.UUID
+		if err := rows.Scan(&organization_id); err != nil {
+			return nil, err
+		}
+		items = append(items, organization_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const credentialLeaseOrganization = `-- name: CredentialLeaseOrganization :one
 SELECT credential_lease_organization($1)::uuid
 `
@@ -293,25 +317,26 @@ func (q *Queries) InsertCredentialLease(ctx context.Context, arg InsertCredentia
 	return i, err
 }
 
-const listConnectionKeyRefs = `-- name: ListConnectionKeyRefs :many
-SELECT id, kms_key_ref FROM connections ORDER BY id
+const listConnectionWrappedKeys = `-- name: ListConnectionWrappedKeys :many
+SELECT id, wrapped_data_key, kms_key_ref FROM connections ORDER BY id
 `
 
-type ListConnectionKeyRefsRow struct {
-	ID        uuid.UUID
-	KmsKeyRef string
+type ListConnectionWrappedKeysRow struct {
+	ID             uuid.UUID
+	WrappedDataKey []byte
+	KmsKeyRef      string
 }
 
-func (q *Queries) ListConnectionKeyRefs(ctx context.Context) ([]ListConnectionKeyRefsRow, error) {
-	rows, err := q.db.Query(ctx, listConnectionKeyRefs)
+func (q *Queries) ListConnectionWrappedKeys(ctx context.Context) ([]ListConnectionWrappedKeysRow, error) {
+	rows, err := q.db.Query(ctx, listConnectionWrappedKeys)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListConnectionKeyRefsRow{}
+	items := []ListConnectionWrappedKeysRow{}
 	for rows.Next() {
-		var i ListConnectionKeyRefsRow
-		if err := rows.Scan(&i.ID, &i.KmsKeyRef); err != nil {
+		var i ListConnectionWrappedKeysRow
+		if err := rows.Scan(&i.ID, &i.WrappedDataKey, &i.KmsKeyRef); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -451,6 +476,24 @@ func (q *Queries) RotateConnectionSecret(ctx context.Context, arg RotateConnecti
 		arg.WrappedDataKey,
 		arg.KmsKeyRef,
 	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setConnectionWrappedKey = `-- name: SetConnectionWrappedKey :execrows
+UPDATE connections SET wrapped_data_key = $2 WHERE id = $1 AND kms_key_ref = $3
+`
+
+type SetConnectionWrappedKeyParams struct {
+	ID             uuid.UUID
+	WrappedDataKey []byte
+	KmsKeyRef      string
+}
+
+func (q *Queries) SetConnectionWrappedKey(ctx context.Context, arg SetConnectionWrappedKeyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setConnectionWrappedKey, arg.ID, arg.WrappedDataKey, arg.KmsKeyRef)
 	if err != nil {
 		return 0, err
 	}

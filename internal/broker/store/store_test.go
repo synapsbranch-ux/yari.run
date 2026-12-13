@@ -244,3 +244,39 @@ func TestAppRoleCannotReadSecrets(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+func TestRewrapAfterKeyRotation(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	conn, err := f.store.CreateConnection(ctx, store.NewConnection{
+		OrganizationID: f.app.ID, Provider: "railway", Name: "Railway", AuthMethod: "token",
+		Secret: []byte("token-before-rotation"), PrincipalID: f.app.PrincipalID,
+	})
+	require.NoError(t, err)
+
+	addr, token := os.Getenv("YARI_TEST_OPENBAO_ADDR"), os.Getenv("YARI_TEST_OPENBAO_TOKEN")
+	require.NoError(t, keys.RotateTransitKey(ctx, addr, token, "transit", "yari-store-test"))
+
+	version := func() string {
+		var w []byte
+		require.NoError(t, db.WithTenant(ctx, f.store.Pool, f.app.ID, func(ctx context.Context, tx pgx.Tx) error {
+			row, err := dbsqlc.New(tx).GetConnectionSecret(ctx, conn.ID)
+			w = row.WrappedDataKey
+			return err
+		}))
+		return string(w[:len("vault:vN")+3])
+	}
+	before := version()
+	res, err := f.store.RewrapAll(ctx, f.store.Envelope.W.(keys.Rewrapper))
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, res.Rewrapped, 1)
+	require.NotEqual(t, before, version(), "the wrapped key moved to the new key version")
+
+	lease, err := f.store.IssueLease(ctx, store.LeaseRequest{
+		OrganizationID: f.app.ID, PlanID: f.plan, Provider: "railway", Operation: store.OpApply, Caller: "worker",
+	})
+	require.NoError(t, err)
+	cred, err := f.store.Redeem(ctx, lease.Secret, "worker")
+	require.NoError(t, err)
+	require.Equal(t, "token-before-rotation", string(cred.Token))
+}

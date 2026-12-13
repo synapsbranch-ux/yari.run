@@ -371,3 +371,50 @@ func (s *Store) RevokePlanLeases(ctx context.Context, orgID, planID uuid.UUID) e
 		})
 	})
 }
+
+// RewrapResult counts what RewrapAll did.
+type RewrapResult struct {
+	Rewrapped int
+	Skipped   int // wrapped by another key reference than the broker's
+}
+
+// RewrapAll moves every Connection's wrapped data key to the newest version of the key encryption
+// key, after a rotation. Connection ciphertexts do not change, and no data key or secret is ever
+// decrypted here.
+func (s *Store) RewrapAll(ctx context.Context, rw keys.Rewrapper) (RewrapResult, error) {
+	var res RewrapResult
+	orgs, err := dbsqlc.New(s.Pool).ConnectionOrganizations(ctx)
+	if err != nil {
+		return res, fmt.Errorf("store: list organizations: %w", err)
+	}
+	for _, org := range orgs {
+		err := db.WithTenant(ctx, s.Pool, org, func(ctx context.Context, tx pgx.Tx) error {
+			q := dbsqlc.New(tx)
+			rows, err := q.ListConnectionWrappedKeys(ctx)
+			if err != nil {
+				return fmt.Errorf("store: list wrapped keys: %w", err)
+			}
+			for _, r := range rows {
+				if r.KmsKeyRef != rw.Ref() {
+					res.Skipped++
+					continue
+				}
+				wrapped, err := rw.Rewrap(ctx, r.WrappedDataKey)
+				if err != nil {
+					return err
+				}
+				if _, err := q.SetConnectionWrappedKey(ctx, dbsqlc.SetConnectionWrappedKeyParams{
+					ID: r.ID, WrappedDataKey: wrapped, KmsKeyRef: r.KmsKeyRef,
+				}); err != nil {
+					return fmt.Errorf("store: save wrapped key: %w", err)
+				}
+				res.Rewrapped++
+			}
+			return nil
+		})
+		if err != nil {
+			return res, err
+		}
+	}
+	return res, nil
+}

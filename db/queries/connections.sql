@@ -31,8 +31,14 @@ SELECT id, organization_id, workspace_id, provider, ciphertext, wrapped_data_key
 FROM connections
 WHERE id = $1;
 
--- name: ListConnectionKeyRefs :many
-SELECT id, kms_key_ref FROM connections ORDER BY id;
+-- name: ListConnectionWrappedKeys :many
+SELECT id, wrapped_data_key, kms_key_ref FROM connections ORDER BY id;
+
+-- name: SetConnectionWrappedKey :execrows
+UPDATE connections SET wrapped_data_key = $2 WHERE id = $1 AND kms_key_ref = $3;
+
+-- name: ConnectionOrganizations :many
+SELECT connection_organizations()::uuid AS organization_id;
 
 -- The Connection a workspace uses for a provider: its own if it has one, else the organization's.
 -- name: ResolveConnection :one

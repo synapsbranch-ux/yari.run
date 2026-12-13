@@ -43,3 +43,22 @@ func EnsureTransitKey(ctx context.Context, addr, token, mount, key string) error
 	}
 	return nil
 }
+
+// RotateTransitKey adds a new version of the key encryption key. Old versions still decrypt until
+// the rewrap job has moved every data key. Needs an admin token, like EnsureTransitKey.
+func RotateTransitKey(ctx context.Context, addr, token, mount, key string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(addr, "/")+"/v1/"+mount+"/keys/"+key+"/rotate", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("X-Vault-Token", token)
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return fmt.Errorf("keys: OpenBao rotate: %w", redactErr(err))
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("keys: OpenBao rotate: HTTP %d", resp.StatusCode)
+	}
+	return nil
+}

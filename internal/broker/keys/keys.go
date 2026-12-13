@@ -32,6 +32,13 @@ type DataKey struct {
 // window small (threat model I4).
 func (d *DataKey) Wipe() { wipe(d.Plaintext) }
 
+// Rewrapper is a Wrapper that can move a wrapped data key to the newest key version without
+// exposing it. Used by the rewrap job after the key encryption key rotates.
+type Rewrapper interface {
+	Wrapper
+	Rewrap(ctx context.Context, wrapped []byte) ([]byte, error)
+}
+
 // Wrapper is a key encryption key held by a key service.
 type Wrapper interface {
 	// GenerateDataKey returns a new 256-bit data key, plaintext and wrapped.
