@@ -24,7 +24,7 @@ find_hits() {
 }
 
 report() {
-  echo "::error::$1"
+  echo "error: $1"
   echo "$2" | cut -c1-200 | head -n 40 | sed 's/^/  /'
   fail=1
 }

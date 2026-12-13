@@ -9,7 +9,7 @@ Rule: a missing prerequisite blocks the tasks that need it. It is never replaced
 Never paste a token, key or password into a chat, an issue, a commit or a file in this repository.
 
 1. **For agent work sessions** (verification, contract tests run by hand): add each value as an environment variable of a cloud environment for this project (Project settings, Cloud environment, Add cloud environment). New sessions pick them up. The variable names are in the table below.
-2. **For CI** (nightly contract tests, nightly real-model test): add the same names as GitHub Actions repository secrets in `synapsbranch-ux/yari.run` (Settings, Secrets and variables, Actions).
+2. **For contract tests and the real-model test** (`make contract`): the same cloud environment variables. The project uses no hosted CI and no GitHub Actions secrets (D-027).
 3. **For production** (M6): the values go into the production secret store (Railway variables for the services, the broker's KMS for Connection secrets). Locally they live only in the gitignored `.env`.
 
 Use dedicated **test** accounts, teams or organizations for P1 to P3: contract tests create and destroy real resources there.

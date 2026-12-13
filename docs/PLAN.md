@@ -16,7 +16,7 @@ The repository is not empty. Pull request #1 (merged 2026-11-08) delivered scaff
 | Client | SvelteKit SPA with canvas, catalog, approvals, agent panel, `/m` mobile routes, fake-data mode on by default | not rebuilt in this session |
 | Shells | Tauri 2 desktop (tray counts are fake), Capacitor Android project | not rebuilt in this session |
 | Design | 48-artboard clickable prototype under `design/prototype` | reference only |
-| CI | **missing**: no `.github/workflows` | scaffold phase 10 is only half done |
+| CI | **missing**: no `.github/workflows` | scaffold phase 10 is only half done. Since D-027 the gate is `make check`, run locally; no GitHub Actions |
 
 So M1 is "close the gaps in the existing foundation", not "scaffold from zero". See D-002 in `DECISIONS.md`.
 
@@ -93,7 +93,7 @@ Each task is one working day unless marked otherwise. "AC" is the acceptance che
 | --- | --- | --- |
 | M1-01 | Fresh-clone audit against the scaffold spec definition of done: `make up migrate gen test build`, pnpm lint, typecheck and build, `cargo check` for desktop | Result table in `PROGRESS.md`; every failure has a follow-up task |
 | M1-02 | Re-check every pinned version against official docs and registries; bump where a newer stable exists | Version table in README updated, all tests still pass |
-| M1-03 | `.github/workflows/ci.yml`: Go job with a Postgres service (migrate, vet, test, `buf lint`, `make gen` has no diff), web job, mobile job, desktop `cargo check`, caches | CI green on the PR |
+| M1-03 | (Replaced by D-027: the same steps run in `scripts/check.sh` with `make check`, no GitHub Actions.) Originally `.github/workflows/ci.yml`: Go job with a Postgres service (migrate, vet, test, `buf lint`, `make gen` has no diff), web job, mobile job, desktop `cargo check`, caches | CI green on the PR |
 | M1-04 | `scripts/check-forbidden.sh` and CI step: fails on `TODO`, `FIXME`, `XXX`, `placeholder`, em dashes, and any import of `packages/fixtures` or `PUBLIC_USE_FAKE_DATA` from app code. Allow-listed paths: tests, `testdata/`, `test/`, `docs/` | A seeded violation in a scratch commit fails CI; the real tree passes |
 | M1-05 | Remove the 37 existing marker hits: rewrite comments, keep `ErrNotImplemented` only inside the three adapter stubs, which M2 replaces | `check-forbidden.sh` passes |
 | M1-06 | Client: make the real API the only data source; move `fake.ts` and fixture imports under test code; delete the fake-data switch from `.env.example` and the client | App code has no fixture import; `make client` against `make api` shows real (empty) state |
@@ -159,7 +159,7 @@ Deploy flow, edges, drift
 | M2-29, M2-30, M2-31 | Edges (3 days): typed outputs, injection of URLs and secrets across providers through the orchestrator, re-sync when an output changes, CORS origins on the consumer | Contract test: Supabase `DATABASE_URL` reaches a Railway service and a Vercel app; changing the Supabase password re-syncs both |
 | M2-32 | Drift: periodic `Observe` job, drift record and badge | A change made in the Railway dashboard shows a drift badge within one cycle |
 | M2-33 | "Review drift": accept (update desired state) or revert (Plan) | Both paths tested against Railway |
-| M2-34 | Nightly CI workflow for contract tests with repository secrets, plus `make contract` locally | Nightly run green three nights in a row |
+| M2-34 | `make contract` runs the contract tests against the test accounts (no hosted CI, D-027) | Green on three separate days |
 | M2-35 to M2-40 | Buffer for provider surprises (6 days, used only if needed and logged in `PROGRESS.md`) | |
 
 ### M3: governance and identity (PR `m3/governance`)
@@ -217,7 +217,7 @@ Deploy flow, edges, drift
 | M6-01, M6-02, M6-03 | Deploy client, API, worker, MCP, Postgres, Zitadel, LiteLLM on Railway through yari.run's own adapter where possible | All health checks green on staging |
 | M6-04 | Sandbox host in production, broker with KMS in production | A production agent session runs |
 | M6-05 | Domain, TLS, wildcard preview domain, DNS | `https://<domain>` and `*.preview.<domain>` serve valid certificates |
-| M6-06, M6-07 | CI/CD: `main` to staging automatically, manual promotion to production | A merge reaches staging, a promotion reaches production |
+| M6-06, M6-07 | Deploys without GitHub Actions (D-027): `main` to staging automatically through the hosting platform, manual promotion to production | A merge reaches staging, a promotion reaches production |
 | M6-08 | Backups and a tested restore into a scratch database | Restore drill documented with timings |
 | M6-09 | Error tracking, uptime alerts, health checks | A forced error and a forced downtime both alert |
 | M6-10, M6-11 | Security pass: rate limits, CORS and CSP verified in production, broker threat model reviewed, dependency audit | Checklist in `docs/security-pass.md` |
@@ -254,6 +254,6 @@ Deploy flow, edges, drift
 
 ## 6. Working rules
 
-- One pull request per milestone, Conventional Commits, CI green before merge. Sami merges.
+- Push to `main` directly (D-017), Conventional Commits, `make check` green before every push (D-027).
 - Every judgment call goes to `DECISIONS.md` with a date. Progress and questions go to `PROGRESS.md`, questions at the top.
 - Nothing in shipped code is simulated. A blocked task waits for its prerequisite; it is never replaced by a fake.

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs the full quality gate before a push. Install with `make hooks`.
+# The project has no hosted CI (docs/DECISIONS.md, D-027), so this is what keeps main green.
+set -euo pipefail
+exec make check

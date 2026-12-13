@@ -16,10 +16,10 @@ endif
 # yari services started from make never see them.
 unexport ANTHROPIC_API_KEY OPENAI_API_KEY
 
-.PHONY: demo catalog-table service-binaries help setup up down migrate gen lint test build api broker worker mcp agent-image client desktop mobile
+.PHONY: check hooks demo catalog-table service-binaries help setup up down migrate gen lint test build api broker worker mcp agent-image client desktop mobile
 
 help: ## List targets
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 setup: ## Create .env, download Go modules, install JS dependencies
 	@echo ">> setup: creating .env if missing, downloading Go modules, installing pnpm workspace"
@@ -56,6 +56,14 @@ lint: ## Lint proto, Go, and the TypeScript workspace
 test: ## Run Go tests (DB tests need YARI_TEST_DATABASE_URL)
 	@echo ">> test: go test ./... (set YARI_TEST_DATABASE_URL, YARI_TEST_DOCKER=1 to enable more)"
 	go test ./...
+
+check: ## Run the full quality gate (the project's CI, run locally before every push; needs make up)
+	@echo ">> check: forbidden content, secret scan, Go, generated code, govulncheck, web, mobile, desktop"
+	./scripts/check.sh
+
+hooks: ## Run make check automatically before every git push
+	@echo ">> hooks: git config core.hooksPath .githooks"
+	git config core.hooksPath .githooks
 
 build: ## Build Go binaries into ./bin and the client SPA
 	@echo ">> build: Go binaries into ./bin, client static build"

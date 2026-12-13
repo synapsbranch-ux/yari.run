@@ -47,6 +47,9 @@ M1 does not depend on any of these and proceeds now.
 - M3-11: API tokens page. `ListApiTokens` (own tokens, or all with member.manage), `CreateServiceAccount` for CI principals scoped by an ordinary grant, and `last_used_at` recorded at most once a minute (migration 00008). Checked end to end: a CI account with a project role gets a token, the CLI `whoami` works with it, and after revoking it the CLI gets unauthenticated.
 - M3-07: Members & Teams grants and removes roles at every level (organization, workspace, project, environment), and shows an environment access matrix per project with the effective role and where it comes from. The server now refuses removing a role above your own and removing the last organization owner. Checked in the browser: a cell grant shows "set here", removing it falls back to the inherited role.
 
+### 2026-12-13 (no hosted CI)
+- GitHub Actions removed at Sami's request (D-027). `make check` runs every former CI step locally, `make hooks` runs it before each push.
+
 ## Milestones
 
 | Milestone | Status | Pull request |
