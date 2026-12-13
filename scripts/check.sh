@@ -49,11 +49,17 @@ go_checks() {
   go test -race -count=1 ./...
   go tool buf lint
 }
+# A hash of every generated file, so the check also works on a tree with uncommitted changes.
+generated_hash() {
+  find gen packages/api-client/src/gen internal/db/dbsqlc -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+}
 generated() {
+  local before
+  before=$(generated_hash)
   go tool buf generate
   go tool sqlc generate
-  if ! git diff --exit-code --stat -- gen packages/api-client/src/gen internal/db/dbsqlc; then
-    echo "error: generated code is out of date. Run 'make gen' and commit the result." >&2
+  if [ "$before" != "$(generated_hash)" ]; then
+    echo "error: generated code was out of date and has been regenerated. Review and commit it." >&2
     return 1
   fi
 }
