@@ -32,8 +32,8 @@ M1 does not depend on any of these and proceeds now.
 
 | Milestone | Status | Pull request |
 | --- | --- | --- |
-| M0 plan and prerequisites | In review | [#2](https://github.com/synapsbranch-ux/yari.run/pull/2) |
-| M1 foundation | Done locally, waiting for #2 to merge before its pull request | |
+| M0 plan and prerequisites | Merged 2026-12-13 | [#2](https://github.com/synapsbranch-ux/yari.run/pull/2) |
+| M1 foundation | In review | see PR list |
 | M2 integrations | Blocked on P1 to P4, P10 | |
 | M3 governance | Not started | |
 | M4 agent | Not started | |
