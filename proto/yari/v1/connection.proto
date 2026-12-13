@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package yari.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// A Connection is a provider credential stored in the credential broker. The API never returns
+// its secret: it is written once and only the broker can decrypt it.
+message Connection {
+  string id = 1;
+  string organization_id = 2;
+  // Empty for an organization-wide Connection. A workspace Connection wins over the
+  // organization-wide one for the same provider.
+  string workspace_id = 3;
+  // Provider Catalog id, for example "railway".
+  string provider = 4;
+  string name = 5;
+  // How the secret authenticates: "token" (bearer), or "project_token" for a Railway project token.
+  string auth_method = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp rotated_at = 8;
+}
+
+message ListConnectionsRequest {
+  string organization_id = 1;
+}
+
+message ListConnectionsResponse {
+  repeated Connection connections = 1;
+}
+
+message CreateConnectionRequest {
+  string organization_id = 1;
+  string workspace_id = 2;
+  string provider = 3;
+  string name = 4;
+  string auth_method = 5;
+  // The provider token. Sent once over TLS, passed to the broker, never stored by the API.
+  string secret = 6;
+}
+
+message CreateConnectionResponse {
+  Connection connection = 1;
+}
+
+message RotateConnectionRequest {
+  string connection_id = 1;
+  string secret = 2;
+}
+
+message RotateConnectionResponse {
+  Connection connection = 1;
+}
+
+message DeleteConnectionRequest {
+  string connection_id = 1;
+}
+
+message DeleteConnectionResponse {}
+
+// ConnectionService manages provider credentials. Listing needs connection.use; creating,
+// rotating and deleting need connection.manage, which agents never have.
+service ConnectionService {
+  rpc ListConnections(ListConnectionsRequest) returns (ListConnectionsResponse);
+  rpc CreateConnection(CreateConnectionRequest) returns (CreateConnectionResponse);
+  rpc RotateConnection(RotateConnectionRequest) returns (RotateConnectionResponse);
+  rpc DeleteConnection(DeleteConnectionRequest) returns (DeleteConnectionResponse);
+}

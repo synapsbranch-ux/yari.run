@@ -17,6 +17,7 @@ import (
 
 	"github.com/synapsbranch-ux/yari.run/internal/api"
 	"github.com/synapsbranch-ux/yari.run/internal/authn"
+	brokerclient "github.com/synapsbranch-ux/yari.run/internal/broker/client"
 	"github.com/synapsbranch-ux/yari.run/internal/config"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
 	"github.com/synapsbranch-ux/yari.run/internal/gateway"
@@ -54,6 +55,15 @@ func run() error {
 	if modelsPath == "" {
 		modelsPath = "agent/litellm/config.yaml"
 	}
+	brokerURL, brokerToken := os.Getenv("YARI_BROKER_URL"), os.Getenv("YARI_BROKER_API_TOKEN")
+	if brokerURL == "" || brokerToken == "" {
+		return errors.New("YARI_BROKER_URL and YARI_BROKER_API_TOKEN are required: Connections are stored by the credential broker")
+	}
+	broker, err := brokerclient.New(brokerURL, brokerToken)
+	if err != nil {
+		return err
+	}
+
 	srv := api.New(api.Deps{
 		Pool:    pool,
 		Config:  cfg,
@@ -61,6 +71,7 @@ func run() error {
 		River:   riverClient,
 		Catalog: catalog.MustLoad(),
 		Models:  &gateway.ConfigModels{Path: modelsPath},
+		Broker:  broker,
 	})
 
 	httpSrv := &http.Server{Addr: cfg.APIAddr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}

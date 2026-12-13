@@ -25,6 +25,7 @@ import (
 	"github.com/synapsbranch-ux/yari.run/internal/audit"
 	"github.com/synapsbranch-ux/yari.run/internal/authn"
 	"github.com/synapsbranch-ux/yari.run/internal/authz"
+	brokerclient "github.com/synapsbranch-ux/yari.run/internal/broker/client"
 	"github.com/synapsbranch-ux/yari.run/internal/config"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
 	"github.com/synapsbranch-ux/yari.run/internal/db/dbsqlc"
@@ -45,6 +46,8 @@ type Deps struct {
 	River   *river.Client[pgx.Tx] // insert-only is enough
 	Catalog *catalog.Catalog
 	Models  ModelLister
+	// Broker stores and rotates Connection secrets. Connection writes are unavailable without it.
+	Broker *brokerclient.Client
 	// WatchPoll is how often WatchSession looks for new steps. Defaults to 500ms.
 	WatchPoll time.Duration
 }
@@ -74,6 +77,7 @@ func (s *Server) Handler() http.Handler {
 		func() (string, http.Handler) { return yariv1connect.NewAuditServiceHandler(s, opts...) },
 		func() (string, http.Handler) { return yariv1connect.NewCatalogServiceHandler(s, opts...) },
 		func() (string, http.Handler) { return yariv1connect.NewAgentServiceHandler(s, opts...) },
+		func() (string, http.Handler) { return yariv1connect.NewConnectionServiceHandler(s, opts...) },
 	} {
 		path, h := mount()
 		mux.Handle(path, h)

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/synapsbranch-ux/yari.run/internal/broker/client"
 )
 
 func TestRedactorAcrossWriteBoundaries(t *testing.T) {
@@ -20,4 +22,12 @@ func TestRedactorAcrossWriteBoundaries(t *testing.T) {
 		require.NoError(t, r.Close())
 		require.Equal(t, "a [redacted] b [redacted][redacted] end tok-12345", out.String(), "chunk size %d", size)
 	}
+}
+
+func TestAllowlistCoversExactlyTheConnectableProviders(t *testing.T) {
+	var got []string
+	for p := range AllowedHosts {
+		got = append(got, p)
+	}
+	require.ElementsMatch(t, client.Providers, got)
 }

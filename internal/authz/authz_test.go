@@ -83,6 +83,8 @@ func TestEnvironmentAndAgentRules(t *testing.T) {
 		{"agent never reads secret (dev)", authz.KindAgent, authz.RoleDeveloper, authz.SecretRead, plain, false, false},
 		{"agent never reads secret (owner)", authz.KindAgent, authz.RoleOwner, authz.SecretRead, plain, false, false},
 		{"agent never reads secret (owner, protected)", authz.KindAgent, authz.RoleOwner, authz.SecretRead, prot, false, false},
+		{"agent never manages connections (owner)", authz.KindAgent, authz.RoleOwner, authz.ConnectionManage, nil, false, false},
+		{"human admin manages connections", authz.KindHuman, authz.RoleAdmin, authz.ConnectionManage, nil, true, false},
 		{"agent dev apply protected", authz.KindAgent, authz.RoleDeveloper, authz.PlanApply, prot, true, true},
 		{"agent admin apply protected", authz.KindAgent, authz.RoleAdmin, authz.PlanApply, prot, true, true},
 		{"agent owner apply protected", authz.KindAgent, authz.RoleOwner, authz.PlanApply, prot, true, true},

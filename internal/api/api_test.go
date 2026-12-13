@@ -23,6 +23,7 @@ import (
 	"github.com/synapsbranch-ux/yari.run/internal/api"
 	"github.com/synapsbranch-ux/yari.run/internal/audit"
 	"github.com/synapsbranch-ux/yari.run/internal/authn"
+	brokerclient "github.com/synapsbranch-ux/yari.run/internal/broker/client"
 	"github.com/synapsbranch-ux/yari.run/internal/config"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
 	"github.com/synapsbranch-ux/yari.run/internal/db/dbsqlc"
@@ -43,7 +44,9 @@ type harness struct {
 	url  string
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T) *harness { return newHarnessWith(t, nil) }
+
+func newHarnessWith(t *testing.T, broker *brokerclient.Client) *harness {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	rc, err := river.NewClient[pgx.Tx](riverpgxv5.New(pool), &river.Config{})
@@ -51,7 +54,7 @@ func newHarness(t *testing.T) *harness {
 	cfg := config.Config{Env: "dev", AgentRuntime: "fake", AgentDefaultModel: "claude-sonnet-5-5", AgentSessionBudget: 2, AgentMaxIterations: 20, AgentSessionTTL: 30 * time.Minute}
 	srv := api.New(api.Deps{
 		Pool: pool, Config: cfg, Authn: authn.New(pool, authn.Config{Env: "dev"}), River: rc,
-		Catalog: catalog.MustLoad(), Models: models{}, WatchPoll: 20 * time.Millisecond,
+		Catalog: catalog.MustLoad(), Models: models{}, WatchPoll: 20 * time.Millisecond, Broker: broker,
 	})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
@@ -103,6 +106,7 @@ type clients struct {
 	Audit     yariv1connect.AuditServiceClient
 	Catalog   yariv1connect.CatalogServiceClient
 	Agent     yariv1connect.AgentServiceClient
+	Conn      yariv1connect.ConnectionServiceClient
 }
 
 func (h *harness) as(a auth) clients {
@@ -116,6 +120,7 @@ func (h *harness) as(a auth) clients {
 		Audit:     yariv1connect.NewAuditServiceClient(c, h.url, opt),
 		Catalog:   yariv1connect.NewCatalogServiceClient(c, h.url, opt),
 		Agent:     yariv1connect.NewAgentServiceClient(c, h.url, opt),
+		Conn:      yariv1connect.NewConnectionServiceClient(c, h.url, opt),
 	}
 }
 

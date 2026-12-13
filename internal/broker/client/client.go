@@ -18,6 +18,10 @@ import (
 	"github.com/google/uuid"
 )
 
+// Providers the broker can hold Connections for. The broker's host allowlist covers exactly these
+// (checked by a test in internal/broker/server).
+var Providers = []string{"railway", "vercel", "supabase"}
+
 // Headers of the forward endpoint.
 const (
 	HeaderLease      = "X-Yari-Lease"

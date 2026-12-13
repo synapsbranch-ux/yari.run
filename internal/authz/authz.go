@@ -198,6 +198,12 @@ func Evaluate(kind PrincipalKind, role Role, perm Permission, env *EnvInfo) Deci
 		if kind == KindAgent {
 			return deny("agents cannot approve plans")
 		}
+	case ConnectionManage:
+		// Decision beyond the specified rules: an agent never adds or replaces provider
+		// credentials (threat model I3).
+		if kind == KindAgent {
+			return deny("agents cannot manage connections")
+		}
 	case AgentRun:
 		// Decision beyond the specified rules: no agents starting agents.
 		if kind == KindAgent {
