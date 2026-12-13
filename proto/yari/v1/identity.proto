@@ -50,6 +50,41 @@ message CreateApiTokenResponse {
   google.protobuf.Timestamp expires_at = 4;
 }
 
+// An API token's record. The token itself is never returned after creation.
+message ApiToken {
+  string id = 1;
+  string principal_id = 2;
+  // The first characters of the token, to recognize it.
+  string prefix = 3;
+  string label = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  // Unset while the token is active.
+  google.protobuf.Timestamp revoked_at = 7;
+  // Unset until the token is first used. Updated at most once a minute.
+  google.protobuf.Timestamp last_used_at = 8;
+}
+
+message ListApiTokensRequest {
+  string organization_id = 1;
+}
+
+message ListApiTokensResponse {
+  // The caller's own tokens, or every token of the Organization for callers with member.manage.
+  repeated ApiToken tokens = 1;
+}
+
+message CreateServiceAccountRequest {
+  string organization_id = 1;
+  // Shown wherever the account acts, for example "GitHub Actions deploy".
+  string display_name = 2;
+}
+
+message CreateServiceAccountResponse {
+  // The new CI principal. It has no access until it is granted a role.
+  string principal_id = 1;
+}
+
 message RevokeApiTokenRequest {
   string organization_id = 1;
   string token_id = 2;
@@ -61,4 +96,7 @@ service IdentityService {
   rpc WhoAmI(WhoAmIRequest) returns (WhoAmIResponse);
   rpc CreateApiToken(CreateApiTokenRequest) returns (CreateApiTokenResponse);
   rpc RevokeApiToken(RevokeApiTokenRequest) returns (RevokeApiTokenResponse);
+  rpc ListApiTokens(ListApiTokensRequest) returns (ListApiTokensResponse);
+  // Creates a CI principal for automation. Its API tokens act with the roles it is granted.
+  rpc CreateServiceAccount(CreateServiceAccountRequest) returns (CreateServiceAccountResponse);
 }

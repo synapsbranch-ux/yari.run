@@ -24,6 +24,7 @@ export const keys = {
   plan: (id: string) => ['plan', id] as const,
   stagedPlan: (envId: string) => ['staged-plan', envId] as const,
   audit: (orgId: string) => ['audit', orgId] as const,
+  tokens: (orgId: string) => ['tokens', orgId] as const,
   auditLog: (orgId: string, filter: AuditFilter) => ['audit', orgId, 'log', filter] as const,
   members: (orgId: string) => ['members', orgId] as const,
   grants: (orgId: string) => ['grants', orgId] as const,
@@ -139,6 +140,13 @@ export const auditLogQuery = (orgId: () => string | undefined, filter: () => Aud
     queryFn: ({ pageParam }) => data.listAuditEvents(orgId()!, filter(), pageParam, 100),
     initialPageParam: '',
     getNextPageParam: (last: AuditPage) => last.nextPageToken || undefined,
+    enabled: !!orgId()
+  }));
+
+export const tokensQuery = (orgId: () => string | undefined) =>
+  createQuery(() => ({
+    queryKey: keys.tokens(orgId() ?? ''),
+    queryFn: () => data.listApiTokens(orgId()!),
     enabled: !!orgId()
   }));
 

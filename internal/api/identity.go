@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -148,4 +149,86 @@ func (s *Server) RevokeApiToken(ctx context.Context, req *connect.Request[yariv1
 		return nil, err
 	}
 	return connect.NewResponse(&yariv1.RevokeApiTokenResponse{}), nil
+}
+
+// ListApiTokens lists the caller's tokens, or every token of the Organization for callers who
+// can manage members. Hashes and plaintext tokens are never returned.
+func (s *Server) ListApiTokens(ctx context.Context, req *connect.Request[yariv1.ListApiTokensRequest]) (*connect.Response[yariv1.ListApiTokensResponse], error) {
+	org, err := parseID("organization_id", req.Msg.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	resp := &yariv1.ListApiTokensResponse{}
+	err = s.inOrg(ctx, org, func(ctx context.Context, t *tx) error {
+		d, err := t.Az.Can(ctx, t.P, authz.MemberManage, authz.Scope{Type: authz.ScopeOrganization, ID: org})
+		if err != nil {
+			return err
+		}
+		var rows []dbsqlc.ListAPITokensRow
+		if d.Allowed {
+			rows, err = t.Q.ListAPITokens(ctx)
+		} else {
+			var own []dbsqlc.ListAPITokensForPrincipalRow
+			own, err = t.Q.ListAPITokensForPrincipal(ctx, t.P.ID)
+			for _, r := range own {
+				rows = append(rows, dbsqlc.ListAPITokensRow(r))
+			}
+		}
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			tok := &yariv1.ApiToken{
+				Id: r.ID.String(), PrincipalId: r.PrincipalID.String(), Prefix: r.Prefix, Label: r.Label,
+				CreatedAt: ts(r.CreatedAt), ExpiresAt: ts(r.ExpiresAt),
+			}
+			if r.RevokedAt != nil {
+				tok.RevokedAt = ts(*r.RevokedAt)
+			}
+			if r.LastUsedAt != nil {
+				tok.LastUsedAt = ts(*r.LastUsedAt)
+			}
+			resp.Tokens = append(resp.Tokens, tok)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(resp), nil
+}
+
+// CreateServiceAccount creates a CI principal. It can do nothing until it is granted a role, and
+// it acts only through API tokens.
+func (s *Server) CreateServiceAccount(ctx context.Context, req *connect.Request[yariv1.CreateServiceAccountRequest]) (*connect.Response[yariv1.CreateServiceAccountResponse], error) {
+	org, err := parseID("organization_id", req.Msg.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	name := strings.TrimSpace(req.Msg.DisplayName)
+	if name == "" || len(name) > 80 {
+		return nil, invalid("display_name must have 1 to 80 characters")
+	}
+	var id uuid.UUID
+	err = s.inOrg(ctx, org, func(ctx context.Context, t *tx) error {
+		if t.P.Kind == authz.KindAgent {
+			return connect.NewError(connect.CodePermissionDenied, errors.New("agents cannot create accounts"))
+		}
+		orgScope := authz.Scope{Type: authz.ScopeOrganization, ID: org}
+		if _, err := t.check(ctx, authz.MemberManage, orgScope); err != nil {
+			return err
+		}
+		p, err := t.Q.CreatePrincipal(ctx, dbsqlc.CreatePrincipalParams{
+			ID: db.NewID(), OrganizationID: org, Kind: "ci", DisplayName: name,
+		})
+		if err != nil {
+			return err
+		}
+		id = p.ID
+		return t.audit(ctx, "principal.create", orgScope, p.ID.String(), map[string]any{"kind": "ci", "display_name": name}, uuid.Nil, uuid.Nil)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&yariv1.CreateServiceAccountResponse{PrincipalId: id.String()}), nil
 }

@@ -393,6 +393,297 @@ func (x *CreateApiTokenResponse) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// An API token's record. The token itself is never returned after creation.
+type ApiToken struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	PrincipalId string                 `protobuf:"bytes,2,opt,name=principal_id,json=principalId,proto3" json:"principal_id,omitempty"`
+	// The first characters of the token, to recognize it.
+	Prefix    string                 `protobuf:"bytes,3,opt,name=prefix,proto3" json:"prefix,omitempty"`
+	Label     string                 `protobuf:"bytes,4,opt,name=label,proto3" json:"label,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Unset while the token is active.
+	RevokedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=revoked_at,json=revokedAt,proto3" json:"revoked_at,omitempty"`
+	// Unset until the token is first used. Updated at most once a minute.
+	LastUsedAt    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=last_used_at,json=lastUsedAt,proto3" json:"last_used_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApiToken) Reset() {
+	*x = ApiToken{}
+	mi := &file_yari_v1_identity_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApiToken) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApiToken) ProtoMessage() {}
+
+func (x *ApiToken) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_identity_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApiToken.ProtoReflect.Descriptor instead.
+func (*ApiToken) Descriptor() ([]byte, []int) {
+	return file_yari_v1_identity_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ApiToken) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ApiToken) GetPrincipalId() string {
+	if x != nil {
+		return x.PrincipalId
+	}
+	return ""
+}
+
+func (x *ApiToken) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+func (x *ApiToken) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *ApiToken) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *ApiToken) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *ApiToken) GetRevokedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RevokedAt
+	}
+	return nil
+}
+
+func (x *ApiToken) GetLastUsedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastUsedAt
+	}
+	return nil
+}
+
+type ListApiTokensRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListApiTokensRequest) Reset() {
+	*x = ListApiTokensRequest{}
+	mi := &file_yari_v1_identity_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListApiTokensRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListApiTokensRequest) ProtoMessage() {}
+
+func (x *ListApiTokensRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_identity_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListApiTokensRequest.ProtoReflect.Descriptor instead.
+func (*ListApiTokensRequest) Descriptor() ([]byte, []int) {
+	return file_yari_v1_identity_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListApiTokensRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type ListApiTokensResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The caller's own tokens, or every token of the Organization for callers with member.manage.
+	Tokens        []*ApiToken `protobuf:"bytes,1,rep,name=tokens,proto3" json:"tokens,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListApiTokensResponse) Reset() {
+	*x = ListApiTokensResponse{}
+	mi := &file_yari_v1_identity_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListApiTokensResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListApiTokensResponse) ProtoMessage() {}
+
+func (x *ListApiTokensResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_identity_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListApiTokensResponse.ProtoReflect.Descriptor instead.
+func (*ListApiTokensResponse) Descriptor() ([]byte, []int) {
+	return file_yari_v1_identity_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListApiTokensResponse) GetTokens() []*ApiToken {
+	if x != nil {
+		return x.Tokens
+	}
+	return nil
+}
+
+type CreateServiceAccountRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// Shown wherever the account acts, for example "GitHub Actions deploy".
+	DisplayName   string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateServiceAccountRequest) Reset() {
+	*x = CreateServiceAccountRequest{}
+	mi := &file_yari_v1_identity_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateServiceAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateServiceAccountRequest) ProtoMessage() {}
+
+func (x *CreateServiceAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_identity_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateServiceAccountRequest.ProtoReflect.Descriptor instead.
+func (*CreateServiceAccountRequest) Descriptor() ([]byte, []int) {
+	return file_yari_v1_identity_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CreateServiceAccountRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *CreateServiceAccountRequest) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+type CreateServiceAccountResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new CI principal. It has no access until it is granted a role.
+	PrincipalId   string `protobuf:"bytes,1,opt,name=principal_id,json=principalId,proto3" json:"principal_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateServiceAccountResponse) Reset() {
+	*x = CreateServiceAccountResponse{}
+	mi := &file_yari_v1_identity_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateServiceAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateServiceAccountResponse) ProtoMessage() {}
+
+func (x *CreateServiceAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_identity_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateServiceAccountResponse.ProtoReflect.Descriptor instead.
+func (*CreateServiceAccountResponse) Descriptor() ([]byte, []int) {
+	return file_yari_v1_identity_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CreateServiceAccountResponse) GetPrincipalId() string {
+	if x != nil {
+		return x.PrincipalId
+	}
+	return ""
+}
+
 type RevokeApiTokenRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
@@ -403,7 +694,7 @@ type RevokeApiTokenRequest struct {
 
 func (x *RevokeApiTokenRequest) Reset() {
 	*x = RevokeApiTokenRequest{}
-	mi := &file_yari_v1_identity_proto_msgTypes[5]
+	mi := &file_yari_v1_identity_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -415,7 +706,7 @@ func (x *RevokeApiTokenRequest) String() string {
 func (*RevokeApiTokenRequest) ProtoMessage() {}
 
 func (x *RevokeApiTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_identity_proto_msgTypes[5]
+	mi := &file_yari_v1_identity_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -428,7 +719,7 @@ func (x *RevokeApiTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeApiTokenRequest.ProtoReflect.Descriptor instead.
 func (*RevokeApiTokenRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_identity_proto_rawDescGZIP(), []int{5}
+	return file_yari_v1_identity_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RevokeApiTokenRequest) GetOrganizationId() string {
@@ -453,7 +744,7 @@ type RevokeApiTokenResponse struct {
 
 func (x *RevokeApiTokenResponse) Reset() {
 	*x = RevokeApiTokenResponse{}
-	mi := &file_yari_v1_identity_proto_msgTypes[6]
+	mi := &file_yari_v1_identity_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -465,7 +756,7 @@ func (x *RevokeApiTokenResponse) String() string {
 func (*RevokeApiTokenResponse) ProtoMessage() {}
 
 func (x *RevokeApiTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_identity_proto_msgTypes[6]
+	mi := &file_yari_v1_identity_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -478,7 +769,7 @@ func (x *RevokeApiTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeApiTokenResponse.ProtoReflect.Descriptor instead.
 func (*RevokeApiTokenResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_identity_proto_rawDescGZIP(), []int{6}
+	return file_yari_v1_identity_proto_rawDescGZIP(), []int{11}
 }
 
 var File_yari_v1_identity_proto protoreflect.FileDescriptor
@@ -509,7 +800,29 @@ const file_yari_v1_identity_proto_rawDesc = "" +
 	"\x05token\x18\x02 \x01(\tR\x05token\x12\x16\n" +
 	"\x06prefix\x18\x03 \x01(\tR\x06prefix\x129\n" +
 	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"[\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xda\x02\n" +
+	"\bApiToken\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fprincipal_id\x18\x02 \x01(\tR\vprincipalId\x12\x16\n" +
+	"\x06prefix\x18\x03 \x01(\tR\x06prefix\x12\x14\n" +
+	"\x05label\x18\x04 \x01(\tR\x05label\x129\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x129\n" +
+	"\n" +
+	"revoked_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\trevokedAt\x12<\n" +
+	"\flast_used_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"lastUsedAt\"?\n" +
+	"\x14ListApiTokensRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"B\n" +
+	"\x15ListApiTokensResponse\x12)\n" +
+	"\x06tokens\x18\x01 \x03(\v2\x11.yari.v1.ApiTokenR\x06tokens\"i\n" +
+	"\x1bCreateServiceAccountRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\"A\n" +
+	"\x1cCreateServiceAccountResponse\x12!\n" +
+	"\fprincipal_id\x18\x01 \x01(\tR\vprincipalId\"[\n" +
 	"\x15RevokeApiTokenRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x19\n" +
 	"\btoken_id\x18\x02 \x01(\tR\atokenId\"\x18\n" +
@@ -519,11 +832,13 @@ const file_yari_v1_identity_proto_rawDesc = "" +
 	"\x14PRINCIPAL_KIND_HUMAN\x10\x01\x12\x1a\n" +
 	"\x16PRINCIPAL_KIND_API_KEY\x10\x02\x12\x15\n" +
 	"\x11PRINCIPAL_KIND_CI\x10\x03\x12\x18\n" +
-	"\x14PRINCIPAL_KIND_AGENT\x10\x042\xf2\x01\n" +
+	"\x14PRINCIPAL_KIND_AGENT\x10\x042\xa7\x03\n" +
 	"\x0fIdentityService\x129\n" +
 	"\x06WhoAmI\x12\x16.yari.v1.WhoAmIRequest\x1a\x17.yari.v1.WhoAmIResponse\x12Q\n" +
 	"\x0eCreateApiToken\x12\x1e.yari.v1.CreateApiTokenRequest\x1a\x1f.yari.v1.CreateApiTokenResponse\x12Q\n" +
-	"\x0eRevokeApiToken\x12\x1e.yari.v1.RevokeApiTokenRequest\x1a\x1f.yari.v1.RevokeApiTokenResponseB\x91\x01\n" +
+	"\x0eRevokeApiToken\x12\x1e.yari.v1.RevokeApiTokenRequest\x1a\x1f.yari.v1.RevokeApiTokenResponse\x12N\n" +
+	"\rListApiTokens\x12\x1d.yari.v1.ListApiTokensRequest\x1a\x1e.yari.v1.ListApiTokensResponse\x12c\n" +
+	"\x14CreateServiceAccount\x12$.yari.v1.CreateServiceAccountRequest\x1a%.yari.v1.CreateServiceAccountResponseB\x91\x01\n" +
 	"\vcom.yari.v1B\rIdentityProtoP\x01Z6github.com/synapsbranch-ux/yari.run/gen/yari/v1;yariv1\xa2\x02\x03YXX\xaa\x02\aYari.V1\xca\x02\aYari\\V1\xe2\x02\x13Yari\\V1\\GPBMetadata\xea\x02\bYari::V1b\x06proto3"
 
 var (
@@ -539,33 +854,47 @@ func file_yari_v1_identity_proto_rawDescGZIP() []byte {
 }
 
 var file_yari_v1_identity_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_yari_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_yari_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_yari_v1_identity_proto_goTypes = []any{
-	(PrincipalKind)(0),             // 0: yari.v1.PrincipalKind
-	(*Membership)(nil),             // 1: yari.v1.Membership
-	(*WhoAmIRequest)(nil),          // 2: yari.v1.WhoAmIRequest
-	(*WhoAmIResponse)(nil),         // 3: yari.v1.WhoAmIResponse
-	(*CreateApiTokenRequest)(nil),  // 4: yari.v1.CreateApiTokenRequest
-	(*CreateApiTokenResponse)(nil), // 5: yari.v1.CreateApiTokenResponse
-	(*RevokeApiTokenRequest)(nil),  // 6: yari.v1.RevokeApiTokenRequest
-	(*RevokeApiTokenResponse)(nil), // 7: yari.v1.RevokeApiTokenResponse
-	(*timestamppb.Timestamp)(nil),  // 8: google.protobuf.Timestamp
+	(PrincipalKind)(0),                   // 0: yari.v1.PrincipalKind
+	(*Membership)(nil),                   // 1: yari.v1.Membership
+	(*WhoAmIRequest)(nil),                // 2: yari.v1.WhoAmIRequest
+	(*WhoAmIResponse)(nil),               // 3: yari.v1.WhoAmIResponse
+	(*CreateApiTokenRequest)(nil),        // 4: yari.v1.CreateApiTokenRequest
+	(*CreateApiTokenResponse)(nil),       // 5: yari.v1.CreateApiTokenResponse
+	(*ApiToken)(nil),                     // 6: yari.v1.ApiToken
+	(*ListApiTokensRequest)(nil),         // 7: yari.v1.ListApiTokensRequest
+	(*ListApiTokensResponse)(nil),        // 8: yari.v1.ListApiTokensResponse
+	(*CreateServiceAccountRequest)(nil),  // 9: yari.v1.CreateServiceAccountRequest
+	(*CreateServiceAccountResponse)(nil), // 10: yari.v1.CreateServiceAccountResponse
+	(*RevokeApiTokenRequest)(nil),        // 11: yari.v1.RevokeApiTokenRequest
+	(*RevokeApiTokenResponse)(nil),       // 12: yari.v1.RevokeApiTokenResponse
+	(*timestamppb.Timestamp)(nil),        // 13: google.protobuf.Timestamp
 }
 var file_yari_v1_identity_proto_depIdxs = []int32{
-	0, // 0: yari.v1.Membership.principal_kind:type_name -> yari.v1.PrincipalKind
-	1, // 1: yari.v1.WhoAmIResponse.memberships:type_name -> yari.v1.Membership
-	8, // 2: yari.v1.CreateApiTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
-	2, // 3: yari.v1.IdentityService.WhoAmI:input_type -> yari.v1.WhoAmIRequest
-	4, // 4: yari.v1.IdentityService.CreateApiToken:input_type -> yari.v1.CreateApiTokenRequest
-	6, // 5: yari.v1.IdentityService.RevokeApiToken:input_type -> yari.v1.RevokeApiTokenRequest
-	3, // 6: yari.v1.IdentityService.WhoAmI:output_type -> yari.v1.WhoAmIResponse
-	5, // 7: yari.v1.IdentityService.CreateApiToken:output_type -> yari.v1.CreateApiTokenResponse
-	7, // 8: yari.v1.IdentityService.RevokeApiToken:output_type -> yari.v1.RevokeApiTokenResponse
-	6, // [6:9] is the sub-list for method output_type
-	3, // [3:6] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	0,  // 0: yari.v1.Membership.principal_kind:type_name -> yari.v1.PrincipalKind
+	1,  // 1: yari.v1.WhoAmIResponse.memberships:type_name -> yari.v1.Membership
+	13, // 2: yari.v1.CreateApiTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
+	13, // 3: yari.v1.ApiToken.created_at:type_name -> google.protobuf.Timestamp
+	13, // 4: yari.v1.ApiToken.expires_at:type_name -> google.protobuf.Timestamp
+	13, // 5: yari.v1.ApiToken.revoked_at:type_name -> google.protobuf.Timestamp
+	13, // 6: yari.v1.ApiToken.last_used_at:type_name -> google.protobuf.Timestamp
+	6,  // 7: yari.v1.ListApiTokensResponse.tokens:type_name -> yari.v1.ApiToken
+	2,  // 8: yari.v1.IdentityService.WhoAmI:input_type -> yari.v1.WhoAmIRequest
+	4,  // 9: yari.v1.IdentityService.CreateApiToken:input_type -> yari.v1.CreateApiTokenRequest
+	11, // 10: yari.v1.IdentityService.RevokeApiToken:input_type -> yari.v1.RevokeApiTokenRequest
+	7,  // 11: yari.v1.IdentityService.ListApiTokens:input_type -> yari.v1.ListApiTokensRequest
+	9,  // 12: yari.v1.IdentityService.CreateServiceAccount:input_type -> yari.v1.CreateServiceAccountRequest
+	3,  // 13: yari.v1.IdentityService.WhoAmI:output_type -> yari.v1.WhoAmIResponse
+	5,  // 14: yari.v1.IdentityService.CreateApiToken:output_type -> yari.v1.CreateApiTokenResponse
+	12, // 15: yari.v1.IdentityService.RevokeApiToken:output_type -> yari.v1.RevokeApiTokenResponse
+	8,  // 16: yari.v1.IdentityService.ListApiTokens:output_type -> yari.v1.ListApiTokensResponse
+	10, // 17: yari.v1.IdentityService.CreateServiceAccount:output_type -> yari.v1.CreateServiceAccountResponse
+	13, // [13:18] is the sub-list for method output_type
+	8,  // [8:13] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_yari_v1_identity_proto_init() }
@@ -579,7 +908,7 @@ func file_yari_v1_identity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_yari_v1_identity_proto_rawDesc), len(file_yari_v1_identity_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   7,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

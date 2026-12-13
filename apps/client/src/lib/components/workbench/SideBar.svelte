@@ -56,7 +56,7 @@
   }
 
   const orgPages = SECTIONS.filter((s) =>
-    ['members', 'roles', 'audit', 'usage', 'settings'].includes(s.id)
+    ['members', 'roles', 'audit', 'tokens', 'usage', 'settings'].includes(s.id)
   );
 </script>
 

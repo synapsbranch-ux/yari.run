@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file yari/v1/identity.proto.
  */
 export const file_yari_v1_identity: GenFile = /*@__PURE__*/
-  fileDesc("ChZ5YXJpL3YxL2lkZW50aXR5LnByb3RvEgd5YXJpLnYxIoYBCgpNZW1iZXJzaGlwEhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIZChFvcmdhbml6YXRpb25fc2x1ZxgCIAEoCRIUCgxwcmluY2lwYWxfaWQYAyABKAkSLgoOcHJpbmNpcGFsX2tpbmQYBCABKA4yFi55YXJpLnYxLlByaW5jaXBhbEtpbmQiDwoNV2hvQW1JUmVxdWVzdCJwCg5XaG9BbUlSZXNwb25zZRIPCgd1c2VyX2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIoCgttZW1iZXJzaGlwcxgEIAMoCzITLnlhcmkudjEuTWVtYmVyc2hpcCJqChVDcmVhdGVBcGlUb2tlblJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhQKDHByaW5jaXBhbF9pZBgCIAEoCRINCgVsYWJlbBgDIAEoCRITCgt0dGxfc2Vjb25kcxgEIAEoAyJ5ChZDcmVhdGVBcGlUb2tlblJlc3BvbnNlEhAKCHRva2VuX2lkGAEgASgJEg0KBXRva2VuGAIgASgJEg4KBnByZWZpeBgDIAEoCRIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJCChVSZXZva2VBcGlUb2tlblJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhAKCHRva2VuX2lkGAIgASgJIhgKFlJldm9rZUFwaVRva2VuUmVzcG9uc2UqlgEKDVByaW5jaXBhbEtpbmQSHgoaUFJJTkNJUEFMX0tJTkRfVU5TUEVDSUZJRUQQABIYChRQUklOQ0lQQUxfS0lORF9IVU1BThABEhoKFlBSSU5DSVBBTF9LSU5EX0FQSV9LRVkQAhIVChFQUklOQ0lQQUxfS0lORF9DSRADEhgKFFBSSU5DSVBBTF9LSU5EX0FHRU5UEAQy8gEKD0lkZW50aXR5U2VydmljZRI5CgZXaG9BbUkSFi55YXJpLnYxLldob0FtSVJlcXVlc3QaFy55YXJpLnYxLldob0FtSVJlc3BvbnNlElEKDkNyZWF0ZUFwaVRva2VuEh4ueWFyaS52MS5DcmVhdGVBcGlUb2tlblJlcXVlc3QaHy55YXJpLnYxLkNyZWF0ZUFwaVRva2VuUmVzcG9uc2USUQoOUmV2b2tlQXBpVG9rZW4SHi55YXJpLnYxLlJldm9rZUFwaVRva2VuUmVxdWVzdBofLnlhcmkudjEuUmV2b2tlQXBpVG9rZW5SZXNwb25zZUKRAQoLY29tLnlhcmkudjFCDUlkZW50aXR5UHJvdG9QAVo2Z2l0aHViLmNvbS9zeW5hcHNicmFuY2gtdXgveWFyaS5ydW4vZ2VuL3lhcmkvdjE7eWFyaXYxogIDWVhYqgIHWWFyaS5WMcoCB1lhcmlcVjHiAhNZYXJpXFYxXEdQQk1ldGFkYXRh6gIIWWFyaTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZ5YXJpL3YxL2lkZW50aXR5LnByb3RvEgd5YXJpLnYxIoYBCgpNZW1iZXJzaGlwEhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIZChFvcmdhbml6YXRpb25fc2x1ZxgCIAEoCRIUCgxwcmluY2lwYWxfaWQYAyABKAkSLgoOcHJpbmNpcGFsX2tpbmQYBCABKA4yFi55YXJpLnYxLlByaW5jaXBhbEtpbmQiDwoNV2hvQW1JUmVxdWVzdCJwCg5XaG9BbUlSZXNwb25zZRIPCgd1c2VyX2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIoCgttZW1iZXJzaGlwcxgEIAMoCzITLnlhcmkudjEuTWVtYmVyc2hpcCJqChVDcmVhdGVBcGlUb2tlblJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhQKDHByaW5jaXBhbF9pZBgCIAEoCRINCgVsYWJlbBgDIAEoCRITCgt0dGxfc2Vjb25kcxgEIAEoAyJ5ChZDcmVhdGVBcGlUb2tlblJlc3BvbnNlEhAKCHRva2VuX2lkGAEgASgJEg0KBXRva2VuGAIgASgJEg4KBnByZWZpeBgDIAEoCRIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKNAgoIQXBpVG9rZW4SCgoCaWQYASABKAkSFAoMcHJpbmNpcGFsX2lkGAIgASgJEg4KBnByZWZpeBgDIAEoCRINCgVsYWJlbBgEIAEoCRIuCgpjcmVhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpleHBpcmVzX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpyZXZva2VkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxsYXN0X3VzZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIi8KFExpc3RBcGlUb2tlbnNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCSI6ChVMaXN0QXBpVG9rZW5zUmVzcG9uc2USIQoGdG9rZW5zGAEgAygLMhEueWFyaS52MS5BcGlUb2tlbiJMChtDcmVhdGVTZXJ2aWNlQWNjb3VudFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCSI0ChxDcmVhdGVTZXJ2aWNlQWNjb3VudFJlc3BvbnNlEhQKDHByaW5jaXBhbF9pZBgBIAEoCSJCChVSZXZva2VBcGlUb2tlblJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhAKCHRva2VuX2lkGAIgASgJIhgKFlJldm9rZUFwaVRva2VuUmVzcG9uc2UqlgEKDVByaW5jaXBhbEtpbmQSHgoaUFJJTkNJUEFMX0tJTkRfVU5TUEVDSUZJRUQQABIYChRQUklOQ0lQQUxfS0lORF9IVU1BThABEhoKFlBSSU5DSVBBTF9LSU5EX0FQSV9LRVkQAhIVChFQUklOQ0lQQUxfS0lORF9DSRADEhgKFFBSSU5DSVBBTF9LSU5EX0FHRU5UEAQypwMKD0lkZW50aXR5U2VydmljZRI5CgZXaG9BbUkSFi55YXJpLnYxLldob0FtSVJlcXVlc3QaFy55YXJpLnYxLldob0FtSVJlc3BvbnNlElEKDkNyZWF0ZUFwaVRva2VuEh4ueWFyaS52MS5DcmVhdGVBcGlUb2tlblJlcXVlc3QaHy55YXJpLnYxLkNyZWF0ZUFwaVRva2VuUmVzcG9uc2USUQoOUmV2b2tlQXBpVG9rZW4SHi55YXJpLnYxLlJldm9rZUFwaVRva2VuUmVxdWVzdBofLnlhcmkudjEuUmV2b2tlQXBpVG9rZW5SZXNwb25zZRJOCg1MaXN0QXBpVG9rZW5zEh0ueWFyaS52MS5MaXN0QXBpVG9rZW5zUmVxdWVzdBoeLnlhcmkudjEuTGlzdEFwaVRva2Vuc1Jlc3BvbnNlEmMKFENyZWF0ZVNlcnZpY2VBY2NvdW50EiQueWFyaS52MS5DcmVhdGVTZXJ2aWNlQWNjb3VudFJlcXVlc3QaJS55YXJpLnYxLkNyZWF0ZVNlcnZpY2VBY2NvdW50UmVzcG9uc2VCkQEKC2NvbS55YXJpLnYxQg1JZGVudGl0eVByb3RvUAFaNmdpdGh1Yi5jb20vc3luYXBzYnJhbmNoLXV4L3lhcmkucnVuL2dlbi95YXJpL3YxO3lhcml2MaICA1lYWKoCB1lhcmkuVjHKAgdZYXJpXFYx4gITWWFyaVxWMVxHUEJNZXRhZGF0YeoCCFlhcmk6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * Membership is the identity of the caller inside one Organization.
@@ -170,6 +170,145 @@ export const CreateApiTokenResponseSchema: GenMessage<CreateApiTokenResponse> = 
   messageDesc(file_yari_v1_identity, 4);
 
 /**
+ * An API token's record. The token itself is never returned after creation.
+ *
+ * @generated from message yari.v1.ApiToken
+ */
+export type ApiToken = Message<"yari.v1.ApiToken"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string principal_id = 2;
+   */
+  principalId: string;
+
+  /**
+   * The first characters of the token, to recognize it.
+   *
+   * @generated from field: string prefix = 3;
+   */
+  prefix: string;
+
+  /**
+   * @generated from field: string label = 4;
+   */
+  label: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 5;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 6;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * Unset while the token is active.
+   *
+   * @generated from field: google.protobuf.Timestamp revoked_at = 7;
+   */
+  revokedAt?: Timestamp | undefined;
+
+  /**
+   * Unset until the token is first used. Updated at most once a minute.
+   *
+   * @generated from field: google.protobuf.Timestamp last_used_at = 8;
+   */
+  lastUsedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message yari.v1.ApiToken.
+ * Use `create(ApiTokenSchema)` to create a new message.
+ */
+export const ApiTokenSchema: GenMessage<ApiToken> = /*@__PURE__*/
+  messageDesc(file_yari_v1_identity, 5);
+
+/**
+ * @generated from message yari.v1.ListApiTokensRequest
+ */
+export type ListApiTokensRequest = Message<"yari.v1.ListApiTokensRequest"> & {
+  /**
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+};
+
+/**
+ * Describes the message yari.v1.ListApiTokensRequest.
+ * Use `create(ListApiTokensRequestSchema)` to create a new message.
+ */
+export const ListApiTokensRequestSchema: GenMessage<ListApiTokensRequest> = /*@__PURE__*/
+  messageDesc(file_yari_v1_identity, 6);
+
+/**
+ * @generated from message yari.v1.ListApiTokensResponse
+ */
+export type ListApiTokensResponse = Message<"yari.v1.ListApiTokensResponse"> & {
+  /**
+   * The caller's own tokens, or every token of the Organization for callers with member.manage.
+   *
+   * @generated from field: repeated yari.v1.ApiToken tokens = 1;
+   */
+  tokens: ApiToken[];
+};
+
+/**
+ * Describes the message yari.v1.ListApiTokensResponse.
+ * Use `create(ListApiTokensResponseSchema)` to create a new message.
+ */
+export const ListApiTokensResponseSchema: GenMessage<ListApiTokensResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_identity, 7);
+
+/**
+ * @generated from message yari.v1.CreateServiceAccountRequest
+ */
+export type CreateServiceAccountRequest = Message<"yari.v1.CreateServiceAccountRequest"> & {
+  /**
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * Shown wherever the account acts, for example "GitHub Actions deploy".
+   *
+   * @generated from field: string display_name = 2;
+   */
+  displayName: string;
+};
+
+/**
+ * Describes the message yari.v1.CreateServiceAccountRequest.
+ * Use `create(CreateServiceAccountRequestSchema)` to create a new message.
+ */
+export const CreateServiceAccountRequestSchema: GenMessage<CreateServiceAccountRequest> = /*@__PURE__*/
+  messageDesc(file_yari_v1_identity, 8);
+
+/**
+ * @generated from message yari.v1.CreateServiceAccountResponse
+ */
+export type CreateServiceAccountResponse = Message<"yari.v1.CreateServiceAccountResponse"> & {
+  /**
+   * The new CI principal. It has no access until it is granted a role.
+   *
+   * @generated from field: string principal_id = 1;
+   */
+  principalId: string;
+};
+
+/**
+ * Describes the message yari.v1.CreateServiceAccountResponse.
+ * Use `create(CreateServiceAccountResponseSchema)` to create a new message.
+ */
+export const CreateServiceAccountResponseSchema: GenMessage<CreateServiceAccountResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_identity, 9);
+
+/**
  * @generated from message yari.v1.RevokeApiTokenRequest
  */
 export type RevokeApiTokenRequest = Message<"yari.v1.RevokeApiTokenRequest"> & {
@@ -189,7 +328,7 @@ export type RevokeApiTokenRequest = Message<"yari.v1.RevokeApiTokenRequest"> & {
  * Use `create(RevokeApiTokenRequestSchema)` to create a new message.
  */
 export const RevokeApiTokenRequestSchema: GenMessage<RevokeApiTokenRequest> = /*@__PURE__*/
-  messageDesc(file_yari_v1_identity, 5);
+  messageDesc(file_yari_v1_identity, 10);
 
 /**
  * @generated from message yari.v1.RevokeApiTokenResponse
@@ -202,7 +341,7 @@ export type RevokeApiTokenResponse = Message<"yari.v1.RevokeApiTokenResponse"> &
  * Use `create(RevokeApiTokenResponseSchema)` to create a new message.
  */
 export const RevokeApiTokenResponseSchema: GenMessage<RevokeApiTokenResponse> = /*@__PURE__*/
-  messageDesc(file_yari_v1_identity, 6);
+  messageDesc(file_yari_v1_identity, 11);
 
 /**
  * PrincipalKind is the kind of actor behind a request.
@@ -269,6 +408,24 @@ export const IdentityService: GenService<{
     methodKind: "unary";
     input: typeof RevokeApiTokenRequestSchema;
     output: typeof RevokeApiTokenResponseSchema;
+  },
+  /**
+   * @generated from rpc yari.v1.IdentityService.ListApiTokens
+   */
+  listApiTokens: {
+    methodKind: "unary";
+    input: typeof ListApiTokensRequestSchema;
+    output: typeof ListApiTokensResponseSchema;
+  },
+  /**
+   * Creates a CI principal for automation. Its API tokens act with the roles it is granted.
+   *
+   * @generated from rpc yari.v1.IdentityService.CreateServiceAccount
+   */
+  createServiceAccount: {
+    methodKind: "unary";
+    input: typeof CreateServiceAccountRequestSchema;
+    output: typeof CreateServiceAccountResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_yari_v1_identity, 0);

@@ -6,6 +6,7 @@ import { session } from '../session.svelte';
 import type {
   AgentSession,
   AgentStep,
+  ApiToken,
   AuditEvent,
   ChangeAction,
   Connection,
@@ -603,6 +604,57 @@ export const real: DataSource = {
         name: scopeName(scopeType[g.scope?.type ?? 0] ?? 'organization', g.scope?.id ?? '', idx)
       }
     }));
+  },
+  async grantRole(principalId, role, scope) {
+    const roleValue: Record<Role, pb.Role> = {
+      viewer: pb.Role.VIEWER,
+      developer: pb.Role.DEVELOPER,
+      admin: pb.Role.ADMIN,
+      owner: pb.Role.OWNER
+    };
+    const scopeValue: Record<ScopeType, pb.ScopeType> = {
+      organization: pb.ScopeType.ORGANIZATION,
+      workspace: pb.ScopeType.WORKSPACE,
+      project: pb.ScopeType.PROJECT,
+      environment: pb.ScopeType.ENVIRONMENT
+    };
+    await api().access.grantRole({
+      principalId,
+      role: roleValue[role],
+      scope: { type: scopeValue[scope.type], id: scope.id }
+    });
+  },
+  async revokeGrant(organizationId, grantId) {
+    await api().access.revokeGrant({ organizationId, grantId });
+  },
+  async listApiTokens(organizationId) {
+    const res = await api().identity.listApiTokens({ organizationId });
+    return res.tokens.map((t): ApiToken => ({
+      id: t.id,
+      principalId: t.principalId,
+      prefix: t.prefix,
+      label: t.label,
+      createdAt: iso(t.createdAt),
+      expiresAt: iso(t.expiresAt),
+      revokedAt: t.revokedAt ? iso(t.revokedAt) : undefined,
+      lastUsedAt: t.lastUsedAt ? iso(t.lastUsedAt) : undefined
+    }));
+  },
+  async createApiToken(input) {
+    const res = await api().identity.createApiToken({
+      organizationId: input.organizationId,
+      principalId: input.principalId ?? '',
+      label: input.label,
+      ttlSeconds: BigInt(input.ttlSeconds)
+    });
+    return { id: res.tokenId, token: res.token, prefix: res.prefix, expiresAt: iso(res.expiresAt) };
+  },
+  async revokeApiToken(organizationId, tokenId) {
+    await api().identity.revokeApiToken({ organizationId, tokenId });
+  },
+  async createServiceAccount(organizationId, displayName) {
+    const res = await api().identity.createServiceAccount({ organizationId, displayName });
+    return res.principalId;
   },
   async listRoles() {
     return builtinRoles;

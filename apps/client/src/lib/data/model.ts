@@ -282,3 +282,23 @@ export interface UsageSummary {
   totalCents: number;
   rows: { label: string; cents: number }[];
 }
+
+/** An API token's record. The token itself is shown once, at creation, and never again. */
+export interface ApiToken {
+  id: string;
+  principalId: string;
+  prefix: string;
+  label: string;
+  createdAt: Iso;
+  expiresAt: Iso;
+  revokedAt?: Iso;
+  lastUsedAt?: Iso;
+}
+
+export interface CreatedApiToken {
+  id: string;
+  /** The plaintext token. Show it once and drop it. */
+  token: string;
+  prefix: string;
+  expiresAt: Iso;
+}

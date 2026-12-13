@@ -53,3 +53,18 @@ SELECT p.id, p.organization_id, p.kind, p.display_name, p.created_at,
 FROM principals p
 LEFT JOIN users u ON u.id = p.user_id
 ORDER BY p.kind, p.created_at;
+
+-- name: ListAPITokens :many
+-- Every token of the current Organization (row-level security), newest first. No hashes.
+SELECT id, principal_id, prefix, label, created_at, expires_at, revoked_at, last_used_at
+FROM api_tokens ORDER BY created_at DESC;
+
+-- name: ListAPITokensForPrincipal :many
+SELECT id, principal_id, prefix, label, created_at, expires_at, revoked_at, last_used_at
+FROM api_tokens WHERE principal_id = @principal_id ORDER BY created_at DESC;
+
+-- name: TouchAPIToken :exec
+-- Records a use, at most once a minute per token.
+UPDATE api_tokens SET last_used_at = now()
+WHERE token_hash = @token_hash
+  AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute');

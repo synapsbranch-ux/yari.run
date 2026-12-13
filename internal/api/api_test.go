@@ -547,6 +547,79 @@ func TestAuditPagination(t *testing.T) {
 	require.Equal(t, connect.CodePermissionDenied, code(err))
 }
 
+func TestServiceAccountTokens(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	o := dbtest.SeedOrg(t, h.pool)
+	owner := h.as(asUser(o.Subject))
+	orgID := o.ID.String()
+
+	// Developers cannot create accounts; owners can.
+	dev := dbtest.AddMember(t, h.pool, o, "developer", "organization", o.ID)
+	devc := h.as(asUser(dev.Subject))
+	_, err := devc.Identity.CreateServiceAccount(ctx, connect.NewRequest(&yariv1.CreateServiceAccountRequest{OrganizationId: orgID, DisplayName: "deploy bot"}))
+	require.Equal(t, connect.CodePermissionDenied, code(err))
+	_, err = owner.Identity.CreateServiceAccount(ctx, connect.NewRequest(&yariv1.CreateServiceAccountRequest{OrganizationId: orgID, DisplayName: "  "}))
+	require.Equal(t, connect.CodeInvalidArgument, code(err))
+	sa, err := owner.Identity.CreateServiceAccount(ctx, connect.NewRequest(&yariv1.CreateServiceAccountRequest{OrganizationId: orgID, DisplayName: "GitHub Actions"}))
+	require.NoError(t, err)
+
+	tok, err := owner.Identity.CreateApiToken(ctx, connect.NewRequest(&yariv1.CreateApiTokenRequest{OrganizationId: orgID, PrincipalId: sa.Msg.PrincipalId, Label: "deploy", TtlSeconds: 3600}))
+	require.NoError(t, err)
+	ci := h.as(asToken(tok.Msg.Token))
+
+	// No grant yet: the account sees nothing.
+	ws, err := ci.Hierarchy.ListWorkspaces(ctx, connect.NewRequest(&yariv1.ListWorkspacesRequest{OrganizationId: orgID}))
+	require.NoError(t, err)
+	require.Empty(t, ws.Msg.Workspaces)
+	envs, err := ci.Hierarchy.ListEnvironments(ctx, connect.NewRequest(&yariv1.ListEnvironmentsRequest{ProjectId: o.ProjectID.String()}))
+	require.NoError(t, err)
+	require.Empty(t, envs.Msg.Environments)
+
+	// Scoped to one project as viewer: it reads that project and cannot touch the organization.
+	_, err = owner.Access.GrantRole(ctx, connect.NewRequest(&yariv1.GrantRoleRequest{
+		PrincipalId: sa.Msg.PrincipalId, Role: yariv1.Role_ROLE_VIEWER,
+		Scope: &yariv1.Scope{Type: yariv1.ScopeType_SCOPE_TYPE_PROJECT, Id: o.ProjectID.String()},
+	}))
+	require.NoError(t, err)
+	envs, err = ci.Hierarchy.ListEnvironments(ctx, connect.NewRequest(&yariv1.ListEnvironmentsRequest{ProjectId: o.ProjectID.String()}))
+	require.NoError(t, err)
+	require.Len(t, envs.Msg.Environments, 2)
+	_, err = ci.Identity.CreateServiceAccount(ctx, connect.NewRequest(&yariv1.CreateServiceAccountRequest{OrganizationId: orgID, DisplayName: "x"}))
+	require.Equal(t, connect.CodePermissionDenied, code(err))
+
+	// The owner sees every token, with its last use; the developer only their own.
+	mine, err := devc.Identity.CreateApiToken(ctx, connect.NewRequest(&yariv1.CreateApiTokenRequest{OrganizationId: orgID, Label: "laptop", TtlSeconds: 600}))
+	require.NoError(t, err)
+	all, err := owner.Identity.ListApiTokens(ctx, connect.NewRequest(&yariv1.ListApiTokensRequest{OrganizationId: orgID}))
+	require.NoError(t, err)
+	require.Len(t, all.Msg.Tokens, 2)
+	byID := map[string]*yariv1.ApiToken{}
+	for _, tk := range all.Msg.Tokens {
+		byID[tk.Id] = tk
+	}
+	require.NotNil(t, byID[tok.Msg.TokenId].LastUsedAt, "the CI token was used")
+	require.Nil(t, byID[mine.Msg.TokenId].LastUsedAt)
+	require.Equal(t, sa.Msg.PrincipalId, byID[tok.Msg.TokenId].PrincipalId)
+	own, err := devc.Identity.ListApiTokens(ctx, connect.NewRequest(&yariv1.ListApiTokensRequest{OrganizationId: orgID}))
+	require.NoError(t, err)
+	require.Len(t, own.Msg.Tokens, 1)
+	require.Equal(t, mine.Msg.TokenId, own.Msg.Tokens[0].Id)
+
+	// Revoking ends access at once, and the list shows it.
+	_, err = owner.Identity.RevokeApiToken(ctx, connect.NewRequest(&yariv1.RevokeApiTokenRequest{OrganizationId: orgID, TokenId: tok.Msg.TokenId}))
+	require.NoError(t, err)
+	_, err = ci.Hierarchy.ListEnvironments(ctx, connect.NewRequest(&yariv1.ListEnvironmentsRequest{ProjectId: o.ProjectID.String()}))
+	require.Equal(t, connect.CodeUnauthenticated, code(err))
+	all, err = owner.Identity.ListApiTokens(ctx, connect.NewRequest(&yariv1.ListApiTokensRequest{OrganizationId: orgID}))
+	require.NoError(t, err)
+	for _, tk := range all.Msg.Tokens {
+		if tk.Id == tok.Msg.TokenId {
+			require.NotNil(t, tk.RevokedAt)
+		}
+	}
+}
+
 func TestAuditFilters(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()

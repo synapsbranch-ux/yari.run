@@ -44,6 +44,7 @@ M1 does not depend on any of these and proceeds now.
 - Console redesign (D-025): Sami picked the VS Code style workbench out of three mockups. The organization area is now one workbench: title bar with Go to (Ctrl or Cmd P) and command palette (Ctrl or Cmd Shift P), an activity bar that switches side bar views (Explorer, Connections, Approvals, Organization), collapsible panes, resizable sashes that snap closed, draggable and restored editor tabs, a resizable bottom panel (OpenCode sessions, approvals, activity) and a status bar. The canvas opens inside the workbench. Tablet uses a drawer, phone a bottom bar. Palette is graphite with one orange accent (no purple, no decorative gradients). Provider logos come from Simple Icons. Fixed drafts getting an invalid position on an empty canvas.
 - D-024: the agent UI will be OpenCode's own terminal UI embedded as is (M4).
 - M3-10: audit log filters (action area, actor type, actor, date range) in `ListAuditEvents`, with paging, and CSV export from the Audit log page (formula cells defused). Checked in the browser: the CSV rows match the filtered table.
+- M3-11: API tokens page. `ListApiTokens` (own tokens, or all with member.manage), `CreateServiceAccount` for CI principals scoped by an ordinary grant, and `last_used_at` recorded at most once a minute (migration 00008). Checked end to end: a CI account with a project role gets a token, the CLI `whoami` works with it, and after revoking it the CLI gets unauthenticated.
 
 ## Milestones
 

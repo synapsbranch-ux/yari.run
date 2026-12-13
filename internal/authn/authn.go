@@ -127,8 +127,11 @@ func (a *Authenticator) byAPIToken(ctx context.Context, token string) (*Caller, 
 	var p dbsqlc.Principal
 	err = db.WithTenant(ctx, a.pool, owner.OrganizationID, func(ctx context.Context, tx pgx.Tx) error {
 		var err error
-		p, err = dbsqlc.New(tx).GetPrincipal(ctx, owner.PrincipalID)
-		return err
+		q := dbsqlc.New(tx)
+		if p, err = q.GetPrincipal(ctx, owner.PrincipalID); err != nil {
+			return err
+		}
+		return q.TouchAPIToken(ctx, HashToken(token))
 	})
 	if err != nil {
 		return nil, fmt.Errorf("load principal: %w", err)

@@ -1,5 +1,7 @@
 export type {
   AgentSession,
+  ApiToken,
+  CreatedApiToken,
   AgentStep,
   AuditEvent,
   ChangeAction,
@@ -39,6 +41,8 @@ export type {
 
 import type {
   AgentSession,
+  ApiToken,
+  CreatedApiToken,
   AgentStep,
   AuditEvent,
   Connection,
@@ -53,7 +57,9 @@ import type {
   PrincipalKind,
   Project,
   ProviderInfo,
+  Role,
   RoleDefinition,
+  ScopeType,
   Service,
   ServiceDetail,
   SessionStatus,
@@ -182,6 +188,19 @@ export interface DataSource {
   rotateConnection(connectionId: string, secret: string): Promise<Connection>;
   deleteConnection(connectionId: string): Promise<void>;
   listGrants(organizationId: string): Promise<Grant[]>;
+  grantRole(principalId: string, role: Role, scope: { type: ScopeType; id: string }): Promise<void>;
+  revokeGrant(organizationId: string, grantId: string): Promise<void>;
+
+  listApiTokens(organizationId: string): Promise<ApiToken[]>;
+  createApiToken(input: {
+    organizationId: string;
+    principalId?: string;
+    label: string;
+    ttlSeconds: number;
+  }): Promise<CreatedApiToken>;
+  revokeApiToken(organizationId: string, tokenId: string): Promise<void>;
+  /** Creates a CI account and returns its principal id. It has no access until granted a role. */
+  createServiceAccount(organizationId: string, displayName: string): Promise<string>;
   listRoles(): Promise<RoleDefinition[]>;
   getUsage(organizationId: string): Promise<UsageSummary>;
 

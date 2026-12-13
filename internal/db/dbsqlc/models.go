@@ -59,6 +59,7 @@ type ApiToken struct {
 	ExpiresAt      time.Time
 	RevokedAt      *time.Time
 	CreatedAt      time.Time
+	LastUsedAt     *time.Time
 }
 
 type AuditEvent struct {

@@ -15,7 +15,7 @@ import (
 const createAPIToken = `-- name: CreateAPIToken :one
 INSERT INTO api_tokens (id, organization_id, principal_id, token_hash, prefix, label, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, organization_id, principal_id, token_hash, prefix, label, expires_at, revoked_at, created_at
+RETURNING id, organization_id, principal_id, token_hash, prefix, label, expires_at, revoked_at, created_at, last_used_at
 `
 
 type CreateAPITokenParams struct {
@@ -49,6 +49,7 @@ func (q *Queries) CreateAPIToken(ctx context.Context, arg CreateAPITokenParams) 
 		&i.ExpiresAt,
 		&i.RevokedAt,
 		&i.CreatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }
@@ -110,7 +111,7 @@ func (q *Queries) CreatePrincipal(ctx context.Context, arg CreatePrincipalParams
 }
 
 const getAPIToken = `-- name: GetAPIToken :one
-SELECT id, organization_id, principal_id, token_hash, prefix, label, expires_at, revoked_at, created_at FROM api_tokens WHERE id = $1
+SELECT id, organization_id, principal_id, token_hash, prefix, label, expires_at, revoked_at, created_at, last_used_at FROM api_tokens WHERE id = $1
 `
 
 func (q *Queries) GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, error) {
@@ -126,6 +127,7 @@ func (q *Queries) GetAPIToken(ctx context.Context, id uuid.UUID) (ApiToken, erro
 		&i.ExpiresAt,
 		&i.RevokedAt,
 		&i.CreatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }
@@ -221,6 +223,97 @@ func (q *Queries) GetServiceByName(ctx context.Context, arg GetServiceByNamePara
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const listAPITokens = `-- name: ListAPITokens :many
+SELECT id, principal_id, prefix, label, created_at, expires_at, revoked_at, last_used_at
+FROM api_tokens ORDER BY created_at DESC
+`
+
+type ListAPITokensRow struct {
+	ID          uuid.UUID
+	PrincipalID uuid.UUID
+	Prefix      string
+	Label       string
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	RevokedAt   *time.Time
+	LastUsedAt  *time.Time
+}
+
+// Every token of the current Organization (row-level security), newest first. No hashes.
+func (q *Queries) ListAPITokens(ctx context.Context) ([]ListAPITokensRow, error) {
+	rows, err := q.db.Query(ctx, listAPITokens)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAPITokensRow{}
+	for rows.Next() {
+		var i ListAPITokensRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PrincipalID,
+			&i.Prefix,
+			&i.Label,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.RevokedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAPITokensForPrincipal = `-- name: ListAPITokensForPrincipal :many
+SELECT id, principal_id, prefix, label, created_at, expires_at, revoked_at, last_used_at
+FROM api_tokens WHERE principal_id = $1 ORDER BY created_at DESC
+`
+
+type ListAPITokensForPrincipalRow struct {
+	ID          uuid.UUID
+	PrincipalID uuid.UUID
+	Prefix      string
+	Label       string
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	RevokedAt   *time.Time
+	LastUsedAt  *time.Time
+}
+
+func (q *Queries) ListAPITokensForPrincipal(ctx context.Context, principalID uuid.UUID) ([]ListAPITokensForPrincipalRow, error) {
+	rows, err := q.db.Query(ctx, listAPITokensForPrincipal, principalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAPITokensForPrincipalRow{}
+	for rows.Next() {
+		var i ListAPITokensForPrincipalRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PrincipalID,
+			&i.Prefix,
+			&i.Label,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.RevokedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listOrganizations = `-- name: ListOrganizations :many
@@ -366,4 +459,16 @@ func (q *Queries) RevokeAPITokensForPrincipal(ctx context.Context, principalID u
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const touchAPIToken = `-- name: TouchAPIToken :exec
+UPDATE api_tokens SET last_used_at = now()
+WHERE token_hash = $1
+  AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')
+`
+
+// Records a use, at most once a minute per token.
+func (q *Queries) TouchAPIToken(ctx context.Context, tokenHash []byte) error {
+	_, err := q.db.Exec(ctx, touchAPIToken, tokenHash)
+	return err
 }

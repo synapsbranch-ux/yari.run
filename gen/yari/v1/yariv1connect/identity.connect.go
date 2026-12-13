@@ -41,6 +41,12 @@ const (
 	// IdentityServiceRevokeApiTokenProcedure is the fully-qualified name of the IdentityService's
 	// RevokeApiToken RPC.
 	IdentityServiceRevokeApiTokenProcedure = "/yari.v1.IdentityService/RevokeApiToken"
+	// IdentityServiceListApiTokensProcedure is the fully-qualified name of the IdentityService's
+	// ListApiTokens RPC.
+	IdentityServiceListApiTokensProcedure = "/yari.v1.IdentityService/ListApiTokens"
+	// IdentityServiceCreateServiceAccountProcedure is the fully-qualified name of the IdentityService's
+	// CreateServiceAccount RPC.
+	IdentityServiceCreateServiceAccountProcedure = "/yari.v1.IdentityService/CreateServiceAccount"
 )
 
 // IdentityServiceClient is a client for the yari.v1.IdentityService service.
@@ -48,6 +54,9 @@ type IdentityServiceClient interface {
 	WhoAmI(context.Context, *connect.Request[v1.WhoAmIRequest]) (*connect.Response[v1.WhoAmIResponse], error)
 	CreateApiToken(context.Context, *connect.Request[v1.CreateApiTokenRequest]) (*connect.Response[v1.CreateApiTokenResponse], error)
 	RevokeApiToken(context.Context, *connect.Request[v1.RevokeApiTokenRequest]) (*connect.Response[v1.RevokeApiTokenResponse], error)
+	ListApiTokens(context.Context, *connect.Request[v1.ListApiTokensRequest]) (*connect.Response[v1.ListApiTokensResponse], error)
+	// Creates a CI principal for automation. Its API tokens act with the roles it is granted.
+	CreateServiceAccount(context.Context, *connect.Request[v1.CreateServiceAccountRequest]) (*connect.Response[v1.CreateServiceAccountResponse], error)
 }
 
 // NewIdentityServiceClient constructs a client for the yari.v1.IdentityService service. By default,
@@ -79,14 +88,28 @@ func NewIdentityServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(identityServiceMethods.ByName("RevokeApiToken")),
 			connect.WithClientOptions(opts...),
 		),
+		listApiTokens: connect.NewClient[v1.ListApiTokensRequest, v1.ListApiTokensResponse](
+			httpClient,
+			baseURL+IdentityServiceListApiTokensProcedure,
+			connect.WithSchema(identityServiceMethods.ByName("ListApiTokens")),
+			connect.WithClientOptions(opts...),
+		),
+		createServiceAccount: connect.NewClient[v1.CreateServiceAccountRequest, v1.CreateServiceAccountResponse](
+			httpClient,
+			baseURL+IdentityServiceCreateServiceAccountProcedure,
+			connect.WithSchema(identityServiceMethods.ByName("CreateServiceAccount")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // identityServiceClient implements IdentityServiceClient.
 type identityServiceClient struct {
-	whoAmI         *connect.Client[v1.WhoAmIRequest, v1.WhoAmIResponse]
-	createApiToken *connect.Client[v1.CreateApiTokenRequest, v1.CreateApiTokenResponse]
-	revokeApiToken *connect.Client[v1.RevokeApiTokenRequest, v1.RevokeApiTokenResponse]
+	whoAmI               *connect.Client[v1.WhoAmIRequest, v1.WhoAmIResponse]
+	createApiToken       *connect.Client[v1.CreateApiTokenRequest, v1.CreateApiTokenResponse]
+	revokeApiToken       *connect.Client[v1.RevokeApiTokenRequest, v1.RevokeApiTokenResponse]
+	listApiTokens        *connect.Client[v1.ListApiTokensRequest, v1.ListApiTokensResponse]
+	createServiceAccount *connect.Client[v1.CreateServiceAccountRequest, v1.CreateServiceAccountResponse]
 }
 
 // WhoAmI calls yari.v1.IdentityService.WhoAmI.
@@ -104,11 +127,24 @@ func (c *identityServiceClient) RevokeApiToken(ctx context.Context, req *connect
 	return c.revokeApiToken.CallUnary(ctx, req)
 }
 
+// ListApiTokens calls yari.v1.IdentityService.ListApiTokens.
+func (c *identityServiceClient) ListApiTokens(ctx context.Context, req *connect.Request[v1.ListApiTokensRequest]) (*connect.Response[v1.ListApiTokensResponse], error) {
+	return c.listApiTokens.CallUnary(ctx, req)
+}
+
+// CreateServiceAccount calls yari.v1.IdentityService.CreateServiceAccount.
+func (c *identityServiceClient) CreateServiceAccount(ctx context.Context, req *connect.Request[v1.CreateServiceAccountRequest]) (*connect.Response[v1.CreateServiceAccountResponse], error) {
+	return c.createServiceAccount.CallUnary(ctx, req)
+}
+
 // IdentityServiceHandler is an implementation of the yari.v1.IdentityService service.
 type IdentityServiceHandler interface {
 	WhoAmI(context.Context, *connect.Request[v1.WhoAmIRequest]) (*connect.Response[v1.WhoAmIResponse], error)
 	CreateApiToken(context.Context, *connect.Request[v1.CreateApiTokenRequest]) (*connect.Response[v1.CreateApiTokenResponse], error)
 	RevokeApiToken(context.Context, *connect.Request[v1.RevokeApiTokenRequest]) (*connect.Response[v1.RevokeApiTokenResponse], error)
+	ListApiTokens(context.Context, *connect.Request[v1.ListApiTokensRequest]) (*connect.Response[v1.ListApiTokensResponse], error)
+	// Creates a CI principal for automation. Its API tokens act with the roles it is granted.
+	CreateServiceAccount(context.Context, *connect.Request[v1.CreateServiceAccountRequest]) (*connect.Response[v1.CreateServiceAccountResponse], error)
 }
 
 // NewIdentityServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -136,6 +172,18 @@ func NewIdentityServiceHandler(svc IdentityServiceHandler, opts ...connect.Handl
 		connect.WithSchema(identityServiceMethods.ByName("RevokeApiToken")),
 		connect.WithHandlerOptions(opts...),
 	)
+	identityServiceListApiTokensHandler := connect.NewUnaryHandler(
+		IdentityServiceListApiTokensProcedure,
+		svc.ListApiTokens,
+		connect.WithSchema(identityServiceMethods.ByName("ListApiTokens")),
+		connect.WithHandlerOptions(opts...),
+	)
+	identityServiceCreateServiceAccountHandler := connect.NewUnaryHandler(
+		IdentityServiceCreateServiceAccountProcedure,
+		svc.CreateServiceAccount,
+		connect.WithSchema(identityServiceMethods.ByName("CreateServiceAccount")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/yari.v1.IdentityService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case IdentityServiceWhoAmIProcedure:
@@ -144,6 +192,10 @@ func NewIdentityServiceHandler(svc IdentityServiceHandler, opts ...connect.Handl
 			identityServiceCreateApiTokenHandler.ServeHTTP(w, r)
 		case IdentityServiceRevokeApiTokenProcedure:
 			identityServiceRevokeApiTokenHandler.ServeHTTP(w, r)
+		case IdentityServiceListApiTokensProcedure:
+			identityServiceListApiTokensHandler.ServeHTTP(w, r)
+		case IdentityServiceCreateServiceAccountProcedure:
+			identityServiceCreateServiceAccountHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -163,4 +215,12 @@ func (UnimplementedIdentityServiceHandler) CreateApiToken(context.Context, *conn
 
 func (UnimplementedIdentityServiceHandler) RevokeApiToken(context.Context, *connect.Request[v1.RevokeApiTokenRequest]) (*connect.Response[v1.RevokeApiTokenResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.IdentityService.RevokeApiToken is not implemented"))
+}
+
+func (UnimplementedIdentityServiceHandler) ListApiTokens(context.Context, *connect.Request[v1.ListApiTokensRequest]) (*connect.Response[v1.ListApiTokensResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.IdentityService.ListApiTokens is not implemented"))
+}
+
+func (UnimplementedIdentityServiceHandler) CreateServiceAccount(context.Context, *connect.Request[v1.CreateServiceAccountRequest]) (*connect.Response[v1.CreateServiceAccountResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.IdentityService.CreateServiceAccount is not implemented"))
 }
