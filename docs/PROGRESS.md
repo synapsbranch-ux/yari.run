@@ -5,7 +5,7 @@
 Asked 2026-12-13. See `PREREQUISITES.md` for details and how to provide secrets safely.
 
 1. Provide P1 to P4 and P10 (Railway, Vercel, Supabase test accounts, GitHub test org, AWS KMS or OpenBao): they block M2.
-2. Set budgets B1 to B5 (Railway plan, monthly model spend cap, sandbox VM, domain, Apple fee).
+2. Set budgets B1, B2, B3, B5 (Railway plan, monthly model spend cap, sandbox VM, Apple fee).
 3. P5, P7, P8, P9 are needed later (M3 to M5) and can come after the M2 items.
 
 M1 does not depend on any of these and proceeds now.
