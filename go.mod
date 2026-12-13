@@ -1,6 +1,6 @@
 module github.com/synapsbranch-ux/yari.run
 
-go 1.27.3
+go 1.27.5
 
 tool (
 	connectrpc.com/connect/cmd/protoc-gen-connect-go

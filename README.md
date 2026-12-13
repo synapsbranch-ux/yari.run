@@ -258,7 +258,7 @@ Models are the aliases in [`agent/litellm/config.yaml`](agent/litellm/config.yam
 
 | Tool | Version used | Needed for |
 | --- | --- | --- |
-| Go | 1.27.3 (the `go` line in `go.mod` downloads it automatically) | everything backend |
+| Go | 1.27.5 (the `go` line in `go.mod` downloads it automatically) | everything backend |
 | Node.js | 22.23 (22.12 or newer) | client, shells |
 | pnpm | 12.18.0 | workspace |
 | Docker Engine with Compose | 29.9 | Postgres, sandboxes, LiteLLM, MCP image |

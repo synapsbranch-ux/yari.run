@@ -76,3 +76,7 @@ Checked every direct dependency against npm and the Go module proxy on 2026-12-1
 ## D-017 (2026-12-13): push directly to `main`
 
 Sami asked to stop waiting on pull request merges and push directly to `main`. This replaces D-003 and the brief's one pull request per milestone. Each milestone still gets dated entries in `PROGRESS.md`, Conventional Commits, and CI must stay green on `main`; a red run is fixed before new work lands.
+
+## D-018 (2026-12-13): Go 1.27.5
+
+The first CI run of `govulncheck` found five reachable standard library vulnerabilities in Go 1.27.3 (GO-2026-7052, 7051, 7049, 7038, 6859), all fixed in 1.27.5. `go.mod` and CI move to Go 1.27.5 (supersedes the version in D-005).
