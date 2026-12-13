@@ -85,7 +85,7 @@ Each task is one working day unless marked otherwise. "AC" is the acceptance che
 
 | ID | Task | AC |
 | --- | --- | --- |
-| M0-01 | Copy the source docs into `docs/`, write `PLAN.md`, `PREREQUISITES.md`, `DECISIONS.md`, `PROGRESS.md` | Files exist, no em dash anywhere (`grep -rn $'—' docs/` is empty), Mermaid graph renders on GitHub, PR open |
+| M0-01 | Copy the source docs into `docs/`, write `PLAN.md`, `PREREQUISITES.md`, `DECISIONS.md`, `PROGRESS.md` | Files exist, no em dash anywhere (checked with grep for the U+2014 character), Mermaid graph renders on GitHub, PR open |
 
 ### M1: foundation gaps (PR `m1/foundation`)
 
