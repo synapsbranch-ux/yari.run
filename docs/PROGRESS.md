@@ -51,6 +51,9 @@ M1 does not depend on any of these and proceeds now.
 - GitHub Actions removed at Sami's request (D-027). `make check` runs every former CI step locally, `make hooks` runs it before each push.
 - M3-08: live in-app notifications (D-026). A bell in the status bar, toasts and a notification center tell approvers when a plan waits for them, authors when their plan is approved, rejected, applied or failed, and people when their OpenCode session ends. Every notification refreshes the approvals inbox and the affected canvas. The approvals inbox moved into the workbench (`/o/<org>/approvals`, `?plan=` selects a plan) and shows CI and API key authors as such. Checked in a browser: a CI account's request on protected Production shows a toast within a second, Review opens the plan, approving it empties the inbox. Approval emails wait for P8.
 
+### 2026-12-13 (progress demo)
+- Progress demo video (D-028): `demo/out/yari-progress-2026-12-13.mp4`, about 1 minute 50, recorded on the real stack from an empty database. Recording it found a bug: Go to only listed one environment per project, so Staging could not be found. Fixed: Go to lists every environment.
+
 ## Milestones
 
 | Milestone | Status | Pull request |

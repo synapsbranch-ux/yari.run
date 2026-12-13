@@ -45,3 +45,6 @@ Thumbs.db
 .vscode/
 *.swp
 .claude/
+
+# Demo recordings (raw takes; rendered films are committed under demo/out)
+/demo/raw/
