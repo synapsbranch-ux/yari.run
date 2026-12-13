@@ -103,10 +103,8 @@
     const out: { value: string; label: string }[] = [
       { value: 'organization:', label: `Whole organization (${ctx.org?.name ?? ''})` }
     ];
-    const seen = new Set<string>();
     for (const s of summaries.data ?? []) {
-      if (!seen.has(s.workspace.id)) {
-        seen.add(s.workspace.id);
+      if (!out.some((o) => o.value === `workspace:${s.workspace.id}`)) {
         out.push({ value: `workspace:${s.workspace.id}`, label: `Workspace ${s.workspace.name}` });
       }
       out.push({
