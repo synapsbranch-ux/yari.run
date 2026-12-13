@@ -95,3 +95,7 @@ The scaffold worker applied every plan to an in-memory provider, which would sho
 ## D-021 (2026-12-13): providers without an adapter
 
 Only providers with a working adapter can be connected or picked on the canvas: Railway, Vercel and Supabase. The Connections screen still lists the rest of the Provider Catalog as read-only reference (which kinds each provider can run, with its documentation link), with no button and no "coming soon" label. The forbidden-content check fails on "coming soon" in shipped code.
+
+## D-022 (2026-12-13): OpenBao Transit protects Connection secrets
+
+Sami chose self-hosted OpenBao over AWS KMS. The broker keeps using the OpenBao Transit wrapper in `internal/broker/keys`; no AWS account or long-lived AWS key is needed. Production (M6) runs a sealed, persistent OpenBao next to the broker on the private network, with a broker token limited to `datakey/plaintext`, `decrypt` and `rewrap` on one key. This supersedes the KMS recommendation in D-006 and settles P10.

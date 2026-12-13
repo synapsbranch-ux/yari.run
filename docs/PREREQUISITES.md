@@ -27,7 +27,7 @@ Use dedicated **test** accounts, teams or organizations for P1 to P3: contract t
 | P7 | Linux VM with nested container support where gVisor `runsc` installs (for example Hetzner or DigitalOcean), SSH access for setup | Agent sandboxes in production | M4 | `SANDBOX_HOST`, SSH key added as a secret | `runsc --version` and `docker run --runtime=runsc hello-world` on the host | Missing |
 | P8 | Email sending provider (for example Resend) with a verified sender domain | Invitations, approval emails | M3 | `RESEND_API_KEY`, `YARI_EMAIL_FROM` | List domains, check the sender domain is verified | Missing |
 | P9 | Firebase project (FCM) for Android push; Apple Developer account for iOS push and builds | Mobile push | M5 (iOS can be a recorded gap) | `FCM_SERVICE_ACCOUNT_JSON` (secret store only), `APPLE_TEAM_ID` | FCM dry-run send | Missing |
-| P10 | AWS account for KMS (one symmetric key, an IAM role for the broker), **or** approval to self-host OpenBao Transit | Credential broker key management | M2 | AWS: `YARI_KMS_KEY_ARN` plus a role for the broker (no long-lived keys in production). OpenBao: none from Sami | `kms:DescribeKey` on the key | Missing, choice pending |
+| P10 | AWS account for KMS (one symmetric key, an IAM role for the broker), **or** approval to self-host OpenBao Transit | Credential broker key management | M2 | AWS: `YARI_KMS_KEY_ARN` plus a role for the broker (no long-lived keys in production). OpenBao: none from Sami | Broker key tests against OpenBao 2.7.3 | Done 2026-12-13: Sami chose self-hosted OpenBao (D-022) |
 
 ## Budgets to agree (not credentials, but they block spending)
 

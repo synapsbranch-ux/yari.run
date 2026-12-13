@@ -84,5 +84,5 @@ Boundaries: (1) internet to API; (2) API and worker to broker, on the private ne
 
 ## 8. Open questions for Sami
 
-1. **KMS choice (P10):** AWS KMS with an IAM role needs the broker to run where it can assume a role without a stored key (for example through OIDC workload identity). Railway does not offer that today as far as I know (unverified), so on Railway the broker would need either an access key pair (forbidden by principle 3) or **OpenBao Transit self-hosted next to it**. Recommendation updated from D-006: **OpenBao Transit**, self-hosted, unless the broker runs on AWS.
+1. **KMS choice (P10): settled 2026-12-13.** Sami chose self-hosted OpenBao Transit (D-022). Threat E2 applies to the broker's OpenBao token, which is limited to `datakey/plaintext`, `decrypt` and `rewrap` on one key; OpenBao audit logs show its use.
 2. External security review before public launch: who and when.
