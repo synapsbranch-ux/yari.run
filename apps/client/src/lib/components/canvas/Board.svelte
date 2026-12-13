@@ -37,14 +37,16 @@
     const selectedId = untrack(() => canvas.selectedId);
     const place = (s: Service) => dragged.get(s.id) ?? s.position ?? fallback.get(s.id);
     const placed = services.map((s) => place(s) ?? { x: 0, y: 0 });
-    const rightEdge = placed.reduce((m, p) => Math.max(m, p.x), 0);
-    const top = placed.reduce((m, p) => Math.min(m, p.y), Infinity);
+    // Drafts go in a column right of the existing services, or start the canvas when it is empty.
+    const draftX =
+      placed.length === 0 ? 0 : placed.reduce((m, p) => Math.max(m, p.x), 0) + COLUMN_WIDTH - 40;
+    const top = placed.length === 0 ? 0 : Math.min(...placed.map((p) => p.y));
     nodes = all.map((s) => {
       const draftIndex = canvas.drafts.findIndex((d) => d.id === s.id);
       const position =
         draftIndex >= 0
           ? (dragged.get(s.id) ?? {
-              x: rightEdge + COLUMN_WIDTH - 40,
+              x: draftX,
               y: top + draftIndex * ROW_HEIGHT
             })
           : (place(s) ?? { x: 0, y: 0 });
@@ -84,7 +86,7 @@
     {edgeTypes}
     colorMode={theme.current}
     fitView
-    fitViewOptions={{ padding: 0.18, maxZoom: 1.15 }}
+    fitViewOptions={{ padding: 0.18, maxZoom: 1 }}
     minZoom={0.3}
     maxZoom={1.6}
     nodesConnectable={false}
@@ -98,7 +100,11 @@
     }}
   >
     <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} />
-    <Controls position="bottom-left" showLock={false} />
+    <Controls
+      position="bottom-left"
+      showLock={false}
+      fitViewOptions={{ padding: 0.18, maxZoom: 1, duration: 200 }}
+    />
     <FitOnDock />
   </SvelteFlow>
 </SvelteFlowProvider>

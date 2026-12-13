@@ -1,0 +1,90 @@
+/**
+ * Provider logos from Simple Icons (CC0). The marks are the providers' trademarks, shown only to
+ * identify each provider. Providers without a mark in Simple Icons get a monogram.
+ */
+import {
+  siRailway,
+  siVercel,
+  siRender,
+  siNetlify,
+  siCloudflare,
+  siFlydotio,
+  siKoyeb,
+  siGooglecloud,
+  siDigitalocean,
+  siHetzner,
+  siVultr,
+  siScaleway,
+  siOvh,
+  siSupabase,
+  siNeon,
+  siPlanetscale,
+  siTurso,
+  siMongodb,
+  siUpstash,
+  siRedis,
+  siBackblaze,
+  siWasabi,
+  siBunnydotnet,
+  siResend,
+  siMailgun,
+  siAlgolia,
+  siMeilisearch,
+  siElastic,
+  siGrafana,
+  siBetterstack,
+  siSentry,
+  siClerk,
+  siAuth0,
+  siGithub,
+  siGitlab,
+  siBitbucket,
+  siDocker
+} from 'simple-icons';
+
+export interface Logo {
+  title: string;
+  hex: string;
+  path: string;
+}
+
+export const LOGOS: Record<string, Logo> = {
+  railway: siRailway,
+  vercel: siVercel,
+  render: siRender,
+  netlify: siNetlify,
+  cloudflare: siCloudflare,
+  fly: siFlydotio,
+  koyeb: siKoyeb,
+  gcp: siGooglecloud,
+  digitalocean: siDigitalocean,
+  hetzner: siHetzner,
+  vultr: siVultr,
+  scaleway: siScaleway,
+  ovhcloud: siOvh,
+  supabase: siSupabase,
+  neon: siNeon,
+  planetscale: siPlanetscale,
+  turso: siTurso,
+  'mongodb-atlas': siMongodb,
+  upstash: siUpstash,
+  'redis-cloud': siRedis,
+  'backblaze-b2': siBackblaze,
+  wasabi: siWasabi,
+  bunny: siBunnydotnet,
+  resend: siResend,
+  mailgun: siMailgun,
+  algolia: siAlgolia,
+  'meilisearch-cloud': siMeilisearch,
+  'elastic-cloud': siElastic,
+  'grafana-cloud': siGrafana,
+  'better-stack': siBetterstack,
+  sentry: siSentry,
+  clerk: siClerk,
+  auth0: siAuth0,
+  github: siGithub,
+  gitlab: siGitlab,
+  bitbucket: siBitbucket,
+  ghcr: siGithub,
+  'docker-hub': siDocker
+};

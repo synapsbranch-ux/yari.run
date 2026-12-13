@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { providerLabel } from '#lib/catalog.svelte';
   import { Handle, Position, type NodeProps, type Node } from '@xyflow/svelte';
   import KindIcon from '#lib/components/common/KindIcon.svelte';
-  import ProviderBadge from '#lib/components/common/ProviderBadge.svelte';
+  import ProviderLogo from '#lib/components/common/ProviderLogo.svelte';
   import StatusDot from '#lib/components/common/StatusDot.svelte';
   import { getCanvasState } from '#lib/canvas.svelte.js';
   import { kindLabel } from '#lib/kinds.js';
@@ -31,7 +32,11 @@
     <span
       class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
     >
-      <KindIcon kind={service.kind} class="size-4" />
+      {#if service.provider}
+        <ProviderLogo provider={service.provider} class="size-[18px]" />
+      {:else}
+        <KindIcon kind={service.kind} class="size-4" />
+      {/if}
     </span>
     <div class="min-w-0 flex-1">
       <div class="flex items-center justify-between gap-2">
@@ -45,7 +50,7 @@
   </div>
   <div class="mt-3 flex items-center justify-between">
     {#if service.provider}
-      <ProviderBadge provider={service.provider} />
+      <span class="text-[11.5px] text-muted-foreground">{providerLabel(service.provider)}</span>
     {:else}
       <span class="text-[10.5px] text-muted-foreground">Provider: yari.run chooses</span>
     {/if}

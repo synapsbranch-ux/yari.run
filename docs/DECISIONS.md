@@ -103,3 +103,11 @@ Sami chose self-hosted OpenBao over AWS KMS. The broker keeps using the OpenBao 
 ## D-023 (2026-12-13): OpenCode is the agent harness, shown to users
 
 Sami chose OpenCode over OpenHands as the agent harness, and the product says so: users see that the agent runs on OpenCode. This replaces the OpenHands choice in `project-instructions.md` (principle 6 and the stack table, where OpenCode was the fallback). Everything around the harness stays: one hardened sandbox per Agent Session, the budgeted LiteLLM virtual key, yari tools over MCP, the tamper-evident step log, the deny list, Plans and approvals, and no long-lived credential in a sandbox. The OpenCode server runs inside the sandbox and the Go worker drives it behind the existing `agent.Runtime` interface; the OpenHands runtime is removed when the OpenCode one lands in M4.
+
+## D-024 (2026-12-13): the agent UI is OpenCode's own terminal UI
+
+Sami does not want a custom agent UI. The console embeds OpenCode's own terminal UI as is: a terminal (xterm.js) in the workbench panel, attached through a websocket to the `opencode` TUI running in the session's sandbox. yari.run adds no chat, step list or agent controls of its own on top; Plans the agent proposes still go through the normal plan review and approvals, which are yari.run screens. The websocket is authenticated per session, only reaches that session's sandbox PTY, and is closed when the session stops. This needs the sandbox host prerequisite and lands with the OpenCode runtime in M4, which also removes the current custom `AgentPanel`.
+
+## D-025 (2026-12-13): the console is a workbench, graphite with one orange accent
+
+Sami picked concept A (VS Code style workbench) out of three mockups. The organization area becomes one workbench: title bar with a centered Go to (Ctrl or Cmd P), activity bar, a resizable explorer tree (workspaces, projects, environments), editor tabs for open pages and canvases, a resizable bottom panel (OpenCode sessions, approvals, activity) and a status bar. Below 1024 px the explorer moves into a drawer; below 768 px a bottom bar replaces the activity bar and the panel and status bar hide. Colors are neutral graphite with a single orange accent: no purple and no decorative gradients (Sami's rule). Mockups are in project files under `design/ui-concepts/`.

@@ -24,6 +24,7 @@
     "@yari/api-client": "workspace:*",
     "bits-ui": "2.24.1",
     "clsx": "2.1.1",
+    "simple-icons": "16.40.0",
     "tailwind-merge": "3.7.3",
     "tailwind-variants": "4.0.1"
   },

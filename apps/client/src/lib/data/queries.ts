@@ -6,6 +6,8 @@ export const keys = {
   organizations: ['organizations'] as const,
   workspaces: (orgId: string) => ['workspaces', orgId] as const,
   connections: (orgId: string) => ['connections', orgId] as const,
+  projects: (wsId: string) => ['projects', wsId] as const,
+  environments: (projectId: string) => ['environments', projectId] as const,
   hierarchy: (slugs: object) => ['hierarchy', slugs] as const,
   projectSummaries: (orgId: string) => ['project-summaries', orgId] as const,
   services: (envId: string) => ['services', envId] as const,
@@ -42,6 +44,26 @@ export const workspacesQuery = (orgId: () => string | undefined) =>
     queryKey: keys.workspaces(orgId() ?? ''),
     queryFn: () => data.listWorkspaces(orgId()!),
     enabled: !!orgId()
+  }));
+
+export const projectsQuery = (
+  wsId: () => string | undefined,
+  enabled: () => boolean = () => true
+) =>
+  createQuery(() => ({
+    queryKey: keys.projects(wsId() ?? ''),
+    queryFn: () => data.listProjects(wsId()!),
+    enabled: !!wsId() && enabled()
+  }));
+
+export const environmentsQuery = (
+  projectId: () => string | undefined,
+  enabled: () => boolean = () => true
+) =>
+  createQuery(() => ({
+    queryKey: keys.environments(projectId() ?? ''),
+    queryFn: () => data.listEnvironments(projectId()!),
+    enabled: !!projectId() && enabled()
   }));
 
 export const projectSummariesQuery = (orgId: () => string | undefined) =>

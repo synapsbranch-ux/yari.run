@@ -1,7 +1,7 @@
 <script lang="ts">
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Sparkles from '@lucide/svelte/icons/sparkles';
-  import ProviderBadge from '#lib/components/common/ProviderBadge.svelte';
+  import ProviderLogo from '#lib/components/common/ProviderLogo.svelte';
   import * as Command from '#lib/components/ui/command/index.js';
   import { getCanvasState } from '#lib/canvas.svelte.js';
   import { catalogQuery } from '#lib/data/queries.js';
@@ -98,9 +98,10 @@
           </Command.Item>
           {#each providers as p (p.id)}
             <Command.Item value={p.name} keywords={[p.id, p.category]} onSelect={() => create(p)}>
+              <ProviderLogo provider={p.id} />
               <span class="flex-1">{p.name}</span>
               <span class="mr-2 text-xs text-muted-foreground">{categoryLabel(p.category)}</span>
-              <ProviderBadge provider={p.id} name="alpha" />
+              <span class="text-[10.5px] text-muted-foreground">alpha</span>
             </Command.Item>
           {:else}
             <p class="px-2 py-3 text-xs text-muted-foreground">

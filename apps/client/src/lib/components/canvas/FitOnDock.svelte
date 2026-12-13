@@ -16,7 +16,7 @@
       return;
     }
     const timer = setTimeout(
-      () => untrack(() => fitView({ padding: 0.18, maxZoom: 1.15, duration: 250 })),
+      () => untrack(() => fitView({ padding: 0.18, maxZoom: 1, duration: 250 })),
       60
     );
     return () => clearTimeout(timer);

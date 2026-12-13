@@ -2,10 +2,8 @@
   import { page } from '$app/state';
   import Bot from '@lucide/svelte/icons/bot';
   import Command from '@lucide/svelte/icons/command';
-  import Moon from '@lucide/svelte/icons/moon';
   import Plus from '@lucide/svelte/icons/plus';
   import Rocket from '@lucide/svelte/icons/rocket';
-  import Sun from '@lucide/svelte/icons/sun';
   import { CanvasState, setCanvasState } from '#lib/canvas.svelte.js';
   import AgentPanel from '#lib/components/agent/AgentPanel.svelte';
   import Board from '#lib/components/canvas/Board.svelte';
@@ -13,10 +11,8 @@
   import CommandPalette from '#lib/components/canvas/CommandPalette.svelte';
   import PlanDrawer from '#lib/components/canvas/PlanDrawer.svelte';
   import ServicePanel from '#lib/components/canvas/ServicePanel.svelte';
-  import Wordmark from '#lib/components/common/Wordmark.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { edgesQuery, hierarchyQuery, servicesQuery } from '#lib/data/queries.js';
-  import { theme } from '#lib/theme.svelte.js';
   import { cn } from '#lib/utils.js';
 
   const slugs = $derived({
@@ -70,34 +66,19 @@
   <title>{ctx ? `${ctx.project.name} · ${ctx.environment.name}` : 'Canvas'} · yari.run</title>
 </svelte:head>
 
-<div class="flex h-dvh flex-col">
-  <header class="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
-    <a
-      href="/o/{slugs.org}"
-      class="mr-1 inline-flex shrink-0 items-center rounded-md p-1"
-      aria-label="Organization home"
-    >
-      <Wordmark class="text-[14px] max-sm:[&>span]:hidden" />
-    </a>
-    <span class="h-4 w-px bg-border" aria-hidden="true"></span>
+<div class="flex h-full flex-col">
+  <div
+    class="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-background px-2 sm:px-3"
+  >
     {#if ctx}
-      <Breadcrumb {ctx} />
+      <div class="min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto"><Breadcrumb {ctx} /></div>
     {:else if hierarchy.isError}
-      <span class="text-xs text-destructive">{hierarchy.error.message}</span>
+      <span class="flex-1 text-xs text-destructive">{hierarchy.error.message}</span>
     {:else}
-      <span class="h-4 w-56 animate-pulse rounded bg-muted"></span>
+      <span class="h-4 w-56 flex-1 animate-pulse rounded bg-muted"></span>
     {/if}
 
-    <div class="ml-auto flex items-center gap-1.5">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        class="max-sm:hidden"
-        onclick={() => theme.toggle()}
-        aria-label="Toggle theme"
-      >
-        {#if theme.current === 'dark'}<Sun class="size-4" />{:else}<Moon class="size-4" />{/if}
-      </Button>
+    <div class="ml-auto flex shrink-0 items-center gap-1.5">
       <Button
         variant="outline"
         size="sm"
@@ -105,10 +86,16 @@
         aria-pressed={canvas.dock === 'agent'}
         class={cn(canvas.dock === 'agent' && 'bg-accent')}
         disabled={!ctx}
+        title={ctx ? undefined : 'Loading this environment'}
       >
-        <Bot class="size-3.5" /> Agent
+        <Bot class="size-3.5" /> <span class="max-sm:hidden">OpenCode</span>
       </Button>
-      <Button size="sm" onclick={() => canvas.openDeploy()} disabled={!ctx}>
+      <Button
+        size="sm"
+        onclick={() => canvas.openDeploy()}
+        disabled={!ctx}
+        title={ctx ? undefined : 'Loading this environment'}
+      >
         <Rocket class="size-3.5" /> Deploy
         {#if changeCount > 0}
           <span
@@ -119,7 +106,7 @@
         {/if}
       </Button>
     </div>
-  </header>
+  </div>
 
   <div class="relative flex min-h-0 flex-1">
     <div class="relative min-w-0 flex-1">
@@ -169,7 +156,7 @@
       >
         <Plus class="size-3.5" /> Create
         <kbd
-          class="flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-sans text-[10.5px] text-muted-foreground"
+          class="flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-sans text-[10.5px] text-muted-foreground max-md:hidden"
         >
           {#if isMac}<Command class="size-2.5" />K{:else}{shortcut}{/if}
         </kbd>

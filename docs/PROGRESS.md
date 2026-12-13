@@ -41,6 +41,8 @@ M1 does not depend on any of these and proceeds now.
 - `scripts/check-forbidden.sh` now also fails on "coming soon". It found two: the old Connections page (a disabled Connect button with a "Coming soon" tooltip) and the canvas palette. Providers without an adapter are now absent from the palette and cannot be connected (D-021).
 - `broker rewrap` moves every wrapped data key to the newest Transit key version after a rotation, without decrypting anything (migration 00007 adds the lookup it needs). Tested across a real key rotation. The broker threat model checklist is complete.
 - The worker still offers the scripted `fake` agent runtime; M4 replaces it.
+- Console redesign (D-025): Sami picked the VS Code style workbench out of three mockups. The organization area is now one workbench: title bar with Go to (Ctrl or Cmd P) and command palette (Ctrl or Cmd Shift P), an activity bar that switches side bar views (Explorer, Connections, Approvals, Organization), collapsible panes, resizable sashes that snap closed, draggable and restored editor tabs, a resizable bottom panel (OpenCode sessions, approvals, activity) and a status bar. The canvas opens inside the workbench. Tablet uses a drawer, phone a bottom bar. Palette is graphite with one orange accent (no purple, no decorative gradients). Provider logos come from Simple Icons. Fixed drafts getting an invalid position on an empty canvas.
+- D-024: the agent UI will be OpenCode's own terminal UI embedded as is (M4).
 
 ## Milestones
 

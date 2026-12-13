@@ -1,8 +1,9 @@
 <script lang="ts">
   import { providerLabel } from '#lib/catalog.svelte';
   import { cn } from '#lib/utils.js';
+  import ProviderLogo from './ProviderLogo.svelte';
 
-  /** Plain text provider badge. No logos. */
+  /** A provider's logo and name, quiet enough to sit inside a node or a row. */
   let {
     provider,
     name,
@@ -12,9 +13,10 @@
 
 <span
   class={cn(
-    'inline-flex h-[18px] items-center rounded-full border border-border bg-muted/40 px-1.5 text-[10.5px] leading-none font-medium whitespace-nowrap text-muted-foreground',
+    'inline-flex items-center gap-1.5 text-[11.5px] leading-none whitespace-nowrap text-muted-foreground',
     className
   )}
 >
+  <ProviderLogo {provider} class="size-3.5" />
   {name ?? providerLabel(provider)}
 </span>

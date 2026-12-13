@@ -10,13 +10,16 @@
   import type { Organization } from '#lib/data/types';
   import { slugify } from '#lib/slug.js';
 
-  let { org }: { org: Organization } = $props();
+  let {
+    org,
+    open = $bindable(false),
+    trigger = true
+  }: { org: Organization; open?: boolean; trigger?: boolean } = $props();
 
   const client = useQueryClient();
   const workspaces = workspacesQuery(() => org.id);
 
   const NEW = '__new__';
-  let open = $state(false);
   let name = $state('');
   let workspaceChoice = $state('');
   let workspaceName = $state('');
@@ -69,7 +72,8 @@
       }
       await Promise.all([
         client.invalidateQueries({ queryKey: keys.workspaces(org.id) }),
-        client.invalidateQueries({ queryKey: keys.projectSummaries(org.id) })
+        client.invalidateQueries({ queryKey: keys.projectSummaries(org.id) }),
+        client.invalidateQueries({ queryKey: ['projects'] })
       ]);
       open = false;
       await goto(
@@ -84,11 +88,13 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Trigger>
-    {#snippet child({ props })}
-      <Button size="sm" {...props}><Plus class="size-3.5" /> New project</Button>
-    {/snippet}
-  </Dialog.Trigger>
+  {#if trigger}
+    <Dialog.Trigger>
+      {#snippet child({ props })}
+        <Button size="sm" {...props}><Plus class="size-3.5" /> New project</Button>
+      {/snippet}
+    </Dialog.Trigger>
+  {/if}
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
       <Dialog.Title>New project</Dialog.Title>

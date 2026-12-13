@@ -59,7 +59,10 @@
 
 <nav aria-label="Breadcrumb" class="flex min-w-0 items-center text-[13px]">
   {#each levels as level, i (level.label)}
-    {#if i > 0}<span class="px-0.5 text-muted-foreground/50 select-none" aria-hidden="true">
+    {#if i > 0}<span
+        class="px-0.5 text-muted-foreground/50 select-none {i <= 2 ? 'max-md:hidden' : ''}"
+        aria-hidden="true"
+      >
         /
       </span>{/if}
     <DropdownMenu.Root>
@@ -67,7 +70,7 @@
         class="flex max-w-[160px] items-center gap-1 rounded-md px-1.5 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 {i ===
         3
           ? 'font-medium text-foreground'
-          : 'text-muted-foreground hover:text-foreground'} {i < 3 ? 'max-md:hidden' : ''}"
+          : 'text-muted-foreground hover:text-foreground'} {i < 2 ? 'max-md:hidden' : ''}"
         aria-label="{level.label}: {level.current}"
       >
         {#if level.locked}<Lock class="size-3 shrink-0" aria-label="Protected environment" />{/if}
