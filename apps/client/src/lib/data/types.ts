@@ -103,6 +103,8 @@ export interface ProjectSummary {
   workspace: Workspace;
   /** The environment the card reports on (production when it exists). */
   environment: Environment | null;
+  /** Every environment of the project, for navigation. */
+  environments: Environment[];
   services: { id: string; name: string; kind: string; provider: string; status: string }[];
 }
 

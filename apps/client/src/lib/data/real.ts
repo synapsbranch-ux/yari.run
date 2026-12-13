@@ -418,6 +418,7 @@ export const real: DataSource = {
               project: mapProject(p),
               workspace,
               environment: env ? mapEnv(env) : null,
+              environments: envs.map(mapEnv),
               services: services.map((s) => ({
                 id: s.id,
                 name: s.name,

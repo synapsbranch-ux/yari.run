@@ -121,8 +121,7 @@
       <Command.Empty>No results.</Command.Empty>
       <Command.Group heading="Environments">
         {#each summaries.data ?? [] as s (s.project.id)}
-          {#if s.environment}
-            {@const env = s.environment}
+          {#each s.environments as env (env.id)}
             <Command.Item
               value="{s.project.name} {env.name} {s.workspace.name}"
               onSelect={() =>
@@ -137,7 +136,7 @@
               <span class="flex-1">{s.project.name} · {env.name}</span>
               <span class="text-xs text-muted-foreground">{s.workspace.name}</span>
             </Command.Item>
-          {/if}
+          {/each}
         {/each}
         {#if summaries.isPending}
           <p class="px-2 py-2 text-xs text-muted-foreground">Loading projects...</p>
