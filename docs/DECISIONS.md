@@ -37,3 +37,31 @@ Sami already owns yari.run. Production runs on `yari.run`, previews on `*.previe
 ## D-008 (2026-12-13): keep building while prerequisites arrive
 
 Sami cannot provide every prerequisite now. M1 needs none and goes ahead. Tasks that need a missing item stay blocked and are listed in `PROGRESS.md`; none is replaced by a simulation.
+
+## D-009 (2026-12-13): the HTML `placeholder` attribute is allowed
+
+The brief forbids the word "placeholder" in shipped code. It targets stand-in content, not the standard HTML input attribute or Tailwind's `placeholder:` variant, which have no other name. `scripts/check-forbidden.sh` strips those two forms and fails on any other use.
+
+## D-010 (2026-12-13): `design/` is reference material, outside the em dash check
+
+`design/prototype` is the clickable prototype from an earlier session (48 artboards, generated HTML). It is a visual reference, never shipped, and contains em dashes in generated markup. It is excluded from the em dash check; every other tracked file, docs included, is checked.
+
+## D-011 (2026-12-13): `AccessService.ListPrincipals` added in M1
+
+Removing the fake data left the Members page with nothing to show, because the API could not list members. A small read-only call lists the Principals of an Organization (needs `organization.read`); emails are returned only to callers who also hold `member.manage`. Invitations remain M3.
+
+## D-012 (2026-12-13): desktop tray counts come from the web UI
+
+Rust never calls the API (scaffold rule). The web UI polls approvals and agent sessions every 30 seconds and calls the `set_tray_counts` command, which has its own `allow-set-tray-counts` permission. Until the first report the tray shows labels without numbers. New approvals raise a native notification from the web layer.
+
+## D-013 (2026-12-13): development identity until sign-in exists
+
+Until Zitadel sign-in lands (M3), development builds send `PUBLIC_DEV_SUBJECT` as `X-Yari-Dev-Subject`. Production builds compile it to an empty string and the API ignores the header outside `YARI_ENV=dev`.
+
+## D-014 (2026-12-13): gitleaks allowlist for redaction tests
+
+Two tests feed the fake AWS-style key `AKIAABCDEFGHIJKLMNOP` through the sandbox env filter and the step log to prove secrets never come out. `.gitleaks.toml` allows that exact string in `_test.go` files only.
+
+## D-015 (2026-12-13): local verification environment
+
+Docker Hub rate-limited this work environment, so local database tests ran against PostgreSQL 16 instead of the pinned 18.6 image. CI runs the pinned `postgres:18.6`. `vuln.go.dev` is not reachable from this environment, so `govulncheck` runs only in CI.

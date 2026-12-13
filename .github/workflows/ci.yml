@@ -1,0 +1,139 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOTOOLCHAIN: go1.27.3
+
+jobs:
+  forbidden:
+    name: forbidden content
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: ./scripts/check-forbidden.sh
+
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: gitleaks (full history)
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --no-banner --redact --config .gitleaks.toml .
+
+  go:
+    name: go
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: yari
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: yari
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U yari -d yari"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      MIGRATIONS_DATABASE_URL: postgres://yari:ci-only@localhost:5432/yari?sslmode=disable
+      YARI_TEST_OWNER_DATABASE_URL: postgres://yari:ci-only@localhost:5432/yari?sslmode=disable
+      YARI_TEST_DATABASE_URL: postgres://yari_app:ci-only@localhost:5432/yari?sslmode=disable
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: database roles (same script as local development)
+        env:
+          PGPASSWORD: ci-only
+          YARI_APP_PASSWORD: ci-only
+          ZITADEL_DB_PASSWORD: ci-only
+          LITELLM_DB_PASSWORD: ci-only
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U yari -d yari -f db/init/01-roles.sql
+      - run: go run ./cmd/migrate
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: go tool buf lint
+      - name: generated code is up to date
+        run: |
+          go tool buf generate
+          go tool sqlc generate
+          git diff --exit-code
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  web:
+    name: web
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r --if-present lint
+      - run: pnpm -r --if-present check
+      - run: pnpm --filter client test
+      - run: pnpm --filter client build
+      - run: pnpm audit --prod
+
+  mobile:
+    name: mobile
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter mobile typecheck
+
+  desktop:
+    name: desktop
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: tauri system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # tauri::generate_context! embeds the client build, so it must exist before cargo check.
+      - run: pnpm --filter client build
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: cargo check --locked
+        working-directory: apps/desktop/src-tauri
