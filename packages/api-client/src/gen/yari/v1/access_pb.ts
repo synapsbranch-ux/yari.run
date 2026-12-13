@@ -8,13 +8,15 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Scope } from "./common_pb.js";
 import { file_yari_v1_common } from "./common_pb.js";
+import type { PrincipalKind } from "./identity_pb.js";
+import { file_yari_v1_identity } from "./identity_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file yari/v1/access.proto.
  */
 export const file_yari_v1_access: GenFile = /*@__PURE__*/
-  fileDesc("ChR5YXJpL3YxL2FjY2Vzcy5wcm90bxIHeWFyaS52MSLCAQoFR3JhbnQSCgoCaWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhQKDHByaW5jaXBhbF9pZBgDIAEoCRIbCgRyb2xlGAQgASgOMg0ueWFyaS52MS5Sb2xlEh0KBXNjb3BlGAUgASgLMg4ueWFyaS52MS5TY29wZRISCgpjcmVhdGVkX2J5GAYgASgJEi4KCmNyZWF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkYKCERlY2lzaW9uEg8KB2FsbG93ZWQYASABKAgSGQoRcmVxdWlyZXNfYXBwcm92YWwYAiABKAgSDgoGcmVhc29uGAMgASgJIksKFkNoZWNrUGVybWlzc2lvblJlcXVlc3QSEgoKcGVybWlzc2lvbhgBIAEoCRIdCgVzY29wZRgCIAEoCzIOLnlhcmkudjEuU2NvcGUiPgoXQ2hlY2tQZXJtaXNzaW9uUmVzcG9uc2USIwoIZGVjaXNpb24YASABKAsyES55YXJpLnYxLkRlY2lzaW9uImQKEEdyYW50Um9sZVJlcXVlc3QSFAoMcHJpbmNpcGFsX2lkGAEgASgJEhsKBHJvbGUYAiABKA4yDS55YXJpLnYxLlJvbGUSHQoFc2NvcGUYAyABKAsyDi55YXJpLnYxLlNjb3BlIjIKEUdyYW50Um9sZVJlc3BvbnNlEh0KBWdyYW50GAEgASgLMg4ueWFyaS52MS5HcmFudCI/ChJSZXZva2VHcmFudFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhAKCGdyYW50X2lkGAIgASgJIhUKE1Jldm9rZUdyYW50UmVzcG9uc2UiQgoRTGlzdEdyYW50c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhQKDHByaW5jaXBhbF9pZBgCIAEoCSI0ChJMaXN0R3JhbnRzUmVzcG9uc2USHgoGZ3JhbnRzGAEgAygLMg4ueWFyaS52MS5HcmFudCphCgRSb2xlEhQKEFJPTEVfVU5TUEVDSUZJRUQQABIPCgtST0xFX1ZJRVdFUhABEhIKDlJPTEVfREVWRUxPUEVSEAISDgoKUk9MRV9BRE1JThADEg4KClJPTEVfT1dORVIQBDK6AgoNQWNjZXNzU2VydmljZRJUCg9DaGVja1Blcm1pc3Npb24SHy55YXJpLnYxLkNoZWNrUGVybWlzc2lvblJlcXVlc3QaIC55YXJpLnYxLkNoZWNrUGVybWlzc2lvblJlc3BvbnNlEkIKCUdyYW50Um9sZRIZLnlhcmkudjEuR3JhbnRSb2xlUmVxdWVzdBoaLnlhcmkudjEuR3JhbnRSb2xlUmVzcG9uc2USSAoLUmV2b2tlR3JhbnQSGy55YXJpLnYxLlJldm9rZUdyYW50UmVxdWVzdBocLnlhcmkudjEuUmV2b2tlR3JhbnRSZXNwb25zZRJFCgpMaXN0R3JhbnRzEhoueWFyaS52MS5MaXN0R3JhbnRzUmVxdWVzdBobLnlhcmkudjEuTGlzdEdyYW50c1Jlc3BvbnNlQo8BCgtjb20ueWFyaS52MUILQWNjZXNzUHJvdG9QAVo2Z2l0aHViLmNvbS9zeW5hcHNicmFuY2gtdXgveWFyaS5ydW4vZ2VuL3lhcmkvdjE7eWFyaXYxogIDWVhYqgIHWWFyaS5WMcoCB1lhcmlcVjHiAhNZYXJpXFYxXEdQQk1ldGFkYXRh6gIIWWFyaTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_yari_v1_common]);
+  fileDesc("ChR5YXJpL3YxL2FjY2Vzcy5wcm90bxIHeWFyaS52MSLCAQoFR3JhbnQSCgoCaWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhQKDHByaW5jaXBhbF9pZBgDIAEoCRIbCgRyb2xlGAQgASgOMg0ueWFyaS52MS5Sb2xlEh0KBXNjb3BlGAUgASgLMg4ueWFyaS52MS5TY29wZRISCgpjcmVhdGVkX2J5GAYgASgJEi4KCmNyZWF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkYKCERlY2lzaW9uEg8KB2FsbG93ZWQYASABKAgSGQoRcmVxdWlyZXNfYXBwcm92YWwYAiABKAgSDgoGcmVhc29uGAMgASgJIksKFkNoZWNrUGVybWlzc2lvblJlcXVlc3QSEgoKcGVybWlzc2lvbhgBIAEoCRIdCgVzY29wZRgCIAEoCzIOLnlhcmkudjEuU2NvcGUiPgoXQ2hlY2tQZXJtaXNzaW9uUmVzcG9uc2USIwoIZGVjaXNpb24YASABKAsyES55YXJpLnYxLkRlY2lzaW9uImQKEEdyYW50Um9sZVJlcXVlc3QSFAoMcHJpbmNpcGFsX2lkGAEgASgJEhsKBHJvbGUYAiABKA4yDS55YXJpLnYxLlJvbGUSHQoFc2NvcGUYAyABKAsyDi55YXJpLnYxLlNjb3BlIjIKEUdyYW50Um9sZVJlc3BvbnNlEh0KBWdyYW50GAEgASgLMg4ueWFyaS52MS5HcmFudCI/ChJSZXZva2VHcmFudFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhAKCGdyYW50X2lkGAIgASgJIhUKE1Jldm9rZUdyYW50UmVzcG9uc2UiQgoRTGlzdEdyYW50c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEhQKDHByaW5jaXBhbF9pZBgCIAEoCSI0ChJMaXN0R3JhbnRzUmVzcG9uc2USHgoGZ3JhbnRzGAEgAygLMg4ueWFyaS52MS5HcmFudCKrAQoJUHJpbmNpcGFsEgoKAmlkGAEgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIkCgRraW5kGAMgASgOMhYueWFyaS52MS5QcmluY2lwYWxLaW5kEhQKDGRpc3BsYXlfbmFtZRgEIAEoCRINCgVlbWFpbBgFIAEoCRIuCgpjcmVhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIwChVMaXN0UHJpbmNpcGFsc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJIkAKFkxpc3RQcmluY2lwYWxzUmVzcG9uc2USJgoKcHJpbmNpcGFscxgBIAMoCzISLnlhcmkudjEuUHJpbmNpcGFsKmEKBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEg8KC1JPTEVfVklFV0VSEAESEgoOUk9MRV9ERVZFTE9QRVIQAhIOCgpST0xFX0FETUlOEAMSDgoKUk9MRV9PV05FUhAEMo0DCg1BY2Nlc3NTZXJ2aWNlElQKD0NoZWNrUGVybWlzc2lvbhIfLnlhcmkudjEuQ2hlY2tQZXJtaXNzaW9uUmVxdWVzdBogLnlhcmkudjEuQ2hlY2tQZXJtaXNzaW9uUmVzcG9uc2USQgoJR3JhbnRSb2xlEhkueWFyaS52MS5HcmFudFJvbGVSZXF1ZXN0GhoueWFyaS52MS5HcmFudFJvbGVSZXNwb25zZRJICgtSZXZva2VHcmFudBIbLnlhcmkudjEuUmV2b2tlR3JhbnRSZXF1ZXN0GhwueWFyaS52MS5SZXZva2VHcmFudFJlc3BvbnNlEkUKCkxpc3RHcmFudHMSGi55YXJpLnYxLkxpc3RHcmFudHNSZXF1ZXN0GhsueWFyaS52MS5MaXN0R3JhbnRzUmVzcG9uc2USUQoOTGlzdFByaW5jaXBhbHMSHi55YXJpLnYxLkxpc3RQcmluY2lwYWxzUmVxdWVzdBofLnlhcmkudjEuTGlzdFByaW5jaXBhbHNSZXNwb25zZUKPAQoLY29tLnlhcmkudjFCC0FjY2Vzc1Byb3RvUAFaNmdpdGh1Yi5jb20vc3luYXBzYnJhbmNoLXV4L3lhcmkucnVuL2dlbi95YXJpL3YxO3lhcml2MaICA1lYWKoCB1lhcmkuVjHKAgdZYXJpXFYx4gITWWFyaVxWMVxHUEJNZXRhZGF0YeoCCFlhcmk6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_yari_v1_common, file_yari_v1_identity]);
 
 /**
  * Grant gives a Principal a Role on a Scope. Grants carry down the hierarchy.
@@ -258,6 +260,86 @@ export const ListGrantsResponseSchema: GenMessage<ListGrantsResponse> = /*@__PUR
   messageDesc(file_yari_v1_access, 9);
 
 /**
+ * Principal is anyone or anything that can act in an Organization.
+ *
+ * @generated from message yari.v1.Principal
+ */
+export type Principal = Message<"yari.v1.Principal"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string organization_id = 2;
+   */
+  organizationId: string;
+
+  /**
+   * @generated from field: yari.v1.PrincipalKind kind = 3;
+   */
+  kind: PrincipalKind;
+
+  /**
+   * @generated from field: string display_name = 4;
+   */
+  displayName: string;
+
+  /**
+   * Only for humans, and only returned to callers who can manage members.
+   *
+   * @generated from field: string email = 5;
+   */
+  email: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 6;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message yari.v1.Principal.
+ * Use `create(PrincipalSchema)` to create a new message.
+ */
+export const PrincipalSchema: GenMessage<Principal> = /*@__PURE__*/
+  messageDesc(file_yari_v1_access, 10);
+
+/**
+ * @generated from message yari.v1.ListPrincipalsRequest
+ */
+export type ListPrincipalsRequest = Message<"yari.v1.ListPrincipalsRequest"> & {
+  /**
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+};
+
+/**
+ * Describes the message yari.v1.ListPrincipalsRequest.
+ * Use `create(ListPrincipalsRequestSchema)` to create a new message.
+ */
+export const ListPrincipalsRequestSchema: GenMessage<ListPrincipalsRequest> = /*@__PURE__*/
+  messageDesc(file_yari_v1_access, 11);
+
+/**
+ * @generated from message yari.v1.ListPrincipalsResponse
+ */
+export type ListPrincipalsResponse = Message<"yari.v1.ListPrincipalsResponse"> & {
+  /**
+   * @generated from field: repeated yari.v1.Principal principals = 1;
+   */
+  principals: Principal[];
+};
+
+/**
+ * Describes the message yari.v1.ListPrincipalsResponse.
+ * Use `create(ListPrincipalsResponseSchema)` to create a new message.
+ */
+export const ListPrincipalsResponseSchema: GenMessage<ListPrincipalsResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_access, 12);
+
+/**
  * @generated from enum yari.v1.Role
  */
 export enum Role {
@@ -328,6 +410,14 @@ export const AccessService: GenService<{
     methodKind: "unary";
     input: typeof ListGrantsRequestSchema;
     output: typeof ListGrantsResponseSchema;
+  },
+  /**
+   * @generated from rpc yari.v1.AccessService.ListPrincipals
+   */
+  listPrincipals: {
+    methodKind: "unary";
+    input: typeof ListPrincipalsRequestSchema;
+    output: typeof ListPrincipalsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_yari_v1_access, 0);

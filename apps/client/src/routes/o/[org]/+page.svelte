@@ -1,10 +1,9 @@
 <script lang="ts">
-  import Plus from '@lucide/svelte/icons/plus';
   import EmptyState from '#lib/components/common/EmptyState.svelte';
   import KindIcon from '#lib/components/common/KindIcon.svelte';
   import PageHeader from '#lib/components/common/PageHeader.svelte';
   import StatusDot from '#lib/components/common/StatusDot.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
+  import NewProjectDialog from '#lib/components/org/NewProjectDialog.svelte';
   import { Skeleton } from '#lib/components/ui/skeleton/index.js';
   import { projectSummariesQuery } from '#lib/data/queries.js';
   import { getOrgContext } from '#lib/org-context.js';
@@ -34,7 +33,7 @@
   description="Every project across the workspaces of {ctx.org?.name ?? 'this organization'}."
 >
   {#snippet actions()}
-    <Button size="sm" disabled><Plus class="size-3.5" /> New project</Button>
+    {#if ctx.org}<NewProjectDialog org={ctx.org} />{/if}
   {/snippet}
 </PageHeader>
 

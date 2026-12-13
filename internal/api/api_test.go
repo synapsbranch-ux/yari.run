@@ -607,3 +607,39 @@ func TestResourcesAreFoundAcrossAUsersOrganizations(t *testing.T) {
 	_, err := c.Hierarchy.CreateEnvironment(ctx, connect.NewRequest(&yariv1.CreateEnvironmentRequest{ProjectId: db.NewID().String(), Slug: "x", Name: "X"}))
 	require.Equal(t, connect.CodeNotFound, code(err), "an id that exists nowhere is NotFound, not an internal error")
 }
+
+func TestListPrincipalsHidesEmailsFromNonAdmins(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	o := dbtest.SeedOrg(t, h.pool)
+	viewer := dbtest.AddMember(t, h.pool, o, "viewer", "organization", o.ID)
+	admin := dbtest.AddMember(t, h.pool, o, "admin", "organization", o.ID)
+	other := dbtest.SeedOrg(t, h.pool)
+	req := func() *connect.Request[yariv1.ListPrincipalsRequest] {
+		return connect.NewRequest(&yariv1.ListPrincipalsRequest{OrganizationId: o.ID.String()})
+	}
+
+	res, err := h.as(asUser(admin.Subject)).Access.ListPrincipals(ctx, req())
+	require.NoError(t, err)
+	ids := map[string]*yariv1.Principal{}
+	for _, p := range res.Msg.Principals {
+		require.Equal(t, o.ID.String(), p.OrganizationId, "only principals of this organization")
+		ids[p.Id] = p
+	}
+	require.Contains(t, ids, viewer.PrincipalID.String())
+	require.Contains(t, ids, o.PrincipalID.String())
+	require.NotContains(t, ids, other.PrincipalID.String())
+	require.Equal(t, yariv1.PrincipalKind_PRINCIPAL_KIND_HUMAN, ids[viewer.PrincipalID.String()].Kind)
+	require.Equal(t, "m@fake.invalid", ids[viewer.PrincipalID.String()].Email)
+
+	res, err = h.as(asUser(viewer.Subject)).Access.ListPrincipals(ctx, req())
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Msg.Principals)
+	for _, p := range res.Msg.Principals {
+		require.Empty(t, p.Email, "a viewer cannot read member emails")
+	}
+
+	stranger := h.as(asUser("dev:stranger-" + db.NewID().String()))
+	_, err = stranger.Access.ListPrincipals(ctx, req())
+	require.Equal(t, connect.CodePermissionDenied, code(err))
+}

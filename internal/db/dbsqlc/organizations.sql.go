@@ -284,6 +284,54 @@ func (q *Queries) ListPrincipals(ctx context.Context) ([]Principal, error) {
 	return items, nil
 }
 
+const listPrincipalsWithUsers = `-- name: ListPrincipalsWithUsers :many
+SELECT p.id, p.organization_id, p.kind, p.display_name, p.created_at,
+       COALESCE(u.email, '')::text AS email,
+       COALESCE(NULLIF(u.display_name, ''), p.display_name)::text AS user_display_name
+FROM principals p
+LEFT JOIN users u ON u.id = p.user_id
+ORDER BY p.kind, p.created_at
+`
+
+type ListPrincipalsWithUsersRow struct {
+	ID              uuid.UUID
+	OrganizationID  uuid.UUID
+	Kind            string
+	DisplayName     string
+	CreatedAt       time.Time
+	Email           string
+	UserDisplayName string
+}
+
+// Principals of the current Organization (row-level security), with the user's email for humans.
+func (q *Queries) ListPrincipalsWithUsers(ctx context.Context) ([]ListPrincipalsWithUsersRow, error) {
+	rows, err := q.db.Query(ctx, listPrincipalsWithUsers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPrincipalsWithUsersRow{}
+	for rows.Next() {
+		var i ListPrincipalsWithUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.Kind,
+			&i.DisplayName,
+			&i.CreatedAt,
+			&i.Email,
+			&i.UserDisplayName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const revokeAPIToken = `-- name: RevokeAPIToken :execrows
 UPDATE api_tokens SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL
 `

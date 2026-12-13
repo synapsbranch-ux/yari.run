@@ -1,4 +1,4 @@
-import { DEFAULT_API_URL, IS_DEV_BUILD } from './env';
+import { DEFAULT_API_URL, DEV_SUBJECT, IS_DEV_BUILD } from './env';
 import { secureStore } from './platform';
 
 const TOKEN_KEY = 'access_token';
@@ -12,7 +12,7 @@ const TOKEN_KEY = 'access_token';
 class Session {
   apiUrl = $state(DEFAULT_API_URL);
   /** Developer-only identity sent as X-Yari-Dev-Subject. Honoured in dev builds only. */
-  devSubject = $state('');
+  devSubject = $state(DEV_SUBJECT);
   token = $state<string | null>(null);
 
   readonly devControls = IS_DEV_BUILD;

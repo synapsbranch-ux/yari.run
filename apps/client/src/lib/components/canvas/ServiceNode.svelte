@@ -3,6 +3,7 @@
   import KindIcon from '#lib/components/common/KindIcon.svelte';
   import ProviderBadge from '#lib/components/common/ProviderBadge.svelte';
   import StatusDot from '#lib/components/common/StatusDot.svelte';
+  import { getCanvasState } from '#lib/canvas.svelte.js';
   import { kindLabel } from '#lib/kinds.js';
   import { cn } from '#lib/utils.js';
   import type { Service } from '#lib/data/types';
@@ -12,13 +13,17 @@
   let { data, selected }: NodeProps<ServiceNodeType> = $props();
   const service = $derived(data.service);
   const draft = $derived(service.status === 'draft');
+  const canvas = getCanvasState();
+  const deleting = $derived(canvas.isStagedForDelete(service.id));
 </script>
 
 <Handle type="target" position={Position.Left} />
 <div
   class={cn(
     'w-[244px] rounded-xl border bg-card p-3.5 shadow-sm transition-colors',
-    draft ? 'border-dashed border-status-draft/60' : 'border-border',
+    draft || deleting ? 'border-dashed' : 'border-border',
+    draft && 'border-status-draft/60',
+    deleting && 'border-destructive/60 opacity-70',
     selected && 'border-primary ring-3 ring-primary/25'
   )}
 >
@@ -45,7 +50,13 @@
       <span class="text-[10.5px] text-muted-foreground">Provider: yari.run chooses</span>
     {/if}
     <span class="text-[11px] text-muted-foreground">
-      {draft ? 'Draft' : service.domain ? kindLabel(service.kind) : ''}
+      {deleting
+        ? 'Delete in next Plan'
+        : draft
+          ? 'Draft'
+          : service.domain
+            ? kindLabel(service.kind)
+            : ''}
     </span>
   </div>
 </div>

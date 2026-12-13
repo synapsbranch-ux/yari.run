@@ -34,7 +34,7 @@ export type {
   StepLocation,
   UsageSummary,
   Workspace
-} from '@yari/fixtures';
+} from './model';
 
 import type {
   AgentSession,
@@ -56,7 +56,7 @@ import type {
   SessionStatus,
   UsageSummary,
   Workspace
-} from '@yari/fixtures';
+} from './model';
 
 /** The path from the URL resolved to real records, plus the siblings for the breadcrumb menus. */
 export interface HierarchyContext {
@@ -92,13 +92,26 @@ export interface StartSessionInput {
 }
 
 /**
- * Everything the UI needs from the backend. Two implementations: fixtures (`fake.ts`) and the
- * Connect API (`real.ts`). Components never import either directly, only `data` from index.ts.
+ * Everything the UI needs from the backend, implemented over the Connect API in `real.ts`.
+ * Components never import it directly, only `data` from index.ts.
  */
 export interface DataSource {
-  readonly kind: 'fake' | 'api';
+  readonly kind: 'api';
 
   listOrganizations(): Promise<Organization[]>;
+  createOrganization(input: { slug: string; name: string }): Promise<Organization>;
+  createWorkspace(input: {
+    organizationId: string;
+    slug: string;
+    name: string;
+  }): Promise<Workspace>;
+  createProject(input: { workspaceId: string; slug: string; name: string }): Promise<Project>;
+  createEnvironment(input: {
+    projectId: string;
+    slug: string;
+    name: string;
+    protected: boolean;
+  }): Promise<Environment>;
   listWorkspaces(organizationId: string): Promise<Workspace[]>;
   listProjects(workspaceId: string): Promise<Project[]>;
   /** Projects of every workspace of the organization, with a status summary. */

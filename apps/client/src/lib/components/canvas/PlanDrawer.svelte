@@ -49,11 +49,16 @@
   const plan = $derived.by<Plan | null>(() => {
     if (!view) return null;
     if (view.mode === 'review') return reviewed.data ?? null;
-    if (canvas.drafts.length > 0) {
-      const n = canvas.drafts.length;
+    if (canvas.pendingCount > 0) {
+      const parts: string[] = [];
+      const c = canvas.drafts.length;
+      const d = canvas.deletions.length;
+      if (c) parts.push(`create ${c} new ${c === 1 ? 'service' : 'services'}`);
+      if (d) parts.push(`delete ${d} ${d === 1 ? 'service' : 'services'}`);
+      const text = parts.join(' and ');
       return synth(
         canvas.draftChanges(),
-        `Create ${n} new ${n === 1 ? 'service' : 'services'} from the canvas.`
+        `${text[0].toUpperCase()}${text.slice(1)} from the canvas.`
       );
     }
     return staged.data ?? null;
@@ -67,6 +72,8 @@
     mutationFn: (changes: PlanChange[]) => data.submitPlan(ctx.environment.id, changes),
     onSuccess: ({ plan: created, requiresApproval }) => {
       sent = { requiresApproval, id: created.id };
+      canvas.clearPending();
+      client.invalidateQueries({ queryKey: keys.services(ctx.environment.id) });
       client.invalidateQueries({ queryKey: keys.approvals });
     }
   }));

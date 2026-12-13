@@ -1,7 +1,6 @@
-import { providerName as fixtureName } from '@yari/fixtures';
 import type { ProviderInfo } from '#lib/data/types';
 
-/** Provider names from whichever catalog is active, filled by the root layout. */
+/** Provider names from the Provider Catalog, filled by the root layout. */
 let names = $state<Record<string, string>>({});
 
 export function setCatalogNames(list: ProviderInfo[]) {
@@ -9,5 +8,5 @@ export function setCatalogNames(list: ProviderInfo[]) {
 }
 
 export function providerLabel(id: string): string {
-  return names[id] ?? fixtureName(id);
+  return names[id] ?? id;
 }

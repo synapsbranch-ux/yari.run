@@ -618,11 +618,185 @@ func (x *ListGrantsResponse) GetGrants() []*Grant {
 	return nil
 }
 
+// Principal is anyone or anything that can act in an Organization.
+type Principal struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	OrganizationId string                 `protobuf:"bytes,2,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	Kind           PrincipalKind          `protobuf:"varint,3,opt,name=kind,proto3,enum=yari.v1.PrincipalKind" json:"kind,omitempty"`
+	DisplayName    string                 `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// Only for humans, and only returned to callers who can manage members.
+	Email         string                 `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Principal) Reset() {
+	*x = Principal{}
+	mi := &file_yari_v1_access_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Principal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Principal) ProtoMessage() {}
+
+func (x *Principal) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_access_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Principal.ProtoReflect.Descriptor instead.
+func (*Principal) Descriptor() ([]byte, []int) {
+	return file_yari_v1_access_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *Principal) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Principal) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *Principal) GetKind() PrincipalKind {
+	if x != nil {
+		return x.Kind
+	}
+	return PrincipalKind_PRINCIPAL_KIND_UNSPECIFIED
+}
+
+func (x *Principal) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *Principal) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *Principal) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+type ListPrincipalsRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListPrincipalsRequest) Reset() {
+	*x = ListPrincipalsRequest{}
+	mi := &file_yari_v1_access_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPrincipalsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPrincipalsRequest) ProtoMessage() {}
+
+func (x *ListPrincipalsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_access_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPrincipalsRequest.ProtoReflect.Descriptor instead.
+func (*ListPrincipalsRequest) Descriptor() ([]byte, []int) {
+	return file_yari_v1_access_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListPrincipalsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type ListPrincipalsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Principals    []*Principal           `protobuf:"bytes,1,rep,name=principals,proto3" json:"principals,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPrincipalsResponse) Reset() {
+	*x = ListPrincipalsResponse{}
+	mi := &file_yari_v1_access_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPrincipalsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPrincipalsResponse) ProtoMessage() {}
+
+func (x *ListPrincipalsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_access_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPrincipalsResponse.ProtoReflect.Descriptor instead.
+func (*ListPrincipalsResponse) Descriptor() ([]byte, []int) {
+	return file_yari_v1_access_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListPrincipalsResponse) GetPrincipals() []*Principal {
+	if x != nil {
+		return x.Principals
+	}
+	return nil
+}
+
 var File_yari_v1_access_proto protoreflect.FileDescriptor
 
 const file_yari_v1_access_proto_rawDesc = "" +
 	"\n" +
-	"\x14yari/v1/access.proto\x12\ayari.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14yari/v1/common.proto\"\x86\x02\n" +
+	"\x14yari/v1/access.proto\x12\ayari.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14yari/v1/common.proto\x1a\x16yari/v1/identity.proto\"\x86\x02\n" +
 	"\x05Grant\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12'\n" +
 	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12!\n" +
@@ -658,7 +832,21 @@ const file_yari_v1_access_proto_rawDesc = "" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12!\n" +
 	"\fprincipal_id\x18\x02 \x01(\tR\vprincipalId\"<\n" +
 	"\x12ListGrantsResponse\x12&\n" +
-	"\x06grants\x18\x01 \x03(\v2\x0e.yari.v1.GrantR\x06grants*a\n" +
+	"\x06grants\x18\x01 \x03(\v2\x0e.yari.v1.GrantR\x06grants\"\xe4\x01\n" +
+	"\tPrincipal\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12'\n" +
+	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12*\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\x16.yari.v1.PrincipalKindR\x04kind\x12!\n" +
+	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x12\x14\n" +
+	"\x05email\x18\x05 \x01(\tR\x05email\x129\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"@\n" +
+	"\x15ListPrincipalsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"L\n" +
+	"\x16ListPrincipalsResponse\x122\n" +
+	"\n" +
+	"principals\x18\x01 \x03(\v2\x12.yari.v1.PrincipalR\n" +
+	"principals*a\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vROLE_VIEWER\x10\x01\x12\x12\n" +
@@ -666,13 +854,14 @@ const file_yari_v1_access_proto_rawDesc = "" +
 	"\n" +
 	"ROLE_ADMIN\x10\x03\x12\x0e\n" +
 	"\n" +
-	"ROLE_OWNER\x10\x042\xba\x02\n" +
+	"ROLE_OWNER\x10\x042\x8d\x03\n" +
 	"\rAccessService\x12T\n" +
 	"\x0fCheckPermission\x12\x1f.yari.v1.CheckPermissionRequest\x1a .yari.v1.CheckPermissionResponse\x12B\n" +
 	"\tGrantRole\x12\x19.yari.v1.GrantRoleRequest\x1a\x1a.yari.v1.GrantRoleResponse\x12H\n" +
 	"\vRevokeGrant\x12\x1b.yari.v1.RevokeGrantRequest\x1a\x1c.yari.v1.RevokeGrantResponse\x12E\n" +
 	"\n" +
-	"ListGrants\x12\x1a.yari.v1.ListGrantsRequest\x1a\x1b.yari.v1.ListGrantsResponseB\x8f\x01\n" +
+	"ListGrants\x12\x1a.yari.v1.ListGrantsRequest\x1a\x1b.yari.v1.ListGrantsResponse\x12Q\n" +
+	"\x0eListPrincipals\x12\x1e.yari.v1.ListPrincipalsRequest\x1a\x1f.yari.v1.ListPrincipalsResponseB\x8f\x01\n" +
 	"\vcom.yari.v1B\vAccessProtoP\x01Z6github.com/synapsbranch-ux/yari.run/gen/yari/v1;yariv1\xa2\x02\x03YXX\xaa\x02\aYari.V1\xca\x02\aYari\\V1\xe2\x02\x13Yari\\V1\\GPBMetadata\xea\x02\bYari::V1b\x06proto3"
 
 var (
@@ -688,7 +877,7 @@ func file_yari_v1_access_proto_rawDescGZIP() []byte {
 }
 
 var file_yari_v1_access_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_yari_v1_access_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_yari_v1_access_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_yari_v1_access_proto_goTypes = []any{
 	(Role)(0),                       // 0: yari.v1.Role
 	(*Grant)(nil),                   // 1: yari.v1.Grant
@@ -701,32 +890,41 @@ var file_yari_v1_access_proto_goTypes = []any{
 	(*RevokeGrantResponse)(nil),     // 8: yari.v1.RevokeGrantResponse
 	(*ListGrantsRequest)(nil),       // 9: yari.v1.ListGrantsRequest
 	(*ListGrantsResponse)(nil),      // 10: yari.v1.ListGrantsResponse
-	(*Scope)(nil),                   // 11: yari.v1.Scope
-	(*timestamppb.Timestamp)(nil),   // 12: google.protobuf.Timestamp
+	(*Principal)(nil),               // 11: yari.v1.Principal
+	(*ListPrincipalsRequest)(nil),   // 12: yari.v1.ListPrincipalsRequest
+	(*ListPrincipalsResponse)(nil),  // 13: yari.v1.ListPrincipalsResponse
+	(*Scope)(nil),                   // 14: yari.v1.Scope
+	(*timestamppb.Timestamp)(nil),   // 15: google.protobuf.Timestamp
+	(PrincipalKind)(0),              // 16: yari.v1.PrincipalKind
 }
 var file_yari_v1_access_proto_depIdxs = []int32{
 	0,  // 0: yari.v1.Grant.role:type_name -> yari.v1.Role
-	11, // 1: yari.v1.Grant.scope:type_name -> yari.v1.Scope
-	12, // 2: yari.v1.Grant.created_at:type_name -> google.protobuf.Timestamp
-	11, // 3: yari.v1.CheckPermissionRequest.scope:type_name -> yari.v1.Scope
+	14, // 1: yari.v1.Grant.scope:type_name -> yari.v1.Scope
+	15, // 2: yari.v1.Grant.created_at:type_name -> google.protobuf.Timestamp
+	14, // 3: yari.v1.CheckPermissionRequest.scope:type_name -> yari.v1.Scope
 	2,  // 4: yari.v1.CheckPermissionResponse.decision:type_name -> yari.v1.Decision
 	0,  // 5: yari.v1.GrantRoleRequest.role:type_name -> yari.v1.Role
-	11, // 6: yari.v1.GrantRoleRequest.scope:type_name -> yari.v1.Scope
+	14, // 6: yari.v1.GrantRoleRequest.scope:type_name -> yari.v1.Scope
 	1,  // 7: yari.v1.GrantRoleResponse.grant:type_name -> yari.v1.Grant
 	1,  // 8: yari.v1.ListGrantsResponse.grants:type_name -> yari.v1.Grant
-	3,  // 9: yari.v1.AccessService.CheckPermission:input_type -> yari.v1.CheckPermissionRequest
-	5,  // 10: yari.v1.AccessService.GrantRole:input_type -> yari.v1.GrantRoleRequest
-	7,  // 11: yari.v1.AccessService.RevokeGrant:input_type -> yari.v1.RevokeGrantRequest
-	9,  // 12: yari.v1.AccessService.ListGrants:input_type -> yari.v1.ListGrantsRequest
-	4,  // 13: yari.v1.AccessService.CheckPermission:output_type -> yari.v1.CheckPermissionResponse
-	6,  // 14: yari.v1.AccessService.GrantRole:output_type -> yari.v1.GrantRoleResponse
-	8,  // 15: yari.v1.AccessService.RevokeGrant:output_type -> yari.v1.RevokeGrantResponse
-	10, // 16: yari.v1.AccessService.ListGrants:output_type -> yari.v1.ListGrantsResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	16, // 9: yari.v1.Principal.kind:type_name -> yari.v1.PrincipalKind
+	15, // 10: yari.v1.Principal.created_at:type_name -> google.protobuf.Timestamp
+	11, // 11: yari.v1.ListPrincipalsResponse.principals:type_name -> yari.v1.Principal
+	3,  // 12: yari.v1.AccessService.CheckPermission:input_type -> yari.v1.CheckPermissionRequest
+	5,  // 13: yari.v1.AccessService.GrantRole:input_type -> yari.v1.GrantRoleRequest
+	7,  // 14: yari.v1.AccessService.RevokeGrant:input_type -> yari.v1.RevokeGrantRequest
+	9,  // 15: yari.v1.AccessService.ListGrants:input_type -> yari.v1.ListGrantsRequest
+	12, // 16: yari.v1.AccessService.ListPrincipals:input_type -> yari.v1.ListPrincipalsRequest
+	4,  // 17: yari.v1.AccessService.CheckPermission:output_type -> yari.v1.CheckPermissionResponse
+	6,  // 18: yari.v1.AccessService.GrantRole:output_type -> yari.v1.GrantRoleResponse
+	8,  // 19: yari.v1.AccessService.RevokeGrant:output_type -> yari.v1.RevokeGrantResponse
+	10, // 20: yari.v1.AccessService.ListGrants:output_type -> yari.v1.ListGrantsResponse
+	13, // 21: yari.v1.AccessService.ListPrincipals:output_type -> yari.v1.ListPrincipalsResponse
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_yari_v1_access_proto_init() }
@@ -735,13 +933,14 @@ func file_yari_v1_access_proto_init() {
 		return
 	}
 	file_yari_v1_common_proto_init()
+	file_yari_v1_identity_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_yari_v1_access_proto_rawDesc), len(file_yari_v1_access_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
