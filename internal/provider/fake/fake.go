@@ -4,7 +4,9 @@ package fake
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"sort"
 	"sync"
 	"time"
@@ -12,11 +14,18 @@ import (
 	"github.com/synapsbranch-ux/yari.run/internal/provider"
 )
 
-// Lease is a fake lease: a fixed token that is obviously not real.
+// Lease is a lease for the in-memory provider. Its transport refuses every request, because the
+// in-memory provider makes no network calls.
 type Lease struct{ ScopeName string }
 
-// Token implements provider.Lease.
-func (Lease) Token(context.Context) (string, error) { return "fake-lease-token", nil }
+// Transport implements provider.Lease.
+func (Lease) Transport() http.RoundTripper { return refuseTransport{} }
+
+type refuseTransport struct{}
+
+func (refuseTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("fake: the in-memory provider makes no network calls")
+}
 
 // Scope implements provider.Lease.
 func (l Lease) Scope() string { return l.ScopeName }

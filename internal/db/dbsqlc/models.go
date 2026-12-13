@@ -86,6 +86,22 @@ type Connection struct {
 	WrappedDataKey []byte
 	KmsKeyRef      string
 	CreatedAt      time.Time
+	RotatedAt      time.Time
+}
+
+type CredentialLease struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	ConnectionID   uuid.UUID
+	PlanID         uuid.NullUUID
+	PrincipalID    uuid.UUID
+	Provider       string
+	Operation      string
+	Caller         string
+	SecretHash     []byte
+	ExpiresAt      time.Time
+	RevokedAt      *time.Time
+	CreatedAt      time.Time
 }
 
 type Edge struct {

@@ -6,6 +6,7 @@ package provider
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 )
 
@@ -67,9 +68,13 @@ func (k Kind) IsDataStore() bool {
 // CapabilitySet is the set of kinds an adapter can manage.
 type CapabilitySet map[Kind]bool
 
-// Lease is a short-lived, operation-scoped credential issued by the broker.
+// Lease is a short-lived, operation-scoped right to call one provider through the credential
+// broker. It never exposes the provider token: an adapter sends its requests through Transport,
+// which routes them to the broker, and the broker adds the credential (docs/threat-model-broker.md).
 type Lease interface {
-	Token(ctx context.Context) (string, error)
+	// Transport sends a provider request through the broker. Requests must be absolute URLs on
+	// one of the provider's allowed hosts, and must not carry an Authorization header.
+	Transport() http.RoundTripper
 	Scope() string
 }
 

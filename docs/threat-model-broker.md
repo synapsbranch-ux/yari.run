@@ -6,7 +6,7 @@ Status: draft for Sami's review, 2026-12-13. No real provider token is stored be
 
 | Asset | Where it lives | Worst case if exposed |
 | --- | --- | --- |
-| Provider credentials in Connections (Railway, Vercel, Supabase tokens, OAuth refresh tokens) | `connections.ciphertext`, encrypted with a per-workspace data key | An attacker controls customer infrastructure and data on that provider |
+| Provider credentials in Connections (Railway, Vercel, Supabase tokens, OAuth refresh tokens) | `connections.ciphertext`, encrypted with a per-Connection data key | An attacker controls customer infrastructure and data on that provider |
 | GitHub App private key | Broker secret store, never in the database in plain text | An attacker mints installation tokens for every installed repository |
 | Data keys, one per Connection | Only wrapped (`connections.wrapped_data_key`); unwrapped in broker memory for the length of one operation | That one Connection can be decrypted |
 | Key encryption key (KEK) | AWS KMS key or OpenBao Transit key; never leaves the KMS | Every Connection of every tenant can be decrypted |
@@ -24,7 +24,7 @@ Status: draft for Sami's review, 2026-12-13. No real provider token is stored be
 
 Railway, Vercel and Supabase tokens cannot be down-scoped per request, so a classic "give the worker a short-lived token" lease would still hand the raw token to the worker. Instead:
 
-- **The broker is a credential-injecting reverse proxy.** An adapter in the worker sends its provider HTTP request to the broker at `/v1/leases/{lease}/forward`, with the provider path and body, and without any credential. The broker checks the lease, checks that the destination host is on that provider's allowlist (for example `backboard.railway.com`, `api.vercel.com`, `api.supabase.com`), adds the `Authorization` header from the decrypted Connection, forwards the request over TLS and streams the response back.
+- **The broker is a credential-injecting reverse proxy.** An adapter in the worker sends its provider HTTP request to the broker's forward endpoint, with the lease secret in a header (never in the URL, D-019), the provider path and body, and without any credential. The broker checks the lease, checks that the destination host is on that provider's allowlist (for example `backboard.railway.com`, `api.vercel.com`, `api.supabase.com`), adds the `Authorization` header from the decrypted Connection, forwards the request over TLS and streams the response back.
 - The worker sees responses, never the token. The adapters keep using normal HTTP clients; only their `http.RoundTripper` changes.
 - Where a provider can mint short-lived credentials (GitHub App installation tokens, OAuth access tokens from a refresh token), the broker mints them, still keeps them inside the proxy path when possible, and never stores them.
 - **Exception, documented:** a database connection string that an Edge injects into a consumer service (for example `DATABASE_URL` from Supabase into Railway) must reach the consumer provider as a variable value. The broker performs that write itself through the same proxy path, so the value travels broker to provider and never through the worker.
@@ -73,9 +73,10 @@ Boundaries: (1) internet to API; (2) API and worker to broker, on the private ne
 
 - [ ] `cmd/broker`: separate binary
 - [x] API, worker, MCP server and CLI do not link the key code (test on `go list -deps`)
-- [ ] `yari_broker` database role and column privileges migration
+- [x] `yari_broker` database role and column privileges migration (00006), with a test that the app role is denied
 - [x] Envelope encryption with associated data (`internal/broker/keys`), integration test against a real OpenBao Transit 2.7.3 (local container, and in CI)
-- [ ] Lease API with plan checks, TTL, revocation, audit rows
+- [x] Lease store with plan checks, TTL, caller binding, revocation, audit rows (`internal/broker/store`)
+- [ ] Lease HTTP API in `cmd/broker`
 - [ ] Forwarding proxy with per-provider host allowlist and response redaction
 - [ ] Adapters use the broker `RoundTripper`; `internal/jobs/workers.go` stops using the test `fake.Lease`
 - [ ] Redaction test over broker logs

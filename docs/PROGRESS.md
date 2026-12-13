@@ -28,13 +28,21 @@ M1 does not depend on any of these and proceeds now.
 - CI workflow written: forbidden content, secret scan, Go with PostgreSQL 18.6, web, mobile, desktop.
 - Screens checked by screenshot: create organization, new project dialog, empty canvas with hint, command palette, members, audit log with readable names, usage empty state.
 
+### 2026-12-13 (M2, unblocked parts)
+- Pushing directly to `main` from now on (D-017). Go 1.27.5 after govulncheck findings (D-018); CI green on `main`.
+- Broker threat model written (`docs/threat-model-broker.md`).
+- `internal/broker/keys`: envelope encryption, one AES-256-GCM data key per Connection wrapped by OpenBao Transit; tested against a real OpenBao 2.7.3 locally and in CI.
+- Migration 00006: `yari_broker` role, column privileges (the app role can no longer read ciphertext or wrapped keys), `credential_leases` table.
+- `internal/broker/store`: create and rotate Connections, issue, redeem and revoke operation-scoped leases, audit rows for each step. Integration tests prove the app role is denied, a moved ciphertext fails to open, leases die with their plan, expire, and are bound to the calling service.
+- `provider.Lease` no longer exposes a token: adapters get an `http.RoundTripper` that goes through the broker (D-019).
+
 ## Milestones
 
 | Milestone | Status | Pull request |
 | --- | --- | --- |
 | M0 plan and prerequisites | Merged 2026-12-13 | [#2](https://github.com/synapsbranch-ux/yari.run/pull/2) |
 | M1 foundation | Merged 2026-12-13 | [#3](https://github.com/synapsbranch-ux/yari.run/pull/3) |
-| M2 integrations | Blocked on P1 to P4, P10 | |
+| M2 integrations | Broker in progress on `main`; adapters blocked on P1 to P4, P10 | |
 | M3 governance | Not started | |
 | M4 agent | Not started | |
 | M5 clients | Not started | |

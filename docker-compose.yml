@@ -12,6 +12,7 @@ services:
       POSTGRES_DB: yari
       # Read by db/init/01-roles.sql through psql \getenv (local development only).
       YARI_APP_PASSWORD: ${YARI_APP_PASSWORD:-change-me}
+      YARI_BROKER_DB_PASSWORD: ${YARI_BROKER_DB_PASSWORD:-change-me}
       ZITADEL_DB_PASSWORD: ${ZITADEL_DB_PASSWORD:-change-me}
       LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD:-change-me}
     ports:

@@ -80,3 +80,10 @@ Sami asked to stop waiting on pull request merges and push directly to `main`. T
 ## D-018 (2026-12-13): Go 1.27.5
 
 The first CI run of `govulncheck` found five reachable standard library vulnerabilities in Go 1.27.3 (GO-2026-7052, 7051, 7049, 7038, 6859), all fixed in 1.27.5. `go.mod` and CI move to Go 1.27.5 (supersedes the version in D-005).
+
+## D-019 (2026-12-13): how the worker gets a Connection through the broker
+
+- **Leases never carry a token.** `provider.Lease` exposes an `http.RoundTripper` instead of `Token()`. The transport sends each provider request to the broker, which adds the credential (threat model section 3).
+- **Which Connection a lease uses:** the broker resolves it, not the caller. A workspace has at most one Connection per provider and the organization at most one organization-wide Connection per provider; the workspace one wins. The caller only names the provider and the Plan (apply) or the workspace and principal (read operations).
+- **Lease secrets travel in a header,** not in the URL as the first draft of the threat model said, so proxies and access logs never record them. Only their SHA-256 is stored.
+- **Leases are bound to the calling service** (from its broker token), capped at 15 minutes, and an apply lease stops working as soon as its Plan leaves `applying`.

@@ -129,3 +129,18 @@ func AddMember(t testing.TB, pool *pgxpool.Pool, o Org, role, scopeType string, 
 	}
 	return m
 }
+
+// BrokerPool returns a pool for the credential broker role, or skips the test.
+func BrokerPool(t testing.TB) *pgxpool.Pool {
+	t.Helper()
+	url := os.Getenv("YARI_TEST_BROKER_DATABASE_URL")
+	if url == "" {
+		t.Skip("YARI_TEST_BROKER_DATABASE_URL is not set")
+	}
+	pool, err := db.NewPool(context.Background(), url)
+	if err != nil {
+		t.Fatalf("connect broker: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
