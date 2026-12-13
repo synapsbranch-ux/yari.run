@@ -72,3 +72,7 @@ Checked every direct dependency against npm and the Go module proxy on 2026-12-1
 
 - **pnpm's minimum release age policy is never bypassed.** Svelte 5.61.0 was published hours earlier and is refused by that policy, so 5.60.2 is used.
 - **Major upgrades wait for the milestone that tests them:** `@xyflow/svelte` 2.x moves with the canvas work in M5, Capacitor 9 with the mobile work in M5. `google.golang.org/protobuf` stays on the snapshot `buf` needs; the only newer release is a release candidate.
+
+## D-017 (2026-12-13): push directly to `main`
+
+Sami asked to stop waiting on pull request merges and push directly to `main`. This replaces D-003 and the brief's one pull request per milestone. Each milestone still gets dated entries in `PROGRESS.md`, Conventional Commits, and CI must stay green on `main`; a red run is fixed before new work lands.
