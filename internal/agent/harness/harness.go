@@ -41,6 +41,9 @@ const (
 	QwenCode   = "qwen-code"
 	Crush      = "crush"
 	Kilo       = "kilo"
+	KimiCode   = "kimi-code"
+	Vibe       = "mistral-vibe"
+	OpenHands  = "openhands"
 	// Custom marks an organization harness in agent_sessions.runtime.
 	Custom = "custom"
 	// Default is the harness a session gets when none is chosen.
@@ -111,6 +114,12 @@ func BuiltIns() []Harness {
 			Description: "Tencent's coding agent for the terminal."},
 		{ID: Kilo, Name: "Kilo Code", BuiltIn: true, Command: []string{"kilo"}, Protocol: ProtocolOpenAI,
 			Description: "Open source coding agent for the terminal, by Kilo."},
+		{ID: Vibe, Name: "Mistral Vibe", BuiltIn: true, Command: []string{"vibe"}, Protocol: ProtocolOpenAI,
+			Description: "Mistral's open source coding agent for the terminal."},
+		{ID: OpenHands, Name: "OpenHands", BuiltIn: true, Command: []string{"openhands"}, Protocol: ProtocolOpenAI,
+			Description: "Open source coding agent for the terminal, by OpenHands."},
+		{ID: KimiCode, Name: "Kimi Code", BuiltIn: true, Command: []string{"kimi"}, Protocol: ProtocolOpenAI, NoPrompt: true,
+			Description: "Moonshot AI's open source coding agent for the terminal."},
 		{ID: Crush, Name: "Crush", BuiltIn: true, Command: []string{"crush"}, Protocol: ProtocolOpenAI, NoPrompt: true,
 			Description: "Charm's coding agent for the terminal."},
 	}
@@ -138,7 +147,8 @@ func (h Harness) Launch(s Session) (Launch, error) {
 	rules := map[string]string{
 		OpenCode: ".config/opencode/AGENTS.md", ClaudeCode: ".claude/CLAUDE.md", Codex: ".codex/AGENTS.md", GeminiCLI: ".gemini/GEMINI.md",
 		Grok: ".grok/AGENTS.md", Copilot: ".copilot/copilot-instructions.md", CodeBuddy: ".codebuddy/CODEBUDDY.md",
-		QwenCode: ".qwen/QWEN.md", Kilo: ".config/kilo/AGENTS.md",
+		QwenCode: ".qwen/QWEN.md", Kilo: ".config/kilo/AGENTS.md", KimiCode: ".kimi-code/AGENTS.md", Vibe: ".vibe/AGENTS.md",
+		OpenHands: ".openhands/skills/yari.md",
 	}[h.ID]
 	if !h.BuiltIn || rules == "" {
 		rules = ".yari/AGENTS.md"
@@ -176,6 +186,12 @@ func (h Harness) Launch(s Session) (Launch, error) {
 		err = crush(s, &l, path.Join(s.Home, rules))
 	case h.ID == Kilo:
 		err = kilo(s, &l)
+	case h.ID == KimiCode:
+		err = kimi(s, &l)
+	case h.ID == Vibe:
+		vibe(s, &l)
+	case h.ID == OpenHands:
+		err = openHands(s, &l)
 	default:
 		return Launch{}, fmt.Errorf("unknown built-in harness %q", h.ID)
 	}
@@ -477,6 +493,72 @@ func crush(s Session, l *Launch, rulesPath string) error {
 		return err
 	}
 	l.Files[path.Join(s.Home, ".config/crush/crush.json")] = cfg
+	return nil
+}
+
+// kimi: a "yari" provider (OpenAI chat completions) whose key Kimi Code reads from the named
+// variable on every request, the session model as default, and the yari MCP server with its
+// bearer token named the same way. Telemetry and the folder trust question are off. Kimi Code has
+// no flag for a first instruction in its interactive mode.
+func kimi(s Session, l *Launch) error {
+	var b strings.Builder
+	b.WriteString("default_model = \"yari\"\ntelemetry = false\ndisable_feedback_survey = true\n\n")
+	fmt.Fprintf(&b, "[providers.yari]\ntype = \"openai\"\nbase_url = %s\napi_key_env = \"YARI_LLM_KEY\"\n\n", tomlString(s.LLMBaseURL+"/v1"))
+	fmt.Fprintf(&b, "[models.yari]\nprovider = \"yari\"\nmodel = %s\ndisplay_name = %s\n", tomlString(s.Model), tomlString(s.Model+" (yari gateway)"))
+	b.WriteString("max_context_size = 200000\ncapabilities = [\"tool_use\"]\n\n")
+	b.WriteString("[workspace]\nrequire_trust = false\n")
+	mcp, err := mustJSON(map[string]any{"mcpServers": map[string]any{
+		"yari": map[string]any{"url": s.MCPURL, "bearerTokenEnvVar": "YARI_MCP_TOKEN", "headers": map[string]string{s.MCPHeader: s.ID}, "deferred": false},
+	}})
+	if err != nil {
+		return err
+	}
+	l.Files[path.Join(s.Home, ".kimi-code/config.toml")] = []byte(b.String())
+	l.Files[path.Join(s.Home, ".kimi-code/mcp.json")] = mcp
+	return nil
+}
+
+// vibe: Mistral Vibe with a "yari" provider (OpenAI chat completions) and the yari MCP server,
+// each reading its secret from a named variable. Mistral's own model list, updates and telemetry
+// are off, since the sandbox has no route to Mistral. The first instruction goes after "--" so it
+// is never read as a subcommand.
+func vibe(s Session, l *Launch) {
+	var b strings.Builder
+	b.WriteString("active_model = \"yari\"\nenable_update_checks = false\nenable_auto_update = false\nenable_telemetry = false\n")
+	b.WriteString("enable_model_catalog = false\nenable_builtin_models = false\n\n")
+	fmt.Fprintf(&b, "[[providers]]\nname = \"yari\"\napi_base = %s\napi_key_env_var = \"YARI_LLM_KEY\"\n", tomlString(s.LLMBaseURL+"/v1"))
+	b.WriteString("api_style = \"openai\"\nbackend = \"generic\"\n\n")
+	fmt.Fprintf(&b, "[[models]]\nname = %s\nprovider = \"yari\"\nalias = \"yari\"\n\n", tomlString(s.Model))
+	fmt.Fprintf(&b, "[[mcp_servers]]\nname = \"yari\"\ntransport = \"streamable-http\"\nurl = %s\n\n", tomlString(s.MCPURL))
+	b.WriteString("[mcp_servers.auth]\ntype = \"static\"\napi_key_env = \"YARI_MCP_TOKEN\"\n\n")
+	fmt.Fprintf(&b, "[mcp_servers.auth.headers]\n%s = %s\n", tomlString(s.MCPHeader), tomlString(s.ID))
+	l.Files[path.Join(s.Home, ".vibe/config.toml")] = []byte(b.String())
+	l.Argv = append(l.Argv, "--trust")
+	if s.Prompt != "" {
+		l.Argv = append(l.Argv, "--", s.Prompt)
+	}
+}
+
+// openHands: the OpenHands CLI takes its model, endpoint and key from the LLM_* variables when
+// told to, so it needs no settings file and no OpenHands account. The model goes through its
+// OpenAI compatible client. The yari MCP server comes from its user-level file, where ${NAME} is
+// expanded.
+func openHands(s Session, l *Launch) error {
+	mcp, err := mustJSON(map[string]any{"mcpServers": map[string]any{
+		"yari": map[string]any{"transport": "http", "url": s.MCPURL,
+			"headers": map[string]string{"Authorization": "Bearer ${YARI_MCP_TOKEN}", s.MCPHeader: s.ID}},
+	}})
+	if err != nil {
+		return err
+	}
+	l.Files[path.Join(s.Home, ".openhands/mcp.json")] = mcp
+	l.Env["LLM_BASE_URL"] = s.LLMBaseURL + "/v1"
+	l.Env["LLM_API_KEY"] = s.LLMKey
+	l.Env["LLM_MODEL"] = "openai/" + s.Model
+	l.Argv = append(l.Argv, "--override-with-envs")
+	if s.Prompt != "" {
+		l.Argv = append(l.Argv, "--task", s.Prompt)
+	}
 	return nil
 }
 

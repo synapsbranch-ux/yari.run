@@ -3,6 +3,13 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 COMPOSE ?= docker compose
+# The official Python image the Python harnesses are installed with and take their interpreter
+# from: the same Debian release as the agent base image, pinned by tag and digest. It can point at
+# a registry mirror that serves the same digest.
+AGENT_PYTHON_IMAGE ?= docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+# Extra docker run options for the step that installs the Python harnesses, for networks that need
+# them (a proxy and its certificate, for example).
+AGENT_STAGE_DOCKER_ARGS ?=
 # Load .env when present (else .env.example, whose values are local-only `change-me` defaults) so local
 # commands see the same configuration as the services.
 ifneq (,$(wildcard .env))
@@ -107,8 +114,17 @@ agent-image: service-binaries ## Build the hardened agent sandbox image (yari-ag
 	@# also pull variants for other C libraries. Drop those packages so the image holds each binary once.
 	cd agent/image/build/harnesses/node_modules && rm -rf @kilocode/cli-linux-x64* @xai-official/grok-linux-x64 \
 		@anthropic-ai/claude-code-linux-x64 opencode-linux-x64* @github/copilot-linuxmusl-x64
+	@# The Python harnesses: one virtual environment each, installed from the committed requirement
+	@# files with every hash checked, at the path they have in the image.
+	mkdir -p agent/image/build/pyharnesses
+	docker run --rm $(AGENT_STAGE_DOCKER_ARGS) -e PIP_DISABLE_PIP_VERSION_CHECK=1 -e PIP_NO_CACHE_DIR=1 \
+		-v $(CURDIR)/agent/image/pyharnesses:/lock:ro -v $(CURDIR)/agent/image/build/pyharnesses:/opt/pyharnesses \
+		$(AGENT_PYTHON_IMAGE) sh -euc 'for h in vibe openhands; do python3.12 -m venv /opt/pyharnesses/$$h; \
+			/opt/pyharnesses/$$h/bin/pip install --quiet --require-hashes --no-deps -r /lock/$$h.txt; \
+			/opt/pyharnesses/$$h/bin/pip check; done; chown -R $(shell id -u):$(shell id -g) /opt/pyharnesses'
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o agent/image/build/yari-term ./cmd/yari-term
-	docker build -t yari-agent:dev $(if $(AGENT_BASE_IMAGE),--build-arg BASE_IMAGE=$(AGENT_BASE_IMAGE)) agent/image
+	docker build -t yari-agent:dev $(if $(AGENT_BASE_IMAGE),--build-arg BASE_IMAGE=$(AGENT_BASE_IMAGE)) \
+		--build-arg PYTHON_IMAGE=$(AGENT_PYTHON_IMAGE) agent/image
 	$(COMPOSE) --profile agent build yari-mcp
 
 client: ## Run the Svelte client dev server on :5173

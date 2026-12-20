@@ -158,3 +158,12 @@ A harness is built in only if it passes three checks, because the sandbox has no
 
 Finding for M4-01: a container on the internal sandbox network can still reach services the Docker host binds on the bridge address. The test uses this on purpose. The production sandbox host must firewall the bridge address so only the gateway and the MCP server are reachable.
 
+## D-033 (2026-12-20): Mistral Vibe, OpenHands and Kimi Code built in; Python 3.12 added to the agent image
+
+Sami asked for the three harnesses D-032 had left out for needing a newer Python. All three pass the D-032 rule (no vendor account, gateway key read from the environment, MCP), so they are built in: thirteen in all.
+
+The base image does not move. D-032 said these needed a newer base image, and that was wrong on two points. Kimi Code is now a Node package (`@moonshot-ai/kimi-code`; the Python `kimi-cli` is archived), so it installs like the others. And the OpenHands CLI needs exactly Python 3.12, which Debian trixie (3.13) would not give either. So the image stays on `node:24-bookworm` and gets `python3.12` copied from the official `python:3.12-slim-bookworm` image, pinned by digest, next to the system `python3`.
+
+Mistral Vibe and the OpenHands CLI are installed by `make agent-image` into one virtual environment each from committed requirement files with every hash checked (`agent/image/pyharnesses`). `openhands` 1.16.0 (2026-05-08) is the latest release on PyPI and does not start with dependencies resolved today, so its requirement file holds the versions of the `uv.lock` OpenHands published with that release. Its dependencies are therefore seven months old; this is accepted because the sandbox has no internet and no long-lived credential, and it is revisited when OpenHands publishes a new release.
+
+Kimi Code, like Crush, cannot take a first instruction at start. The sandbox test's stand-in for the tools now answers as an MCP server with no tools, because OpenHands stops when its tools fail.

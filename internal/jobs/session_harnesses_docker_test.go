@@ -2,6 +2,7 @@ package jobs_test
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -22,8 +23,9 @@ import (
 )
 
 // recorder stands where the model gateway and the yari MCP server are, on the sandbox network, and
-// notes which credentials each request carried. It answers every request with an error: the test
-// is about where a harness sends its requests and with what, not about a conversation.
+// notes which credentials each request carried. The test is about where a harness sends its
+// requests and with what, not about a conversation: model requests get an error, and the tools
+// endpoint answers as an MCP server with no tools, because some harnesses stop when theirs fail.
 type recorder struct {
 	mu   sync.Mutex
 	llm  []string // credentials seen on model requests
@@ -40,15 +42,18 @@ func newRecorder(t *testing.T) *recorder {
 	require.NoError(t, err)
 	r := &recorder{base: "http://" + ln.Addr().String()}
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		isMCP := strings.HasPrefix(req.URL.Path, "/mcp")
 		r.mu.Lock()
-		if strings.HasPrefix(req.URL.Path, "/mcp") {
-			if req.Method == http.MethodPost {
-				r.mcp = append(r.mcp, req.Header.Get("Authorization")+" "+req.Header.Get(mcpserver.SessionHeader))
-			}
-		} else if req.Method == http.MethodPost {
+		if isMCP && req.Method == http.MethodPost {
+			r.mcp = append(r.mcp, req.Header.Get("Authorization")+" "+req.Header.Get(mcpserver.SessionHeader))
+		} else if !isMCP && req.Method == http.MethodPost {
 			r.llm = append(r.llm, strings.Join([]string{req.Header.Get("Authorization"), req.Header.Get("X-Api-Key"), req.Header.Get("X-Goog-Api-Key"), req.URL.Query().Get("key")}, " "))
 		}
 		r.mu.Unlock()
+		if isMCP {
+			answerMCP(w, req)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = w.Write([]byte(`{"error":{"message":"test recorder","type":"server_error"}}`))
@@ -58,6 +63,40 @@ func newRecorder(t *testing.T) *recorder {
 	srv.Start()
 	t.Cleanup(srv.Close)
 	return r
+}
+
+// answerMCP is the least an MCP server over HTTP says: it accepts the handshake and lists no tools.
+func answerMCP(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var msg struct {
+		ID     json.RawMessage `json:"id"`
+		Method string          `json:"method"`
+		Params struct {
+			ProtocolVersion string `json:"protocolVersion"`
+		} `json:"params"`
+	}
+	_ = json.NewDecoder(req.Body).Decode(&msg)
+	if len(msg.ID) == 0 { // a notification
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+	result := map[string]any{}
+	switch msg.Method {
+	case "initialize":
+		version := msg.Params.ProtocolVersion
+		if version == "" {
+			version = "2025-03-26"
+		}
+		result = map[string]any{"protocolVersion": version, "capabilities": map[string]any{"tools": map[string]any{}},
+			"serverInfo": map[string]any{"name": "yari", "version": "test"}}
+	case "tools/list":
+		result = map[string]any{"tools": []any{}}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": msg.ID, "result": result})
 }
 
 func (r *recorder) sawModelKey(key string) bool {
@@ -121,10 +160,13 @@ func TestEveryBuiltInHarnessReachesTheGatewayAndTools(t *testing.T) {
 			typed := time.Now()
 			deadline := time.Now().Add(120 * time.Second)
 			for !(rec.sawModelKey(key) && rec.sawTools(args.MCPToken, session)) && time.Now().Before(deadline) {
-				// A harness without a first instruction gets one typed, as a person would.
+				// A harness without a first instruction gets one typed, as a person would: the
+				// text, then Enter on its own, so it is not taken for a paste.
 				if !hs.AcceptsPrompt() && time.Since(typed) > 4*time.Second {
 					typed = time.Now()
-					_ = c.Write(context.Background(), websocket.MessageBinary, []byte("Say hello in one word.\r"))
+					_ = c.Write(context.Background(), websocket.MessageBinary, []byte("Say hello in one word."))
+					time.Sleep(500 * time.Millisecond)
+					_ = c.Write(context.Background(), websocket.MessageBinary, []byte("\r"))
 				}
 				time.Sleep(250 * time.Millisecond)
 			}

@@ -123,7 +123,29 @@ func TestBuiltInLaunches(t *testing.T) {
 		env   map[string]string
 		files []string
 	}{argv: []string{"kilo", s.ProjectDir, "--prompt", s.Prompt}, rules: ".config/kilo/AGENTS.md", files: []string{".config/kilo/kilo.json"}}
-	// Crush takes no first instruction: the prompt is left out.
+	cases[Vibe] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{argv: []string{"vibe", "--trust", "--", s.Prompt}, rules: ".vibe/AGENTS.md", files: []string{".vibe/config.toml"}}
+	cases[OpenHands] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{
+		argv: []string{"openhands", "--override-with-envs", "--task", s.Prompt}, rules: ".openhands/skills/yari.md",
+		env:   map[string]string{"LLM_BASE_URL": "http://litellm:4000/v1", "LLM_API_KEY": s.LLMKey, "LLM_MODEL": "openai/" + s.Model},
+		files: []string{".openhands/mcp.json"},
+	}
+	// Kimi Code and Crush take no first instruction: the prompt is left out.
+	cases[KimiCode] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{argv: []string{"kimi"}, rules: ".kimi-code/AGENTS.md", files: []string{".kimi-code/config.toml", ".kimi-code/mcp.json"}}
 	cases[Crush] = struct {
 		argv  []string
 		rules string
@@ -173,7 +195,7 @@ func TestPromptIsOptional(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, a := range l.Argv {
-			if a == "" || a == "--prompt" || a == "--prompt-interactive" {
+			if a == "" || a == "--" || a == "--prompt" || a == "--prompt-interactive" || a == "--task" {
 				t.Errorf("%s: argv %q passes an empty prompt", h.ID, l.Argv)
 			}
 		}

@@ -37,10 +37,10 @@ func TestHarnessesBuiltInAndOrganization(t *testing.T) {
 	var ids []string
 	for _, x := range list.Msg.Harnesses {
 		require.True(t, x.BuiltIn)
-		require.Equal(t, x.Id != "crush", x.AcceptsPrompt, x.Id)
+		require.Equal(t, x.Id != "crush" && x.Id != "kimi-code", x.AcceptsPrompt, x.Id)
 		ids = append(ids, x.Id)
 	}
-	require.Equal(t, []string{"opencode", "claude-code", "codex", "gemini-cli", "grok", "copilot", "qwen-code", "codebuddy", "kilo", "crush"}, ids)
+	require.Equal(t, []string{"opencode", "claude-code", "codex", "gemini-cli", "grok", "copilot", "qwen-code", "codebuddy", "kilo", "mistral-vibe", "openhands", "kimi-code", "crush"}, ids)
 
 	aider := &yariv1.CreateHarnessRequest{OrganizationId: o.ID.String(), Name: "Aider", Image: "registry.example.com/tools/aider:0.86",
 		Command: []string{"aider", "--no-auto-commits"}, Protocol: yariv1.HarnessProtocol_HARNESS_PROTOCOL_OPENAI}

@@ -8,6 +8,7 @@
     "@github/copilot": "1.0.125",
     "@google/gemini-cli": "0.73.0",
     "@kilocode/cli": "7.8.44",
+    "@moonshot-ai/kimi-code": "2.10.0",
     "@openai/codex": "0.177.4",
     "@qwen-code/qwen-code": "0.29.10",
     "@tencent-ai/codebuddy-code": "2.191.0",

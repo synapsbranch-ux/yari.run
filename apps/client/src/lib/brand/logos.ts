@@ -14,11 +14,11 @@ export interface BrandLogo {
   light: string;
   /** For dark backgrounds, when the owner publishes one. */
   dark?: string;
-  /** A one-color black mark: drawn in the current text color so it reads on every theme. */
+  /** A one-color mark: drawn in the current text color so it reads on every theme. */
   mono: boolean;
 }
 
-/** One-color black marks (Vercel, GitHub, OpenAI Codex, ...). */
+/** One-color marks (Vercel, GitHub, OpenAI Codex, ...). */
 const MONO = new Set([
   'vercel',
   'railway',
@@ -28,6 +28,8 @@ const MONO = new Set([
   'codex',
   'copilot',
   'grok',
+  'mistral-vibe',
+  'openhands',
   'resend',
   'planetscale',
   'auth0',
