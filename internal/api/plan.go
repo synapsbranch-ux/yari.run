@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	yariv1 "github.com/synapsbranch-ux/yari.run/gen/yari/v1"
+	"github.com/synapsbranch-ux/yari.run/internal/audit"
 	"github.com/synapsbranch-ux/yari.run/internal/authz"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
 	"github.com/synapsbranch-ux/yari.run/internal/db/dbsqlc"
@@ -97,6 +99,16 @@ func (s *Server) CreatePlan(ctx context.Context, req *connect.Request[yariv1.Cre
 			Status: "draft", Changes: raw, CostDeltaCents: cost, Risk: string(risk),
 		}); err != nil {
 			return err
+		}
+		if sessionRef.Valid {
+			// The session's step log shows the plan next to the harness lifecycle.
+			raw, _ := json.Marshal(map[string]any{"plan_id": out.ID.String(), "changes": len(changes), "risk": string(risk), "cost_delta_cents": cost})
+			if _, err := audit.AppendStep(ctx, t.Q, t.Org, sessionRef.UUID, audit.StepInput{
+				Kind: "action", Tool: "plan.propose", Location: "yari", PlanID: out.ID, RawEvent: raw,
+				Summary: fmt.Sprintf("proposed a plan with %d change(s), risk %s", len(changes), risk),
+			}); err != nil {
+				return err
+			}
 		}
 		return t.audit(ctx, "plan.create", scope, out.ID.String(), map[string]any{"changes": len(changes), "risk": string(risk), "cost_delta_cents": cost}, out.ID, sessionRef.UUID)
 	})
@@ -221,7 +233,21 @@ func (s *Server) enforceAgentDenyList(ctx context.Context, t *tx, env dbsqlc.Env
 		// The refusal is recorded in its own transaction: the request transaction rolls back.
 		scope := authz.Scope{Type: authz.ScopeEnvironment, ID: env.ID}
 		_ = db.WithTenant(ctx, s.Pool, t.Org, func(ctx context.Context, pt pgx.Tx) error {
-			return newTx(pt, t.Org, t.P).audit(ctx, "plan.refused", scope, c.Service,
+			nt := newTx(pt, t.Org, t.P)
+			if session != uuid.Nil {
+				// Only a session of this agent: the id comes from the caller.
+				if sess, err := nt.Q.GetAgentSession(ctx, session); err == nil && sess.AgentPrincipalID == t.P.ID {
+					raw, _ := json.Marshal(map[string]any{"guardrail": "agent-delete-data-store", "service": c.Service})
+					if _, err := audit.AppendStep(ctx, nt.Q, t.Org, session, audit.StepInput{
+						Kind: "guardrail", Tool: "plan.propose", Location: "yari", Summary: "refused: " + reason, RawEvent: raw,
+					}); err != nil {
+						return err
+					}
+				} else {
+					session = uuid.Nil
+				}
+			}
+			return nt.audit(ctx, "plan.refused", scope, c.Service,
 				map[string]any{"reason": reason, "guardrail": "agent-delete-data-store"}, uuid.Nil, session)
 		})
 		return connect.NewError(connect.CodePermissionDenied, errors.New(GuardrailPrefix+reason))

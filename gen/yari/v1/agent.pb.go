@@ -199,7 +199,65 @@ func (StepLocation) EnumDescriptor() ([]byte, []int) {
 	return file_yari_v1_agent_proto_rawDescGZIP(), []int{2}
 }
 
-// AgentSession is one run of the DevOps agent in its own Sandbox.
+// HarnessProtocol is the model API a harness speaks. The session's model key and the gateway URL
+// are handed to the harness in that API's usual environment variables.
+type HarnessProtocol int32
+
+const (
+	HarnessProtocol_HARNESS_PROTOCOL_UNSPECIFIED HarnessProtocol = 0
+	// OPENAI_BASE_URL and OPENAI_API_KEY.
+	HarnessProtocol_HARNESS_PROTOCOL_OPENAI HarnessProtocol = 1
+	// ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN.
+	HarnessProtocol_HARNESS_PROTOCOL_ANTHROPIC HarnessProtocol = 2
+	// GOOGLE_GEMINI_BASE_URL and GEMINI_API_KEY.
+	HarnessProtocol_HARNESS_PROTOCOL_GEMINI HarnessProtocol = 3
+)
+
+// Enum value maps for HarnessProtocol.
+var (
+	HarnessProtocol_name = map[int32]string{
+		0: "HARNESS_PROTOCOL_UNSPECIFIED",
+		1: "HARNESS_PROTOCOL_OPENAI",
+		2: "HARNESS_PROTOCOL_ANTHROPIC",
+		3: "HARNESS_PROTOCOL_GEMINI",
+	}
+	HarnessProtocol_value = map[string]int32{
+		"HARNESS_PROTOCOL_UNSPECIFIED": 0,
+		"HARNESS_PROTOCOL_OPENAI":      1,
+		"HARNESS_PROTOCOL_ANTHROPIC":   2,
+		"HARNESS_PROTOCOL_GEMINI":      3,
+	}
+)
+
+func (x HarnessProtocol) Enum() *HarnessProtocol {
+	p := new(HarnessProtocol)
+	*p = x
+	return p
+}
+
+func (x HarnessProtocol) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (HarnessProtocol) Descriptor() protoreflect.EnumDescriptor {
+	return file_yari_v1_agent_proto_enumTypes[3].Descriptor()
+}
+
+func (HarnessProtocol) Type() protoreflect.EnumType {
+	return &file_yari_v1_agent_proto_enumTypes[3]
+}
+
+func (x HarnessProtocol) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use HarnessProtocol.Descriptor instead.
+func (HarnessProtocol) EnumDescriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{3}
+}
+
+// AgentSession is one run of a coding agent harness in its own Sandbox. People use the harness's
+// own terminal UI through a real terminal (see OpenTerminal).
 type AgentSession struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -208,7 +266,8 @@ type AgentSession struct {
 	AgentPrincipalId string                 `protobuf:"bytes,4,opt,name=agent_principal_id,json=agentPrincipalId,proto3" json:"agent_principal_id,omitempty"`
 	StartedBy        string                 `protobuf:"bytes,5,opt,name=started_by,json=startedBy,proto3" json:"started_by,omitempty"`
 	Goal             string                 `protobuf:"bytes,6,opt,name=goal,proto3" json:"goal,omitempty"`
-	// "openhands" or "fake".
+	// The harness: "opencode", "claude-code", "codex", "gemini-cli", or "custom" for an
+	// organization harness. Sessions from before D-030 say "openhands" or "fake".
 	Runtime                string                 `protobuf:"bytes,7,opt,name=runtime,proto3" json:"runtime,omitempty"`
 	Model                  string                 `protobuf:"bytes,8,opt,name=model,proto3" json:"model,omitempty"`
 	Status                 SessionStatus          `protobuf:"varint,9,opt,name=status,proto3,enum=yari.v1.SessionStatus" json:"status,omitempty"`
@@ -220,8 +279,12 @@ type AgentSession struct {
 	StartedAt              *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
 	EndedAt                *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
 	CreatedAt              *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// The harness id to show and to start again: the built-in id, or the organization harness id
+	// (empty if that harness was removed).
+	Harness       string `protobuf:"bytes,18,opt,name=harness,proto3" json:"harness,omitempty"`
+	HarnessName   string `protobuf:"bytes,19,opt,name=harness_name,json=harnessName,proto3" json:"harness_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AgentSession) Reset() {
@@ -373,6 +436,131 @@ func (x *AgentSession) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *AgentSession) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *AgentSession) GetHarnessName() string {
+	if x != nil {
+		return x.HarnessName
+	}
+	return ""
+}
+
+// Harness is a coding agent that runs in a session's terminal.
+type Harness struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// "opencode", "claude-code", "codex", "gemini-cli", or an organization harness id.
+	Id          string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	BuiltIn     bool   `protobuf:"varint,4,opt,name=built_in,json=builtIn,proto3" json:"built_in,omitempty"`
+	// Organization harnesses only: the container image and the command that starts the terminal UI.
+	Image         string                 `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
+	Command       []string               `protobuf:"bytes,6,rep,name=command,proto3" json:"command,omitempty"`
+	Protocol      HarnessProtocol        `protobuf:"varint,7,opt,name=protocol,proto3,enum=yari.v1.HarnessProtocol" json:"protocol,omitempty"`
+	CreatedBy     string                 `protobuf:"bytes,8,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Harness) Reset() {
+	*x = Harness{}
+	mi := &file_yari_v1_agent_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Harness) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Harness) ProtoMessage() {}
+
+func (x *Harness) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Harness.ProtoReflect.Descriptor instead.
+func (*Harness) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Harness) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Harness) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Harness) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Harness) GetBuiltIn() bool {
+	if x != nil {
+		return x.BuiltIn
+	}
+	return false
+}
+
+func (x *Harness) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+func (x *Harness) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *Harness) GetProtocol() HarnessProtocol {
+	if x != nil {
+		return x.Protocol
+	}
+	return HarnessProtocol_HARNESS_PROTOCOL_UNSPECIFIED
+}
+
+func (x *Harness) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *Harness) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
 // AgentStep is one entry of the tamper-evident step log.
 type AgentStep struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
@@ -393,7 +581,7 @@ type AgentStep struct {
 
 func (x *AgentStep) Reset() {
 	*x = AgentStep{}
-	mi := &file_yari_v1_agent_proto_msgTypes[1]
+	mi := &file_yari_v1_agent_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -405,7 +593,7 @@ func (x *AgentStep) String() string {
 func (*AgentStep) ProtoMessage() {}
 
 func (x *AgentStep) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[1]
+	mi := &file_yari_v1_agent_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -418,7 +606,7 @@ func (x *AgentStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentStep.ProtoReflect.Descriptor instead.
 func (*AgentStep) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{1}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *AgentStep) GetId() int64 {
@@ -503,7 +691,7 @@ type ModelInfo struct {
 
 func (x *ModelInfo) Reset() {
 	*x = ModelInfo{}
-	mi := &file_yari_v1_agent_proto_msgTypes[2]
+	mi := &file_yari_v1_agent_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -515,7 +703,7 @@ func (x *ModelInfo) String() string {
 func (*ModelInfo) ProtoMessage() {}
 
 func (x *ModelInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[2]
+	mi := &file_yari_v1_agent_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -528,7 +716,7 @@ func (x *ModelInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelInfo.ProtoReflect.Descriptor instead.
 func (*ModelInfo) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{2}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ModelInfo) GetAlias() string {
@@ -555,16 +743,19 @@ func (x *ModelInfo) GetProvider() string {
 type StartSessionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EnvironmentId string                 `protobuf:"bytes,1,opt,name=environment_id,json=environmentId,proto3" json:"environment_id,omitempty"`
-	Goal          string                 `protobuf:"bytes,2,opt,name=goal,proto3" json:"goal,omitempty"`
+	// Optional first instruction, typed into the harness when it starts.
+	Goal string `protobuf:"bytes,2,opt,name=goal,proto3" json:"goal,omitempty"`
 	// Optional. Must be one of ListModels. Defaults to the configured default model.
-	Model         string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	Model string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	// Optional harness id from ListHarnesses. Defaults to OpenCode.
+	Harness       string `protobuf:"bytes,4,opt,name=harness,proto3" json:"harness,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StartSessionRequest) Reset() {
 	*x = StartSessionRequest{}
-	mi := &file_yari_v1_agent_proto_msgTypes[3]
+	mi := &file_yari_v1_agent_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -576,7 +767,7 @@ func (x *StartSessionRequest) String() string {
 func (*StartSessionRequest) ProtoMessage() {}
 
 func (x *StartSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[3]
+	mi := &file_yari_v1_agent_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -589,7 +780,7 @@ func (x *StartSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartSessionRequest.ProtoReflect.Descriptor instead.
 func (*StartSessionRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{3}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *StartSessionRequest) GetEnvironmentId() string {
@@ -613,6 +804,13 @@ func (x *StartSessionRequest) GetModel() string {
 	return ""
 }
 
+func (x *StartSessionRequest) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
 type StartSessionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Session       *AgentSession          `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
@@ -622,7 +820,7 @@ type StartSessionResponse struct {
 
 func (x *StartSessionResponse) Reset() {
 	*x = StartSessionResponse{}
-	mi := &file_yari_v1_agent_proto_msgTypes[4]
+	mi := &file_yari_v1_agent_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -634,7 +832,7 @@ func (x *StartSessionResponse) String() string {
 func (*StartSessionResponse) ProtoMessage() {}
 
 func (x *StartSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[4]
+	mi := &file_yari_v1_agent_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -647,7 +845,7 @@ func (x *StartSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartSessionResponse.ProtoReflect.Descriptor instead.
 func (*StartSessionResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{4}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *StartSessionResponse) GetSession() *AgentSession {
@@ -666,7 +864,7 @@ type GetSessionRequest struct {
 
 func (x *GetSessionRequest) Reset() {
 	*x = GetSessionRequest{}
-	mi := &file_yari_v1_agent_proto_msgTypes[5]
+	mi := &file_yari_v1_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -678,7 +876,7 @@ func (x *GetSessionRequest) String() string {
 func (*GetSessionRequest) ProtoMessage() {}
 
 func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[5]
+	mi := &file_yari_v1_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -691,7 +889,7 @@ func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{5}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetSessionRequest) GetSessionId() string {
@@ -710,7 +908,7 @@ type GetSessionResponse struct {
 
 func (x *GetSessionResponse) Reset() {
 	*x = GetSessionResponse{}
-	mi := &file_yari_v1_agent_proto_msgTypes[6]
+	mi := &file_yari_v1_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -722,7 +920,7 @@ func (x *GetSessionResponse) String() string {
 func (*GetSessionResponse) ProtoMessage() {}
 
 func (x *GetSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[6]
+	mi := &file_yari_v1_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -735,7 +933,7 @@ func (x *GetSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{6}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetSessionResponse) GetSession() *AgentSession {
@@ -756,7 +954,7 @@ type ListSessionsRequest struct {
 
 func (x *ListSessionsRequest) Reset() {
 	*x = ListSessionsRequest{}
-	mi := &file_yari_v1_agent_proto_msgTypes[7]
+	mi := &file_yari_v1_agent_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +966,7 @@ func (x *ListSessionsRequest) String() string {
 func (*ListSessionsRequest) ProtoMessage() {}
 
 func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[7]
+	mi := &file_yari_v1_agent_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +979,7 @@ func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{7}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListSessionsRequest) GetEnvironmentId() string {
@@ -807,7 +1005,7 @@ type ListSessionsResponse struct {
 
 func (x *ListSessionsResponse) Reset() {
 	*x = ListSessionsResponse{}
-	mi := &file_yari_v1_agent_proto_msgTypes[8]
+	mi := &file_yari_v1_agent_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -819,7 +1017,7 @@ func (x *ListSessionsResponse) String() string {
 func (*ListSessionsResponse) ProtoMessage() {}
 
 func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[8]
+	mi := &file_yari_v1_agent_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -832,7 +1030,7 @@ func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{8}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListSessionsResponse) GetSessions() []*AgentSession {
@@ -840,94 +1038,6 @@ func (x *ListSessionsResponse) GetSessions() []*AgentSession {
 		return x.Sessions
 	}
 	return nil
-}
-
-type SendMessageRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SendMessageRequest) Reset() {
-	*x = SendMessageRequest{}
-	mi := &file_yari_v1_agent_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SendMessageRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SendMessageRequest) ProtoMessage() {}
-
-func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SendMessageRequest.ProtoReflect.Descriptor instead.
-func (*SendMessageRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *SendMessageRequest) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
-func (x *SendMessageRequest) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
-type SendMessageResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SendMessageResponse) Reset() {
-	*x = SendMessageResponse{}
-	mi := &file_yari_v1_agent_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SendMessageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SendMessageResponse) ProtoMessage() {}
-
-func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SendMessageResponse.ProtoReflect.Descriptor instead.
-func (*SendMessageResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{10}
 }
 
 type StopSessionRequest struct {
@@ -939,7 +1049,7 @@ type StopSessionRequest struct {
 
 func (x *StopSessionRequest) Reset() {
 	*x = StopSessionRequest{}
-	mi := &file_yari_v1_agent_proto_msgTypes[11]
+	mi := &file_yari_v1_agent_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -951,7 +1061,7 @@ func (x *StopSessionRequest) String() string {
 func (*StopSessionRequest) ProtoMessage() {}
 
 func (x *StopSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[11]
+	mi := &file_yari_v1_agent_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -964,7 +1074,7 @@ func (x *StopSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopSessionRequest.ProtoReflect.Descriptor instead.
 func (*StopSessionRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{11}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *StopSessionRequest) GetSessionId() string {
@@ -983,7 +1093,7 @@ type StopSessionResponse struct {
 
 func (x *StopSessionResponse) Reset() {
 	*x = StopSessionResponse{}
-	mi := &file_yari_v1_agent_proto_msgTypes[12]
+	mi := &file_yari_v1_agent_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -995,7 +1105,7 @@ func (x *StopSessionResponse) String() string {
 func (*StopSessionResponse) ProtoMessage() {}
 
 func (x *StopSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[12]
+	mi := &file_yari_v1_agent_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1008,12 +1118,410 @@ func (x *StopSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopSessionResponse.ProtoReflect.Descriptor instead.
 func (*StopSessionResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{12}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *StopSessionResponse) GetSession() *AgentSession {
 	if x != nil {
 		return x.Session
+	}
+	return nil
+}
+
+type ListHarnessesRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListHarnessesRequest) Reset() {
+	*x = ListHarnessesRequest{}
+	mi := &file_yari_v1_agent_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListHarnessesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListHarnessesRequest) ProtoMessage() {}
+
+func (x *ListHarnessesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListHarnessesRequest.ProtoReflect.Descriptor instead.
+func (*ListHarnessesRequest) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListHarnessesRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type ListHarnessesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Built-in harnesses first, then the organization's own.
+	Harnesses      []*Harness `protobuf:"bytes,1,rep,name=harnesses,proto3" json:"harnesses,omitempty"`
+	DefaultHarness string     `protobuf:"bytes,2,opt,name=default_harness,json=defaultHarness,proto3" json:"default_harness,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListHarnessesResponse) Reset() {
+	*x = ListHarnessesResponse{}
+	mi := &file_yari_v1_agent_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListHarnessesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListHarnessesResponse) ProtoMessage() {}
+
+func (x *ListHarnessesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListHarnessesResponse.ProtoReflect.Descriptor instead.
+func (*ListHarnessesResponse) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListHarnessesResponse) GetHarnesses() []*Harness {
+	if x != nil {
+		return x.Harnesses
+	}
+	return nil
+}
+
+func (x *ListHarnessesResponse) GetDefaultHarness() string {
+	if x != nil {
+		return x.DefaultHarness
+	}
+	return ""
+}
+
+type CreateHarnessRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// A container image with a non-root user and /bin/sh, for example registry.example.com/aider:0.86.
+	Image string `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
+	// The command that starts the harness's terminal UI, for example ["aider"].
+	Command       []string        `protobuf:"bytes,4,rep,name=command,proto3" json:"command,omitempty"`
+	Protocol      HarnessProtocol `protobuf:"varint,5,opt,name=protocol,proto3,enum=yari.v1.HarnessProtocol" json:"protocol,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateHarnessRequest) Reset() {
+	*x = CreateHarnessRequest{}
+	mi := &file_yari_v1_agent_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateHarnessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateHarnessRequest) ProtoMessage() {}
+
+func (x *CreateHarnessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateHarnessRequest.ProtoReflect.Descriptor instead.
+func (*CreateHarnessRequest) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreateHarnessRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *CreateHarnessRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateHarnessRequest) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+func (x *CreateHarnessRequest) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *CreateHarnessRequest) GetProtocol() HarnessProtocol {
+	if x != nil {
+		return x.Protocol
+	}
+	return HarnessProtocol_HARNESS_PROTOCOL_UNSPECIFIED
+}
+
+type CreateHarnessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Harness       *Harness               `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateHarnessResponse) Reset() {
+	*x = CreateHarnessResponse{}
+	mi := &file_yari_v1_agent_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateHarnessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateHarnessResponse) ProtoMessage() {}
+
+func (x *CreateHarnessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateHarnessResponse.ProtoReflect.Descriptor instead.
+func (*CreateHarnessResponse) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CreateHarnessResponse) GetHarness() *Harness {
+	if x != nil {
+		return x.Harness
+	}
+	return nil
+}
+
+type DeleteHarnessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HarnessId     string                 `protobuf:"bytes,1,opt,name=harness_id,json=harnessId,proto3" json:"harness_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteHarnessRequest) Reset() {
+	*x = DeleteHarnessRequest{}
+	mi := &file_yari_v1_agent_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteHarnessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteHarnessRequest) ProtoMessage() {}
+
+func (x *DeleteHarnessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteHarnessRequest.ProtoReflect.Descriptor instead.
+func (*DeleteHarnessRequest) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *DeleteHarnessRequest) GetHarnessId() string {
+	if x != nil {
+		return x.HarnessId
+	}
+	return ""
+}
+
+type DeleteHarnessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteHarnessResponse) Reset() {
+	*x = DeleteHarnessResponse{}
+	mi := &file_yari_v1_agent_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteHarnessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteHarnessResponse) ProtoMessage() {}
+
+func (x *DeleteHarnessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteHarnessResponse.ProtoReflect.Descriptor instead.
+func (*DeleteHarnessResponse) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{17}
+}
+
+type OpenTerminalRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenTerminalRequest) Reset() {
+	*x = OpenTerminalRequest{}
+	mi := &file_yari_v1_agent_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenTerminalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenTerminalRequest) ProtoMessage() {}
+
+func (x *OpenTerminalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenTerminalRequest.ProtoReflect.Descriptor instead.
+func (*OpenTerminalRequest) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *OpenTerminalRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+type OpenTerminalResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Websocket path on the API, with a ticket that expires in a minute. Binary frames
+	// carry terminal bytes both ways; text frames carry JSON control messages: {"type":"resize",
+	// "cols":n,"rows":n} from the client, {"type":"exit","code":n} from the server.
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenTerminalResponse) Reset() {
+	*x = OpenTerminalResponse{}
+	mi := &file_yari_v1_agent_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenTerminalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenTerminalResponse) ProtoMessage() {}
+
+func (x *OpenTerminalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_yari_v1_agent_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenTerminalResponse.ProtoReflect.Descriptor instead.
+func (*OpenTerminalResponse) Descriptor() ([]byte, []int) {
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *OpenTerminalResponse) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *OpenTerminalResponse) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
 	}
 	return nil
 }
@@ -1026,7 +1534,7 @@ type ListModelsRequest struct {
 
 func (x *ListModelsRequest) Reset() {
 	*x = ListModelsRequest{}
-	mi := &file_yari_v1_agent_proto_msgTypes[13]
+	mi := &file_yari_v1_agent_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1038,7 +1546,7 @@ func (x *ListModelsRequest) String() string {
 func (*ListModelsRequest) ProtoMessage() {}
 
 func (x *ListModelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[13]
+	mi := &file_yari_v1_agent_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1051,7 +1559,7 @@ func (x *ListModelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListModelsRequest.ProtoReflect.Descriptor instead.
 func (*ListModelsRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{13}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{20}
 }
 
 type ListModelsResponse struct {
@@ -1063,7 +1571,7 @@ type ListModelsResponse struct {
 
 func (x *ListModelsResponse) Reset() {
 	*x = ListModelsResponse{}
-	mi := &file_yari_v1_agent_proto_msgTypes[14]
+	mi := &file_yari_v1_agent_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1075,7 +1583,7 @@ func (x *ListModelsResponse) String() string {
 func (*ListModelsResponse) ProtoMessage() {}
 
 func (x *ListModelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[14]
+	mi := &file_yari_v1_agent_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1088,7 +1596,7 @@ func (x *ListModelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListModelsResponse.ProtoReflect.Descriptor instead.
 func (*ListModelsResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{14}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListModelsResponse) GetModels() []*ModelInfo {
@@ -1109,7 +1617,7 @@ type WatchSessionRequest struct {
 
 func (x *WatchSessionRequest) Reset() {
 	*x = WatchSessionRequest{}
-	mi := &file_yari_v1_agent_proto_msgTypes[15]
+	mi := &file_yari_v1_agent_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1121,7 +1629,7 @@ func (x *WatchSessionRequest) String() string {
 func (*WatchSessionRequest) ProtoMessage() {}
 
 func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[15]
+	mi := &file_yari_v1_agent_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1134,7 +1642,7 @@ func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionRequest.ProtoReflect.Descriptor instead.
 func (*WatchSessionRequest) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{15}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *WatchSessionRequest) GetSessionId() string {
@@ -1162,7 +1670,7 @@ type WatchSessionResponse struct {
 
 func (x *WatchSessionResponse) Reset() {
 	*x = WatchSessionResponse{}
-	mi := &file_yari_v1_agent_proto_msgTypes[16]
+	mi := &file_yari_v1_agent_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1174,7 +1682,7 @@ func (x *WatchSessionResponse) String() string {
 func (*WatchSessionResponse) ProtoMessage() {}
 
 func (x *WatchSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_yari_v1_agent_proto_msgTypes[16]
+	mi := &file_yari_v1_agent_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1187,7 +1695,7 @@ func (x *WatchSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionResponse.ProtoReflect.Descriptor instead.
 func (*WatchSessionResponse) Descriptor() ([]byte, []int) {
-	return file_yari_v1_agent_proto_rawDescGZIP(), []int{16}
+	return file_yari_v1_agent_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *WatchSessionResponse) GetStep() *AgentStep {
@@ -1208,7 +1716,7 @@ var File_yari_v1_agent_proto protoreflect.FileDescriptor
 
 const file_yari_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x13yari/v1/agent.proto\x12\ayari.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb2\x05\n" +
+	"\x13yari/v1/agent.proto\x12\ayari.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xef\x05\n" +
 	"\fAgentSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12'\n" +
 	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12%\n" +
@@ -1231,7 +1739,21 @@ const file_yari_v1_agent_proto_rawDesc = "" +
 	"started_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x125\n" +
 	"\bended_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x129\n" +
 	"\n" +
-	"created_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xce\x02\n" +
+	"created_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x18\n" +
+	"\aharness\x18\x12 \x01(\tR\aharness\x12!\n" +
+	"\fharness_name\x18\x13 \x01(\tR\vharnessName\"\xaa\x02\n" +
+	"\aHarness\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x19\n" +
+	"\bbuilt_in\x18\x04 \x01(\bR\abuiltIn\x12\x14\n" +
+	"\x05image\x18\x05 \x01(\tR\x05image\x12\x18\n" +
+	"\acommand\x18\x06 \x03(\tR\acommand\x124\n" +
+	"\bprotocol\x18\a \x01(\x0e2\x18.yari.v1.HarnessProtocolR\bprotocol\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\b \x01(\tR\tcreatedBy\x129\n" +
+	"\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xce\x02\n" +
 	"\tAgentStep\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -1249,11 +1771,12 @@ const file_yari_v1_agent_proto_rawDesc = "" +
 	"\tModelInfo\x12\x14\n" +
 	"\x05alias\x18\x01 \x01(\tR\x05alias\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1a\n" +
-	"\bprovider\x18\x03 \x01(\tR\bprovider\"f\n" +
+	"\bprovider\x18\x03 \x01(\tR\bprovider\"\x80\x01\n" +
 	"\x13StartSessionRequest\x12%\n" +
 	"\x0eenvironment_id\x18\x01 \x01(\tR\renvironmentId\x12\x12\n" +
 	"\x04goal\x18\x02 \x01(\tR\x04goal\x12\x14\n" +
-	"\x05model\x18\x03 \x01(\tR\x05model\"G\n" +
+	"\x05model\x18\x03 \x01(\tR\x05model\x12\x18\n" +
+	"\aharness\x18\x04 \x01(\tR\aharness\"G\n" +
 	"\x14StartSessionResponse\x12/\n" +
 	"\asession\x18\x01 \x01(\v2\x15.yari.v1.AgentSessionR\asession\"2\n" +
 	"\x11GetSessionRequest\x12\x1d\n" +
@@ -1265,17 +1788,36 @@ const file_yari_v1_agent_proto_rawDesc = "" +
 	"\x0eenvironment_id\x18\x01 \x01(\tR\renvironmentId\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"I\n" +
 	"\x14ListSessionsResponse\x121\n" +
-	"\bsessions\x18\x01 \x03(\v2\x15.yari.v1.AgentSessionR\bsessions\"M\n" +
-	"\x12SendMessageRequest\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"\x15\n" +
-	"\x13SendMessageResponse\"3\n" +
+	"\bsessions\x18\x01 \x03(\v2\x15.yari.v1.AgentSessionR\bsessions\"3\n" +
 	"\x12StopSessionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"F\n" +
 	"\x13StopSessionResponse\x12/\n" +
-	"\asession\x18\x01 \x01(\v2\x15.yari.v1.AgentSessionR\asession\"\x13\n" +
+	"\asession\x18\x01 \x01(\v2\x15.yari.v1.AgentSessionR\asession\"?\n" +
+	"\x14ListHarnessesRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"p\n" +
+	"\x15ListHarnessesResponse\x12.\n" +
+	"\tharnesses\x18\x01 \x03(\v2\x10.yari.v1.HarnessR\tharnesses\x12'\n" +
+	"\x0fdefault_harness\x18\x02 \x01(\tR\x0edefaultHarness\"\xb9\x01\n" +
+	"\x14CreateHarnessRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
+	"\x05image\x18\x03 \x01(\tR\x05image\x12\x18\n" +
+	"\acommand\x18\x04 \x03(\tR\acommand\x124\n" +
+	"\bprotocol\x18\x05 \x01(\x0e2\x18.yari.v1.HarnessProtocolR\bprotocol\"C\n" +
+	"\x15CreateHarnessResponse\x12*\n" +
+	"\aharness\x18\x01 \x01(\v2\x10.yari.v1.HarnessR\aharness\"5\n" +
+	"\x14DeleteHarnessRequest\x12\x1d\n" +
+	"\n" +
+	"harness_id\x18\x01 \x01(\tR\tharnessId\"\x17\n" +
+	"\x15DeleteHarnessResponse\"4\n" +
+	"\x13OpenTerminalRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"e\n" +
+	"\x14OpenTerminalResponse\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x129\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x13\n" +
 	"\x11ListModelsRequest\"@\n" +
 	"\x12ListModelsResponse\x12*\n" +
 	"\x06models\x18\x01 \x03(\v2\x12.yari.v1.ModelInfoR\x06models\"Q\n" +
@@ -1306,17 +1848,25 @@ const file_yari_v1_agent_proto_rawDesc = "" +
 	"\x19STEP_LOCATION_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15STEP_LOCATION_SANDBOX\x10\x01\x12\x16\n" +
 	"\x12STEP_LOCATION_YARI\x10\x02\x12\x16\n" +
-	"\x12STEP_LOCATION_NONE\x10\x032\x99\x04\n" +
+	"\x12STEP_LOCATION_NONE\x10\x03*\x8d\x01\n" +
+	"\x0fHarnessProtocol\x12 \n" +
+	"\x1cHARNESS_PROTOCOL_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17HARNESS_PROTOCOL_OPENAI\x10\x01\x12\x1e\n" +
+	"\x1aHARNESS_PROTOCOL_ANTHROPIC\x10\x02\x12\x1b\n" +
+	"\x17HARNESS_PROTOCOL_GEMINI\x10\x032\x8c\x06\n" +
 	"\fAgentService\x12K\n" +
 	"\fStartSession\x12\x1c.yari.v1.StartSessionRequest\x1a\x1d.yari.v1.StartSessionResponse\x12E\n" +
 	"\n" +
 	"GetSession\x12\x1a.yari.v1.GetSessionRequest\x1a\x1b.yari.v1.GetSessionResponse\x12K\n" +
 	"\fListSessions\x12\x1c.yari.v1.ListSessionsRequest\x1a\x1d.yari.v1.ListSessionsResponse\x12H\n" +
-	"\vSendMessage\x12\x1b.yari.v1.SendMessageRequest\x1a\x1c.yari.v1.SendMessageResponse\x12H\n" +
 	"\vStopSession\x12\x1b.yari.v1.StopSessionRequest\x1a\x1c.yari.v1.StopSessionResponse\x12E\n" +
 	"\n" +
 	"ListModels\x12\x1a.yari.v1.ListModelsRequest\x1a\x1b.yari.v1.ListModelsResponse\x12M\n" +
-	"\fWatchSession\x12\x1c.yari.v1.WatchSessionRequest\x1a\x1d.yari.v1.WatchSessionResponse0\x01B\x8e\x01\n" +
+	"\fWatchSession\x12\x1c.yari.v1.WatchSessionRequest\x1a\x1d.yari.v1.WatchSessionResponse0\x01\x12K\n" +
+	"\fOpenTerminal\x12\x1c.yari.v1.OpenTerminalRequest\x1a\x1d.yari.v1.OpenTerminalResponse\x12N\n" +
+	"\rListHarnesses\x12\x1d.yari.v1.ListHarnessesRequest\x1a\x1e.yari.v1.ListHarnessesResponse\x12N\n" +
+	"\rCreateHarness\x12\x1d.yari.v1.CreateHarnessRequest\x1a\x1e.yari.v1.CreateHarnessResponse\x12N\n" +
+	"\rDeleteHarness\x12\x1d.yari.v1.DeleteHarnessRequest\x1a\x1e.yari.v1.DeleteHarnessResponseB\x8e\x01\n" +
 	"\vcom.yari.v1B\n" +
 	"AgentProtoP\x01Z6github.com/synapsbranch-ux/yari.run/gen/yari/v1;yariv1\xa2\x02\x03YXX\xaa\x02\aYari.V1\xca\x02\aYari\\V1\xe2\x02\x13Yari\\V1\\GPBMetadata\xea\x02\bYari::V1b\x06proto3"
 
@@ -1332,65 +1882,85 @@ func file_yari_v1_agent_proto_rawDescGZIP() []byte {
 	return file_yari_v1_agent_proto_rawDescData
 }
 
-var file_yari_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_yari_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_yari_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_yari_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_yari_v1_agent_proto_goTypes = []any{
 	(SessionStatus)(0),            // 0: yari.v1.SessionStatus
 	(StepKind)(0),                 // 1: yari.v1.StepKind
 	(StepLocation)(0),             // 2: yari.v1.StepLocation
-	(*AgentSession)(nil),          // 3: yari.v1.AgentSession
-	(*AgentStep)(nil),             // 4: yari.v1.AgentStep
-	(*ModelInfo)(nil),             // 5: yari.v1.ModelInfo
-	(*StartSessionRequest)(nil),   // 6: yari.v1.StartSessionRequest
-	(*StartSessionResponse)(nil),  // 7: yari.v1.StartSessionResponse
-	(*GetSessionRequest)(nil),     // 8: yari.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),    // 9: yari.v1.GetSessionResponse
-	(*ListSessionsRequest)(nil),   // 10: yari.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),  // 11: yari.v1.ListSessionsResponse
-	(*SendMessageRequest)(nil),    // 12: yari.v1.SendMessageRequest
-	(*SendMessageResponse)(nil),   // 13: yari.v1.SendMessageResponse
+	(HarnessProtocol)(0),          // 3: yari.v1.HarnessProtocol
+	(*AgentSession)(nil),          // 4: yari.v1.AgentSession
+	(*Harness)(nil),               // 5: yari.v1.Harness
+	(*AgentStep)(nil),             // 6: yari.v1.AgentStep
+	(*ModelInfo)(nil),             // 7: yari.v1.ModelInfo
+	(*StartSessionRequest)(nil),   // 8: yari.v1.StartSessionRequest
+	(*StartSessionResponse)(nil),  // 9: yari.v1.StartSessionResponse
+	(*GetSessionRequest)(nil),     // 10: yari.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),    // 11: yari.v1.GetSessionResponse
+	(*ListSessionsRequest)(nil),   // 12: yari.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),  // 13: yari.v1.ListSessionsResponse
 	(*StopSessionRequest)(nil),    // 14: yari.v1.StopSessionRequest
 	(*StopSessionResponse)(nil),   // 15: yari.v1.StopSessionResponse
-	(*ListModelsRequest)(nil),     // 16: yari.v1.ListModelsRequest
-	(*ListModelsResponse)(nil),    // 17: yari.v1.ListModelsResponse
-	(*WatchSessionRequest)(nil),   // 18: yari.v1.WatchSessionRequest
-	(*WatchSessionResponse)(nil),  // 19: yari.v1.WatchSessionResponse
-	(*timestamppb.Timestamp)(nil), // 20: google.protobuf.Timestamp
+	(*ListHarnessesRequest)(nil),  // 16: yari.v1.ListHarnessesRequest
+	(*ListHarnessesResponse)(nil), // 17: yari.v1.ListHarnessesResponse
+	(*CreateHarnessRequest)(nil),  // 18: yari.v1.CreateHarnessRequest
+	(*CreateHarnessResponse)(nil), // 19: yari.v1.CreateHarnessResponse
+	(*DeleteHarnessRequest)(nil),  // 20: yari.v1.DeleteHarnessRequest
+	(*DeleteHarnessResponse)(nil), // 21: yari.v1.DeleteHarnessResponse
+	(*OpenTerminalRequest)(nil),   // 22: yari.v1.OpenTerminalRequest
+	(*OpenTerminalResponse)(nil),  // 23: yari.v1.OpenTerminalResponse
+	(*ListModelsRequest)(nil),     // 24: yari.v1.ListModelsRequest
+	(*ListModelsResponse)(nil),    // 25: yari.v1.ListModelsResponse
+	(*WatchSessionRequest)(nil),   // 26: yari.v1.WatchSessionRequest
+	(*WatchSessionResponse)(nil),  // 27: yari.v1.WatchSessionResponse
+	(*timestamppb.Timestamp)(nil), // 28: google.protobuf.Timestamp
 }
 var file_yari_v1_agent_proto_depIdxs = []int32{
 	0,  // 0: yari.v1.AgentSession.status:type_name -> yari.v1.SessionStatus
-	20, // 1: yari.v1.AgentSession.started_at:type_name -> google.protobuf.Timestamp
-	20, // 2: yari.v1.AgentSession.ended_at:type_name -> google.protobuf.Timestamp
-	20, // 3: yari.v1.AgentSession.created_at:type_name -> google.protobuf.Timestamp
-	1,  // 4: yari.v1.AgentStep.kind:type_name -> yari.v1.StepKind
-	2,  // 5: yari.v1.AgentStep.location:type_name -> yari.v1.StepLocation
-	20, // 6: yari.v1.AgentStep.created_at:type_name -> google.protobuf.Timestamp
-	3,  // 7: yari.v1.StartSessionResponse.session:type_name -> yari.v1.AgentSession
-	3,  // 8: yari.v1.GetSessionResponse.session:type_name -> yari.v1.AgentSession
-	3,  // 9: yari.v1.ListSessionsResponse.sessions:type_name -> yari.v1.AgentSession
-	3,  // 10: yari.v1.StopSessionResponse.session:type_name -> yari.v1.AgentSession
-	5,  // 11: yari.v1.ListModelsResponse.models:type_name -> yari.v1.ModelInfo
-	4,  // 12: yari.v1.WatchSessionResponse.step:type_name -> yari.v1.AgentStep
-	0,  // 13: yari.v1.WatchSessionResponse.status:type_name -> yari.v1.SessionStatus
-	6,  // 14: yari.v1.AgentService.StartSession:input_type -> yari.v1.StartSessionRequest
-	8,  // 15: yari.v1.AgentService.GetSession:input_type -> yari.v1.GetSessionRequest
-	10, // 16: yari.v1.AgentService.ListSessions:input_type -> yari.v1.ListSessionsRequest
-	12, // 17: yari.v1.AgentService.SendMessage:input_type -> yari.v1.SendMessageRequest
-	14, // 18: yari.v1.AgentService.StopSession:input_type -> yari.v1.StopSessionRequest
-	16, // 19: yari.v1.AgentService.ListModels:input_type -> yari.v1.ListModelsRequest
-	18, // 20: yari.v1.AgentService.WatchSession:input_type -> yari.v1.WatchSessionRequest
-	7,  // 21: yari.v1.AgentService.StartSession:output_type -> yari.v1.StartSessionResponse
-	9,  // 22: yari.v1.AgentService.GetSession:output_type -> yari.v1.GetSessionResponse
-	11, // 23: yari.v1.AgentService.ListSessions:output_type -> yari.v1.ListSessionsResponse
-	13, // 24: yari.v1.AgentService.SendMessage:output_type -> yari.v1.SendMessageResponse
-	15, // 25: yari.v1.AgentService.StopSession:output_type -> yari.v1.StopSessionResponse
-	17, // 26: yari.v1.AgentService.ListModels:output_type -> yari.v1.ListModelsResponse
-	19, // 27: yari.v1.AgentService.WatchSession:output_type -> yari.v1.WatchSessionResponse
-	21, // [21:28] is the sub-list for method output_type
-	14, // [14:21] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	28, // 1: yari.v1.AgentSession.started_at:type_name -> google.protobuf.Timestamp
+	28, // 2: yari.v1.AgentSession.ended_at:type_name -> google.protobuf.Timestamp
+	28, // 3: yari.v1.AgentSession.created_at:type_name -> google.protobuf.Timestamp
+	3,  // 4: yari.v1.Harness.protocol:type_name -> yari.v1.HarnessProtocol
+	28, // 5: yari.v1.Harness.created_at:type_name -> google.protobuf.Timestamp
+	1,  // 6: yari.v1.AgentStep.kind:type_name -> yari.v1.StepKind
+	2,  // 7: yari.v1.AgentStep.location:type_name -> yari.v1.StepLocation
+	28, // 8: yari.v1.AgentStep.created_at:type_name -> google.protobuf.Timestamp
+	4,  // 9: yari.v1.StartSessionResponse.session:type_name -> yari.v1.AgentSession
+	4,  // 10: yari.v1.GetSessionResponse.session:type_name -> yari.v1.AgentSession
+	4,  // 11: yari.v1.ListSessionsResponse.sessions:type_name -> yari.v1.AgentSession
+	4,  // 12: yari.v1.StopSessionResponse.session:type_name -> yari.v1.AgentSession
+	5,  // 13: yari.v1.ListHarnessesResponse.harnesses:type_name -> yari.v1.Harness
+	3,  // 14: yari.v1.CreateHarnessRequest.protocol:type_name -> yari.v1.HarnessProtocol
+	5,  // 15: yari.v1.CreateHarnessResponse.harness:type_name -> yari.v1.Harness
+	28, // 16: yari.v1.OpenTerminalResponse.expires_at:type_name -> google.protobuf.Timestamp
+	7,  // 17: yari.v1.ListModelsResponse.models:type_name -> yari.v1.ModelInfo
+	6,  // 18: yari.v1.WatchSessionResponse.step:type_name -> yari.v1.AgentStep
+	0,  // 19: yari.v1.WatchSessionResponse.status:type_name -> yari.v1.SessionStatus
+	8,  // 20: yari.v1.AgentService.StartSession:input_type -> yari.v1.StartSessionRequest
+	10, // 21: yari.v1.AgentService.GetSession:input_type -> yari.v1.GetSessionRequest
+	12, // 22: yari.v1.AgentService.ListSessions:input_type -> yari.v1.ListSessionsRequest
+	14, // 23: yari.v1.AgentService.StopSession:input_type -> yari.v1.StopSessionRequest
+	24, // 24: yari.v1.AgentService.ListModels:input_type -> yari.v1.ListModelsRequest
+	26, // 25: yari.v1.AgentService.WatchSession:input_type -> yari.v1.WatchSessionRequest
+	22, // 26: yari.v1.AgentService.OpenTerminal:input_type -> yari.v1.OpenTerminalRequest
+	16, // 27: yari.v1.AgentService.ListHarnesses:input_type -> yari.v1.ListHarnessesRequest
+	18, // 28: yari.v1.AgentService.CreateHarness:input_type -> yari.v1.CreateHarnessRequest
+	20, // 29: yari.v1.AgentService.DeleteHarness:input_type -> yari.v1.DeleteHarnessRequest
+	9,  // 30: yari.v1.AgentService.StartSession:output_type -> yari.v1.StartSessionResponse
+	11, // 31: yari.v1.AgentService.GetSession:output_type -> yari.v1.GetSessionResponse
+	13, // 32: yari.v1.AgentService.ListSessions:output_type -> yari.v1.ListSessionsResponse
+	15, // 33: yari.v1.AgentService.StopSession:output_type -> yari.v1.StopSessionResponse
+	25, // 34: yari.v1.AgentService.ListModels:output_type -> yari.v1.ListModelsResponse
+	27, // 35: yari.v1.AgentService.WatchSession:output_type -> yari.v1.WatchSessionResponse
+	23, // 36: yari.v1.AgentService.OpenTerminal:output_type -> yari.v1.OpenTerminalResponse
+	17, // 37: yari.v1.AgentService.ListHarnesses:output_type -> yari.v1.ListHarnessesResponse
+	19, // 38: yari.v1.AgentService.CreateHarness:output_type -> yari.v1.CreateHarnessResponse
+	21, // 39: yari.v1.AgentService.DeleteHarness:output_type -> yari.v1.DeleteHarnessResponse
+	30, // [30:40] is the sub-list for method output_type
+	20, // [20:30] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_yari_v1_agent_proto_init() }
@@ -1403,8 +1973,8 @@ func file_yari_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_yari_v1_agent_proto_rawDesc), len(file_yari_v1_agent_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   17,
+			NumEnums:      4,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

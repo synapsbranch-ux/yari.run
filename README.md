@@ -14,7 +14,7 @@ Three equal pillars:
 
 ## Status
 
-Pre-alpha, being built toward production in milestones M0 to M7 (see `docs/PLAN.md` and `docs/PROGRESS.md`). The client reads only the real API. The Railway, Vercel and Supabase adapters are built in M2; until then they return `ErrNotImplemented`, so applying a Plan to them fails with that error. Every other provider in the catalog is `planned` and answers `ErrNotSupported` with a link to its API docs. The in-memory `fake` provider and the `fake` agent runtime exist for automated tests only.
+Pre-alpha, being built toward production in milestones M0 to M7 (see `docs/PLAN.md` and `docs/PROGRESS.md`). The client reads only the real API. The Railway, Vercel and Supabase adapters are built in M2; until then they return `ErrNotImplemented`, so applying a Plan to them fails with that error. Every other provider in the catalog is `planned` and answers `ErrNotSupported` with a link to its API docs. The in-memory `fake` provider exists for automated tests only.
 
 ## Architecture
 
@@ -27,7 +27,7 @@ flowchart LR
   end
   CLI["CLI (yari)"]
   MCPC["External MCP clients"]
-  Agent["AI agent (OpenHands)"]
+  Agent["AI agent (OpenCode, Claude Code, Codex, ...)"]
 
   API["Connect API (cmd/api)"]
   MCP["MCP server (cmd/mcp)"]
@@ -167,20 +167,23 @@ Intended capabilities were checked against each provider's current documentation
 
 ## AI agent and sandboxes
 
-Every Agent Session runs the DevOps agent in **its own isolated container**. The harness is the **OpenHands Software Agent SDK**: OpenHands owns planning, tool calling, file editing, shell, context management and the agent loop. yari.run owns everything around it: the hardened sandbox, the model gateway with per-session keys and budgets, the yari tools exposed over MCP, the event log and the approvals. There is no agent loop, no tool-calling loop and no model client in this repository.
+Every Agent Session runs a coding agent in **its own isolated container**, in a **real terminal**. The person who starts a session picks the harness: **OpenCode** (the default), **Claude Code**, **Codex**, **Gemini CLI**, or one their organization added. The harness runs as it ships, in its own terminal UI, and the workbench shows that terminal (xterm.js) so you type into it directly. yari.run owns everything around it: the hardened sandbox, the model gateway with per-session keys and budgets, the yari tools exposed over MCP, the step log and the approvals. There is no agent loop, chat UI or model client in this repository.
 
 ```mermaid
 flowchart LR
-  W["Worker (outside)"]
+  B["Browser (workbench terminal)"]
+  A["Connect API"]
+  W["Worker"]
   subgraph net["yari-agent-net (internal, no internet)"]
-    SB["Sandbox container<br/>OpenHands agent server<br/>read-only root, non-root, no capabilities"]
+    SB["Sandbox container<br/>yari-term + harness TUI in a PTY<br/>read-only root, non-root, no capabilities"]
     L["LiteLLM gateway<br/>holds the real model keys"]
     M["yari MCP server"]
   end
-  A["Connect API"]
   P["Model providers"]
 
-  W -- "REST + WebSocket (session key)" --> SB
+  B -- "websocket, single-use ticket" --> A
+  A -- "relay (sandbox key)" --> SB
+  W -- "start, wait, stop (sandbox key)" --> SB
   W -- "admin API (master key)" --> L
   SB -- "session virtual key" --> L
   SB -- "session token" --> M
@@ -188,28 +191,22 @@ flowchart LR
   L --> P
 ```
 
-**Integration path (decided in step 6.0): Path A, pure Go.** The agent server image is pinned to `ghcr.io/openhands/agent-server:1.60.1-python` by tag and digest (never `latest`). A Go client is generated with `oapi-codegen` from a trimmed copy of the server's OpenAPI spec (`internal/agent/openhands/client`, regenerate with the recipe in its `doc.go`), plus a WebSocket consumer. The worker creates a conversation (`POST /api/conversations`) with the default tool preset (`terminal`, `file_editor`, `task_tracker`), the yari MCP server with `Authorization: Bearer <session token>`, the LLM pointed at LiteLLM with the session key, and the iteration limit. It sends the goal as the first message with `run: false`, then starts the loop, and streams events from `/sockets/events/{id}`. Follow-ups, pause, resume and stop use `/events`, `/pause`, `/run` and `/interrupt`. The server is protected by `OH_SESSION_API_KEYS_0` and the `X-Session-API-Key` header. Everything verified about the server, with the exact JSON and the hardening matrix, is in [`agent/image/README.md`](agent/image/README.md). No Python runner was needed.
-
-Things worth knowing about the upstream server, all handled:
-
-- It runs as user `openhands` (uid 10001) on port 8000 and needs writable `/tmp` (with exec, it is a bundled binary that unpacks there), `/home/openhands` and `/workspace`.
-- The base image gives that user passwordless `sudo` and starts a VS Code server on port 8001 that uses the session key as its token. Our image purges `sudo` and disables the VS Code server.
-- An MCP server it cannot reach is skipped silently. The runtime checks that the yari tools appear in the agent's system prompt and ends the session with an error if they do not.
+The worker creates the sandbox, writes the harness's own configuration files (gateway, yari MCP server, the operating rules from `agent/prompts/system.md`) and starts it through `yari-term`, the terminal server in the image. The optional first instruction is passed to the harness the way it accepts one. The API relays the browser's websocket to `yari-term` after checking a 60 second, single-use ticket that only the person who started the session can get. Details, the per-harness wiring and how to add an organization harness are in [`agent/image/README.md`](agent/image/README.md).
 
 ### Sandbox hardening
 
 Created by `internal/sandbox/docker` with the Docker Engine Go SDK (`github.com/moby/moby/client`). All of it is mandatory:
 
 - the `runsc` (gVisor) runtime when the daemon has it. Without it, development falls back to the default runtime with a loud warning; outside `YARI_ENV=dev` the worker refuses to start. **gVisor was not available where this scaffold was built, so that path is untested.**
-- a non-root user (an image that would run as root is refused), read-only root filesystem, and tmpfs for `/workspace`, `/tmp` and `/home/openhands`
+- a non-root user (an image that would run as root is refused), read-only root filesystem, and tmpfs for `/workspace` (with the harness `HOME` in `/workspace/home`) and `/tmp`
 - `cap-drop ALL`, `no-new-privileges`, not privileged, init process
 - CPU, memory (swap equals memory) and pids limits, 2 CPUs, 4 GB and 512 pids by default
 - attached **only** to `yari-agent-net`, a Docker network created with `internal: true` (no internet egress, no published ports), or to no network at all
 - no host mounts, never the Docker socket, labels `yari.session` and `yari.expires` so the reaper can find expired sandboxes
 
-One item is relaxed, with the reason: **tmpfs mounts allow `exec`** (Docker defaults to `noexec`). The agent server is a bundled binary that unpacks its shared libraries into `/tmp` and cannot start otherwise. `nosuid` and `nodev` stay on. Network isolation, credentials, root and the Docker socket are not relaxed.
+One item is relaxed, with the reason: **tmpfs mounts allow `exec`** (Docker defaults to `noexec`). Harnesses run builds and tests in `/workspace`, some unpack native helpers into `/tmp`, and an organization harness gets `yari-term` copied there. `nosuid` and `nodev` stay on. Network isolation, credentials, root and the Docker socket are not relaxed.
 
-The worker reaches the agent server on the sandbox's address inside `yari-agent-net`, which works from a Linux host (the bridge is routable from the host). On Docker Desktop that network is not routable from the host; run the worker as a container attached to `yari-agent-net` there. The sandbox itself gets no route out.
+The worker and the API reach yari-term on the sandbox's address inside `yari-agent-net`, which works from a Linux host (the bridge is routable from the host). On Docker Desktop that network is not routable from the host; run the worker as a container attached to `yari-agent-net` there. The sandbox itself gets no route out.
 
 ### What enters a sandbox
 
@@ -217,19 +214,19 @@ No provider credential, no real model API key, no LiteLLM master key and no data
 
 | Secret | Where it lives | Revoked by |
 | --- | --- | --- |
-| Agent server session key (`ohs_...`) | container env `OH_SESSION_API_KEYS_0`, the only secret allowed there | the container is destroyed |
-| LiteLLM virtual key | sent through the agent server API when the conversation is created, never as container env. Restricted to one model, with a budget and an expiry | `Revoke` on the gateway |
-| yari API token | sent the same way, as the MCP header. Expires with the session | revoked in the database |
+| Sandbox key (`ysk_...`) | container env `YARI_SANDBOX_KEY`, the only secret allowed there. yari-term reads it and removes it from the harness environment | the container is destroyed |
+| LiteLLM virtual key | sent to yari-term in the start request, set only in the harness process environment. Restricted to one model, with a budget and an expiry | `Revoke` on the gateway |
+| yari API token | sent the same way, used as the MCP bearer token. Expires with the session | revoked in the database |
 
-The agent can read its own session key from the container environment; it is useless once the container is gone. The token plaintext travels in the job arguments of the session job and is not returned or logged; River keeps job rows, which is acceptable only because the token is dead by then. All three values and anything shaped like a credential are redacted from events before they reach the step log.
+The harness configuration files reference both secrets through environment variables, so no file in the sandbox contains them. The token plaintext travels in the job arguments of the session job and is not returned or logged; River keeps job rows, which is acceptable only because the token is dead by then. Anything shaped like a credential is redacted before it reaches the step log.
 
 ### Budgets, guardrails and the step log
 
 - **Budget**: each session key has `max_budget` (default 2 USD, `YARI_AGENT_SESSION_BUDGET_USD`). The worker watches spend; when it is exhausted it records a `guardrail` step and ends the session as `failed` with reason "budget exhausted".
-- **Limits**: an iteration limit and a session time limit end a session as `failed` the same way.
+- **Time limit**: a session that reaches its time limit (`YARI_AGENT_SESSION_TTL_MINUTES`, 30 by default) ends as `failed` the same way.
 - **Deny list, in code not in prompts**: an agent cannot propose a `delete` on a `postgres`, `mysql`, `mongodb`, `sqlite`, `redis` or `bucket` service. It is refused in the MCP server and again in the API, where the refusal is also written to the audit log.
 - **Protected environments**: an agent's `plan.apply` on a protected environment only ever reaches `pending_approval`; it cannot approve plans, read secrets or start sessions. When the last plan of a session is waiting, the session ends as `waiting_approval`.
-- **Step log**: every event becomes an `agent_steps` row, written by the worker as the only writer, append-only and hash-chained. `audit.VerifyChain` detects edits, removals and reordering.
+- **Step log**: the session's lifecycle (sandbox ready, harness started and exited, guardrails), the plans it proposes and the refusals become `agent_steps` rows, append-only and hash-chained, written by the worker and the API under one advisory lock per session. `audit.VerifyChain` detects edits, removals and reordering. What happens inside the terminal is the harness's own business; what reaches the outside world goes through yari tools and the API, which are audited.
 - **Cleanup**: the sandbox is always destroyed, the key and the token always revoked, even on error or panic. A scheduled job reaps expired sandboxes and cleans up sessions whose worker died.
 
 ### How to switch models
@@ -263,7 +260,7 @@ Models are the aliases in [`agent/litellm/config.yaml`](agent/litellm/config.yam
 | pnpm | 12.18.0 | workspace |
 | Docker Engine with Compose | 29.9 | Postgres, sandboxes, LiteLLM, MCP image |
 | gVisor (`runsc`) | optional | stronger sandbox isolation. Required outside dev |
-| A model provider key | optional | only for the real agent (`openhands` runtime). The `fake` runtime needs none |
+| A model provider key | optional | only for agent sessions, read by the LiteLLM container |
 | Rust | 1.97 | desktop shell |
 | Tauri Linux libraries | `libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev` | desktop shell on Linux |
 | Android SDK (platform 36) and JDK 21, or Xcode | | building the mobile app. Syncing the project needs neither |
@@ -272,8 +269,8 @@ Pinned versions of the main pieces, checked against the registries and docs on t
 
 | Area | Versions |
 | --- | --- |
-| Database and infra | PostgreSQL 18.6, Zitadel v4.20.1, LiteLLM `v1.83.14-stable.patch.3` (`litellm-database`), OpenHands agent server 1.60.1 |
-| Go libraries | connect 1.21.1, pgx 5.13.0, River 0.51.2, go-oidc 3.22.0, MCP go-sdk 1.9.1, Docker SDK (`moby/moby/client`) 0.6.4, cobra 1.10, oapi-codegen 2.8.2 |
+| Database and infra | PostgreSQL 18.6, Zitadel v4.20.1, LiteLLM `v1.83.14-stable.patch.3` (`litellm-database`), agent harnesses OpenCode 1.19.6, Claude Code 2.1.346, Codex 0.177.4, Gemini CLI 0.73.0 |
+| Go libraries | connect 1.21.1, pgx 5.13.0, River 0.51.2, go-oidc 3.22.0, MCP go-sdk 1.9.1, Docker SDK (`moby/moby/client`) 0.6.4, cobra 1.10, creack/pty 1.1.24, coder/websocket 1.8.16 |
 | Go tools (`tool` directives) | buf 1.75.0, sqlc 1.31.1, goose 3.30.2, protoc-gen-go, protoc-gen-connect-go. buf requires an unreleased `google.golang.org/protobuf` snapshot, which `go.mod` therefore pins |
 | TypeScript | Svelte 5.60.2, SvelteKit 3.5.2, adapter-static 4.0.1, Vite 8.4.2, Tailwind 4.3.5, shadcn-svelte 1.8.2, @xyflow/svelte 1.7.1, TanStack Svelte Query 6.4.10, TypeScript 6.0.3, protobuf-es and Connect-ES 2.x |
 | Shells | Tauri 2.12.5 (plugin-notification 2.8.0), Capacitor 8.6.0 (local-notifications 8.3.1, `@aparajita/capacitor-secure-storage` 8.0.1) |
@@ -303,31 +300,13 @@ Open <http://localhost:5173>. The client talks to the API on `PUBLIC_API_URL`. U
 
 `make mcp` runs the MCP server on the host for external MCP clients. Agent sandboxes reach the one in the compose stack instead.
 
-### Try the agent without any model key
+### Run an agent session
 
-The `fake` runtime plays the agent from a script. It still runs in a real hardened container, runs real commands there, and calls the yari MCP server with a real session token.
+1. Put a provider key in `.env` (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`), set `LITELLM_MASTER_KEY` to your own value, and keep the `YARI_TERMINAL_SECRET` that `make setup` generated (at least 32 characters).
+2. `docker compose --profile agent up -d --wait` (LiteLLM and the MCP server), then `make agent-image`.
+3. Restart `make api` and `make worker`, open an environment, click **Agent**, pick a harness and a model, and start the session. Its terminal opens in the side panel.
 
-```bash
-docker compose --profile agent up -d --wait    # LiteLLM and the MCP server (no provider key needed)
-make demo                                       # org, protected production environment, agent session
-```
-
-Or by hand with the CLI:
-
-```bash
-export YARI_API_URL=http://localhost:8080 YARI_DEV_SUBJECT=demo
-go run ./cmd/yari orgs create acme
-go run ./cmd/yari agent start --env <production-environment-id> "Make the sample build pass and deploy it"
-go run ./cmd/yari agent watch <session-id>
-```
-
-You will see the agent read the spec, watch `make build` fail in the sandbox, fix the Makefile, rerun it, propose a plan and apply it. Because the environment is `production`, the apply only reaches `pending_approval` and the session ends as `waiting_approval`. The agent proposed the plan, so a person can approve it in the client's approvals page (with `PUBLIC_USE_FAKE_DATA=false`).
-
-### Switch to the real agent
-
-1. Put a provider key in `.env` (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`) and set `LITELLM_MASTER_KEY` to your own value in `.env`.
-2. `docker compose --profile agent up -d --force-recreate litellm yari-mcp`
-3. Set `YARI_AGENT_RUNTIME=openhands` in `.env` and restart `make worker`.
+With the CLI, `yari agent start --env <environment-id> --harness claude-code "first instruction"` starts one and `yari agent watch <session-id>` follows its step log.
 
 Optional identity provider: `docker compose --profile auth up -d` starts Zitadel on port 8081 (single container, local only). OIDC verification is implemented in the API but this compose profile has not been exercised end to end in this scaffold.
 
@@ -362,10 +341,10 @@ The app starts on `/m`. A phone cannot use `http://localhost:8080`, so mobile bu
 | `make migrate` | Apply goose migrations, then River migrations, as the owner role |
 | `make gen` | `buf generate` (Go and TypeScript) and `sqlc generate` |
 | `make lint` | `buf lint`, `go vet`, and lint plus type check of the TypeScript workspace |
-| `make test` | `go test ./...` (see below for the opt-in database, Docker and OpenHands tests) |
+| `make test` | `go test ./...` (see below for the opt-in database and Docker tests) |
 | `make build` | Build the Go binaries into `./bin` and the client SPA |
 | `make api` / `make broker` / `make worker` / `make mcp` | Run the API, the credential broker, the worker, the MCP server |
-| `make agent-image` | Cross-build the MCP binary, build `yari-agent:dev` and the MCP image |
+| `make agent-image` | Stage the harnesses and yari-term, build `yari-agent:dev` and the MCP image |
 | `make service-binaries` | Cross-build the Go services that compose images use |
 | `make catalog-table` | Print the Provider Catalog as Markdown |
 | `make client` | Client dev server on port 5173 |
@@ -378,8 +357,7 @@ Opt-in tests, because they need infrastructure:
 | --- | --- |
 | `YARI_TEST_DATABASE_URL` | Database tests: RLS isolation, append-only logs, security definer functions, authorization inheritance, the API, the worker. Use the `yari_app` URL. |
 | `YARI_TEST_OWNER_DATABASE_URL` | The owner-role checks of the append-only triggers |
-| `YARI_TEST_DOCKER=1` | Hardened sandbox tests and the scripted agent in a real container. Needs `docker compose --profile agent up -d` and `make agent-image` |
-| `YARI_TEST_OPENHANDS=1` | The OpenHands runtime against the pinned agent server image |
+| `YARI_TEST_DOCKER=1` | Hardened sandbox tests, and OpenCode plus an organization harness in a real sandbox reached through the API terminal relay. Needs `make agent-image`; `YARI_TEST_BASE_IMAGE` picks the plain image for the organization harness |
 
 ## Code generation
 
@@ -401,7 +379,7 @@ Opt-in tests, because they need infrastructure:
 
 ## Roadmap
 
-1. **MVP**: the canvas, real Railway, Vercel and Supabase adapters, Edges, logs, rollback, governance, and the OpenHands agent with per-session sandboxes behind the LiteLLM gateway.
+1. **MVP**: the canvas, real Railway, Vercel and Supabase adapters, Edges, logs, rollback, governance, and the agent sessions (OpenCode, Claude Code, Codex, Gemini CLI or your own harness) in per-session sandboxes behind the LiteLLM gateway.
 2. More adapters by demand, starting with `s3compat` storage.
 3. Unified logs and metrics.
 4. Real push notifications and OIDC on desktop and mobile.

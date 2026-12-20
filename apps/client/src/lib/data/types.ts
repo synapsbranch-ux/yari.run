@@ -11,6 +11,8 @@ export type {
   Edge,
   Environment,
   Grant,
+  Harness,
+  HarnessProtocol,
   InjectedVariable,
   LogLine,
   Member,
@@ -28,7 +30,6 @@ export type {
   Risk,
   Role,
   RoleDefinition,
-  SandboxInfo,
   Scope,
   ScopeType,
   Service,
@@ -52,6 +53,8 @@ import type {
   Edge,
   Environment,
   Grant,
+  Harness,
+  HarnessProtocol,
   Member,
   ModelInfo,
   Organization,
@@ -124,8 +127,18 @@ export interface NotificationHandlers {
 
 export interface StartSessionInput {
   environmentId: string;
+  /** Optional first instruction, typed into the harness when it starts. */
   goal: string;
   model: string;
+  harness: string;
+}
+
+export interface CreateHarnessInput {
+  organizationId: string;
+  name: string;
+  image: string;
+  command: string[];
+  protocol: HarnessProtocol;
 }
 
 /**
@@ -221,7 +234,11 @@ export interface DataSource {
   listAgentSessions(environmentId?: string): Promise<AgentSession[]>;
   getAgentSession(sessionId: string): Promise<AgentSession>;
   startAgentSession(input: StartSessionInput): Promise<AgentSession>;
-  sendAgentMessage(sessionId: string, message: string): Promise<void>;
+  /** A websocket URL to the session terminal, valid for a minute. */
+  openTerminal(sessionId: string): Promise<string>;
+  listHarnesses(orgId: string): Promise<{ harnesses: Harness[]; defaultHarness: string }>;
+  createHarness(input: CreateHarnessInput): Promise<Harness>;
+  deleteHarness(harnessId: string): Promise<void>;
   stopAgentSession(sessionId: string): Promise<AgentSession>;
   /** Streams the step log of a session until the signal aborts or the stream ends. */
   watchAgentSession(sessionId: string, handlers: WatchHandlers, signal: AbortSignal): Promise<void>;

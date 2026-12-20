@@ -37,7 +37,9 @@
             class="flex items-center gap-3 rounded-xl border border-border bg-card p-3.5"
           >
             <div class="min-w-0 flex-1">
-              <p class="line-clamp-2 text-[13px] font-medium">{s.goal}</p>
+              <p class="line-clamp-2 text-[13px] font-medium">
+                {s.goal || `${s.harnessName || 'Agent'} session`}
+              </p>
               <p class="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span class={cn('size-1.5 rounded-full', DOT[s.status])}></span>
                 <span class="capitalize">{s.status.replace('_', ' ')}</span>

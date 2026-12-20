@@ -1,7 +1,6 @@
 package jobs
 
 import (
-	"io/fs"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,14 +19,13 @@ type Deps struct {
 	Registry *provider.Registry
 	Leases   PlanLeases
 
-	Config     config.Config
-	Sandboxes  sandbox.Manager
-	Gateway    ModelGateway
-	Runtime    agent.Runtime
-	Live       *LiveSessions
-	Prompt     string
-	SampleRepo fs.FS
-	SpendPoll  time.Duration
+	Config    config.Config
+	Sandboxes sandbox.Manager
+	Gateway   ModelGateway
+	Runtime   agent.Runtime
+	Live      *LiveSessions
+	Prompt    string
+	SpendPoll time.Duration
 }
 
 // NewWorkers registers every worker.
@@ -39,7 +37,7 @@ func NewWorkers(d Deps) (*river.Workers, error) {
 	if d.Sandboxes != nil {
 		if err := river.AddWorkerSafely(w, &SessionWorker{
 			Pool: d.Pool, Config: d.Config, Sandboxes: d.Sandboxes, Gateway: d.Gateway, Runtime: d.Runtime,
-			Live: d.Live, Prompt: d.Prompt, SampleRepo: d.SampleRepo, SpendPoll: d.SpendPoll,
+			Live: d.Live, Prompt: d.Prompt, SpendPoll: d.SpendPoll,
 		}); err != nil {
 			return nil, err
 		}

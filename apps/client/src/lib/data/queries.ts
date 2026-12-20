@@ -31,6 +31,7 @@ export const keys = {
   roles: ['roles'] as const,
   usage: (orgId: string) => ['usage', orgId] as const,
   models: ['models'] as const,
+  harnesses: (orgId: string) => ['harnesses', orgId] as const,
   sessions: (envId: string | undefined) => ['sessions', envId ?? 'all'] as const,
   session: (id: string) => ['session', id] as const
 };
@@ -186,6 +187,14 @@ export const modelsQuery = () =>
     queryKey: keys.models,
     queryFn: () => data.listModels(),
     staleTime: 5 * 60_000
+  }));
+
+export const harnessesQuery = (orgId: () => string | undefined) =>
+  createQuery(() => ({
+    queryKey: keys.harnesses(orgId() ?? ''),
+    queryFn: () => data.listHarnesses(orgId()!),
+    enabled: !!orgId(),
+    staleTime: 60_000
   }));
 
 export const sessionsQuery = (envId?: () => string | undefined) =>

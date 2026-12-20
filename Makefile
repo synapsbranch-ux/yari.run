@@ -16,7 +16,7 @@ endif
 # yari services started from make never see them.
 unexport ANTHROPIC_API_KEY OPENAI_API_KEY
 
-.PHONY: check hooks demo catalog-table service-binaries help setup up down migrate gen lint test build api broker worker mcp agent-image client desktop mobile
+.PHONY: check hooks catalog-table service-binaries help setup up down migrate gen lint test build api broker worker mcp agent-image client desktop mobile
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -24,7 +24,8 @@ help: ## List targets
 setup: ## Create .env, download Go modules, install JS dependencies
 	@echo ">> setup: creating .env if missing, downloading Go modules, installing pnpm workspace"
 	@test -f .env || sed -e "s|^YARI_BROKER_API_TOKEN=.*|YARI_BROKER_API_TOKEN=$$(openssl rand -hex 32)|" \
-		-e "s|^YARI_BROKER_WORKER_TOKEN=.*|YARI_BROKER_WORKER_TOKEN=$$(openssl rand -hex 32)|" .env.example > .env
+		-e "s|^YARI_BROKER_WORKER_TOKEN=.*|YARI_BROKER_WORKER_TOKEN=$$(openssl rand -hex 32)|" \
+		-e "s|^YARI_TERMINAL_SECRET=.*|YARI_TERMINAL_SECRET=$$(openssl rand -hex 32)|" .env.example > .env
 	go mod download
 	pnpm install
 
@@ -81,16 +82,12 @@ broker: ## Run the credential broker (creates the local Transit key first)
 	go run ./cmd/broker
 
 worker: ## Run the River worker (plan applies, agent sessions)
-	@echo ">> worker: River worker with agent runtime '$${YARI_AGENT_RUNTIME:-fake}'"
+	@echo ">> worker: River worker (plan applies, and agent sessions when LiteLLM is configured)"
 	go run ./cmd/worker
 
 mcp: ## Run the MCP server (talks only to the Connect API)
 	@echo ">> mcp: MCP server on $${YARI_MCP_ADDR:-:8090}"
 	go run ./cmd/mcp
-
-demo: ## Create a demo organization and watch the agent work (API and worker must be running)
-	@echo ">> demo: org, production environment, agent session"
-	./scripts/demo.sh
 
 catalog-table: ## Print the Provider Catalog as the Markdown table used in the README
 	@go run ./internal/provider/catalog/catalogdoc
@@ -99,10 +96,15 @@ service-binaries: ## Cross-build the Go services for the compose images (bin/lin
 	@echo ">> service-binaries: linux binaries for the yari-mcp container"
 	mkdir -p bin/linux
 	GOOS=linux CGO_ENABLED=0 go build -trimpath -o bin/linux/mcp ./cmd/mcp
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o bin/linux/yari-term ./cmd/yari-term
 
 agent-image: service-binaries ## Build the hardened agent sandbox image (yari-agent:dev) and the MCP image
-	@echo ">> agent-image: building yari-agent:dev from the pinned OpenHands agent server"
-	docker build -t yari-agent:dev agent/image
+	@echo ">> agent-image: staging the harnesses and yari-term, then building yari-agent:dev"
+	rm -rf agent/image/build && mkdir -p agent/image/build/harnesses
+	cp agent/image/harnesses/package.json agent/image/harnesses/package-lock.json agent/image/build/harnesses/
+	cd agent/image/build/harnesses && npm ci --os=linux --cpu=x64 --libc=glibc --no-audit --no-fund
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o agent/image/build/yari-term ./cmd/yari-term
+	docker build -t yari-agent:dev $(if $(AGENT_BASE_IMAGE),--build-arg BASE_IMAGE=$(AGENT_BASE_IMAGE)) agent/image
 	$(COMPOSE) --profile agent build yari-mcp
 
 client: ## Run the Svelte client dev server on :5173

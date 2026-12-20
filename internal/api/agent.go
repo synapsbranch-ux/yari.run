@@ -12,11 +12,13 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	yariv1 "github.com/synapsbranch-ux/yari.run/gen/yari/v1"
+	"github.com/synapsbranch-ux/yari.run/internal/agent/harness"
 	"github.com/synapsbranch-ux/yari.run/internal/authn"
 	"github.com/synapsbranch-ux/yari.run/internal/authz"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
 	"github.com/synapsbranch-ux/yari.run/internal/db/dbsqlc"
 	"github.com/synapsbranch-ux/yari.run/internal/jobs"
+	"github.com/synapsbranch-ux/yari.run/internal/termauth"
 )
 
 const (
@@ -53,8 +55,21 @@ func (s *Server) StartSession(ctx context.Context, req *connect.Request[yariv1.S
 		return nil, err
 	}
 	goal := strings.TrimSpace(req.Msg.Goal)
-	if goal == "" || len(goal) > maxGoalBytes {
-		return nil, invalid("goal must be 1 to %d bytes", maxGoalBytes)
+	if len(goal) > maxGoalBytes {
+		return nil, invalid("goal must be at most %d bytes", maxGoalBytes)
+	}
+	if err := termauth.CheckSecret(s.Config.TerminalSecret); err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("agent sessions are not configured on this server: %w", err))
+	}
+	harnessRef := req.Msg.Harness
+	if harnessRef == "" {
+		harnessRef = harness.Default
+	}
+	var customID uuid.UUID
+	if _, ok := harness.BuiltIn(harnessRef); !ok {
+		if customID, err = uuid.Parse(harnessRef); err != nil {
+			return nil, invalid("harness %q is not a built-in harness or an organization harness id (see ListHarnesses)", harnessRef)
+		}
 	}
 	model := req.Msg.Model
 	if model == "" {
@@ -111,12 +126,27 @@ func (s *Server) StartSession(ctx context.Context, req *connect.Request[yariv1.S
 			return err
 		}
 
+		runtime, harnessName, harnessID := harnessRef, "", uuid.NullUUID{}
+		if customID != uuid.Nil {
+			h, err := t.Q.GetHarness(ctx, customID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return connect.NewError(connect.CodeNotFound, errors.New("harness not found in this organization"))
+			}
+			if err != nil {
+				return err
+			}
+			runtime, harnessName, harnessID = harness.Custom, h.Name, uuid.NullUUID{UUID: h.ID, Valid: true}
+		} else {
+			b, _ := harness.BuiltIn(harnessRef)
+			harnessName = b.Name
+		}
+
 		ttl := s.Config.AgentSessionTTL
 		sessionID := db.NewID()
 		if sess, err = t.Q.CreateAgentSession(ctx, dbsqlc.CreateAgentSessionParams{
 			ID: sessionID, OrganizationID: t.Org, EnvironmentID: envID, AgentPrincipalID: agent.ID, StartedBy: t.P.ID,
-			Goal: goal, Runtime: s.Config.AgentRuntime, Model: model,
-			BudgetUsdMicros: int64(s.Config.AgentSessionBudget * 1_000_000), MaxIterations: int32(s.Config.AgentMaxIterations),
+			Goal: goal, Runtime: runtime, Model: model, HarnessID: harnessID, HarnessName: harnessName,
+			BudgetUsdMicros: int64(s.Config.AgentSessionBudget * 1_000_000),
 		}); err != nil {
 			return err
 		}
@@ -135,7 +165,7 @@ func (s *Server) StartSession(ctx context.Context, req *connect.Request[yariv1.S
 			return fmt.Errorf("enqueue session: %w", err)
 		}
 		return t.audit(ctx, "agent.session.create", scope, sessionID.String(),
-			map[string]any{"model": model, "runtime": sess.Runtime, "budget_usd_micros": sess.BudgetUsdMicros}, uuid.Nil, sessionID)
+			map[string]any{"model": model, "harness": harnessName, "budget_usd_micros": sess.BudgetUsdMicros}, uuid.Nil, sessionID)
 	})
 	if err != nil {
 		return nil, err
@@ -220,39 +250,6 @@ func (s *Server) ListSessions(ctx context.Context, req *connect.Request[yariv1.L
 		}
 	}
 	return connect.NewResponse(resp), nil
-}
-
-// SendMessage sends a follow-up instruction to a running session. Needs agent.run.
-func (s *Server) SendMessage(ctx context.Context, req *connect.Request[yariv1.SendMessageRequest]) (*connect.Response[yariv1.SendMessageResponse], error) {
-	id, err := parseID("session_id", req.Msg.SessionId)
-	if err != nil {
-		return nil, err
-	}
-	msg := strings.TrimSpace(req.Msg.Message)
-	if msg == "" || len(msg) > jobs.MaxMessageBytes {
-		return nil, invalid("message must be 1 to %d bytes", jobs.MaxMessageBytes)
-	}
-	err = s.findOrg(ctx, "session", func(ctx context.Context, t *tx) error {
-		sess, err := s.loadSession(ctx, t, id)
-		if err != nil {
-			return err
-		}
-		scope := envScope(sess.EnvironmentID)
-		if _, err := t.check(ctx, authz.AgentRun, scope); err != nil {
-			return err
-		}
-		if sess.Status != "running" {
-			return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("session is %s, messages can only be sent to a running session", sess.Status))
-		}
-		if err := jobs.Notify(ctx, t.Tx, jobs.Command{SessionID: id, Type: jobs.CommandSend, Message: msg}); err != nil {
-			return err
-		}
-		return t.audit(ctx, "agent.session.message", scope, id.String(), map[string]any{"bytes": len(msg)}, uuid.Nil, id)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&yariv1.SendMessageResponse{}), nil
 }
 
 // StopSession stops a session. A queued session stops at once; a running one is told to stop.

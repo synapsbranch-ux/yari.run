@@ -2,65 +2,39 @@
 #
 # yari agent sandbox image.
 #
-# Base: the OpenHands Software Agent SDK "agent server", pinned by tag AND digest.
-# Never use `latest`. To bump: pick a stable semver "-python" tag from
-# https://github.com/OpenHands/software-agent-sdk/pkgs/container/agent-server,
-# update both the tag and the digest (`docker buildx imagetools inspect <tag>`),
-# then re-run the hardening matrix in agent/image/README.md.
-FROM ghcr.io/openhands/agent-server:1.60.1-python@sha256:b43ee580c2177280c81cb807c9a559d7a14aa13b48dba5040132a6a637bb6d55
+# One image carries every built-in harness (OpenCode, Claude Code, Codex, Gemini CLI) exactly as
+# they ship, plus yari-term, the terminal server that runs the harness chosen for a session in a
+# real PTY. Nothing is downloaded while this image builds: `make agent-image` stages the harnesses
+# (npm ci from the committed lockfile, integrity checked) and the static yari-term binary into
+# build/ first. The sandbox has no internet at run time either.
+#
+# Base: the official Node image (Debian bookworm with git, curl, python3, gcc and make), pinned by
+# tag and digest. To bump: pick a tag at least a week old, update both, then re-run the checks in
+# README.md. BASE_IMAGE can point at a registry mirror that serves the same digest.
+ARG BASE_IMAGE=docker.io/library/node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+FROM ${BASE_IMAGE}
 
 USER root
-
-# Verified against the pinned base (see README.md): it already ships git, make, gcc,
-# g++, build-essential, curl, wget, jq, tmux, patch, ca-certificates, python3, uv and
-# node, so nothing is installed by default and this layer builds without network.
-# Extra packages for a given deployment can be added with
-#   --build-arg EXTRA_APT_PACKAGES="pkg-config unzip ripgrep"
-# (needs apt mirror access at build time).
-#
-# The base also puts the runtime user in the `sudo` group with passwordless sudo.
-# No session needs root, so remove sudo entirely (defence in depth on top of
-# `--security-opt no-new-privileges`). `purge` works offline.
-ARG EXTRA_APT_PACKAGES=""
+COPY build/harnesses/node_modules /opt/harnesses/node_modules
+COPY build/yari-term /usr/local/bin/yari-term
 RUN set -eux; \
-    command -v git make gcc g++ cc curl >/dev/null; \
-    test -f /etc/ssl/certs/ca-certificates.crt; \
-    if [ -n "${EXTRA_APT_PACKAGES}" ]; then \
-        apt-get update; \
-        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${EXTRA_APT_PACKAGES}; \
-        rm -rf /var/lib/apt/lists/*; \
-    fi; \
-    SUDO_FORCE_REMOVE=yes DEBIAN_FRONTEND=noninteractive apt-get purge -y --auto-remove sudo; \
-    if command -v sudo >/dev/null; then echo "sudo still present" >&2; exit 1; fi; \
-    (gpasswd -d openhands sudo || true)
+    for bin in opencode claude codex gemini; do ln -s /opt/harnesses/node_modules/.bin/$bin /usr/local/bin/$bin; done; \
+    ln -s "$(find /opt/harnesses/node_modules/@openai -path '*x86_64-unknown-linux-musl*' -name rg -type f | head -n1)" /usr/local/bin/rg; \
+    rg --version; opencode --version; claude --version; codex --version; gemini --version; \
+    install -d -o node -g node -m 0755 /workspace /workspace/project /workspace/home
 
-# Server configuration. None of these values are secrets.
-#   - Absolute state paths: the process working directory becomes /workspace below,
-#     and the server's defaults are relative to it.
-#   - VS Code and the browser preload are not used by yari sessions. The VS Code
-#     server would otherwise listen on 0.0.0.0:8001 with the session key as its
-#     connection token (visible in `ps`).
-#   - LITELLM_LOCAL_MODEL_COST_MAP avoids a start-up fetch from raw.githubusercontent.com
-#     (the sandbox has no internet).
-# The session API key is NOT baked: pass OH_SESSION_API_KEYS_0 at `docker run` time.
-ENV OH_CONVERSATIONS_PATH=/workspace/conversations \
-    OH_BASH_EVENTS_DIR=/workspace/bash_events \
-    OH_WORKSPACE_PATH=/workspace/project \
-    OH_ENABLE_VSCODE=false \
-    OH_PRELOAD_TOOLS=false \
-    LITELLM_LOCAL_MODEL_COST_MAP=True \
-    OPENHANDS_SUPPRESS_BANNER=1
+# Not secrets. HOME lives on the /workspace tmpfs because the root filesystem is read-only.
+# The harness gets the session model key and yari token from yari-term at start, never from here.
+ENV HOME=/workspace/home \
+    DISABLE_AUTOUPDATER=1 \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+    DISABLE_TELEMETRY=1 \
+    OPENCODE_DISABLE_AUTOUPDATE=true \
+    OPENCODE_DISABLE_LSP_DOWNLOAD=true \
+    NO_UPDATE_NOTIFIER=1 \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
 
-# /workspace is created (owned by the runtime user) by the base image; make sure the
-# state directories exist with the right owner so a fresh named volume inherits them.
-RUN install -d -o openhands -g openhands -m 0755 \
-        /workspace /workspace/project /workspace/conversations /workspace/bash_events
-
-USER openhands
-WORKDIR /workspace
+USER node
+WORKDIR /workspace/project
 EXPOSE 8000
-
-HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8000/health || exit 1
-
-# ENTRYPOINT is inherited: tini -- /usr/local/bin/openhands-agent-server (listens on 0.0.0.0:8000).
+ENTRYPOINT ["/usr/local/bin/yari-term", "-addr", ":8000"]

@@ -1,7 +1,7 @@
 // Package sandbox defines the isolated container an Agent Session runs in.
 //
-// One Sandbox per Agent Session, created by yari.run's own sandbox manager. The Sandbox runs the
-// OpenHands agent server; the worker drives it from outside. A Sandbox never receives a
+// One Sandbox per Agent Session, created by yari.run's own sandbox manager. The Sandbox runs
+// yari-term, which runs the session's harness in a real terminal. A Sandbox never receives a
 // long-lived credential and has no route to the internet.
 package sandbox
 
@@ -34,8 +34,10 @@ type Spec struct {
 	DiskMB        int
 	TTL           time.Duration
 	Network       NetworkPolicy
-	WritablePaths []string          // in addition to /workspace and /tmp, only what the agent server needs
+	WritablePaths []string          // in addition to /workspace and /tmp
 	Env           map[string]string // validated by ValidateEnv
+	// Entrypoint overrides the image entrypoint. Empty keeps the image's own.
+	Entrypoint []string
 }
 
 // ExecOptions controls a command run inside a Sandbox.
@@ -109,6 +111,15 @@ func (s Spec) WithDefaults() Spec {
 // repository is copied here.
 const ProjectDir = "/workspace/project"
 
-// AgentServerWritablePaths are the extra writable paths the OpenHands agent server needs on a
-// read-only root filesystem, besides /workspace and /tmp.
-var AgentServerWritablePaths = []string{"/home/openhands"}
+// InjectedTermPath is where the worker copies yari-term into a sandbox whose image does not
+// carry it (an organization harness image). /tmp is a tmpfs that allows exec.
+const InjectedTermPath = "/tmp/yari/yari-term"
+
+// InjectedTermEntrypoint waits for the injected yari-term and runs it. It needs /bin/sh.
+func InjectedTermEntrypoint() []string {
+	return []string{"/bin/sh", "-c", "until [ -x " + InjectedTermPath + " ]; do sleep 0.2; done; exec " + InjectedTermPath + " -addr :8000"}
+}
+
+// HomeDir is the home directory of the harness inside a Sandbox. It lives on the /workspace tmpfs
+// because the root filesystem is read-only; harnesses keep their configuration and state there.
+const HomeDir = "/workspace/home"

@@ -87,7 +87,7 @@ export function describeNotification(n: AppNotification, orgSlug: string): Notif
       };
     case 'session_ended':
       return {
-        title: 'OpenCode session ended',
+        title: 'Agent session ended',
         body: `Your session on ${n.where} ${sessionEnd[n.detail ?? ''] ?? 'ended'}.`,
         tone: n.detail === 'failed' ? 'error' : n.detail === 'succeeded' ? 'success' : 'info',
         toast: true,

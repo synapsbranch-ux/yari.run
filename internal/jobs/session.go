@@ -2,13 +2,11 @@ package jobs
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -20,12 +18,14 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/synapsbranch-ux/yari.run/internal/agent"
+	"github.com/synapsbranch-ux/yari.run/internal/agent/harness"
 	"github.com/synapsbranch-ux/yari.run/internal/audit"
 	"github.com/synapsbranch-ux/yari.run/internal/config"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
 	"github.com/synapsbranch-ux/yari.run/internal/db/dbsqlc"
 	"github.com/synapsbranch-ux/yari.run/internal/gateway"
 	"github.com/synapsbranch-ux/yari.run/internal/sandbox"
+	"github.com/synapsbranch-ux/yari.run/internal/termauth"
 )
 
 // ModelGateway is the part of the LiteLLM admin client the session job uses.
@@ -36,39 +36,38 @@ type ModelGateway interface {
 }
 
 // SessionWorker runs one Agent Session: it owns the sandbox, the model key and the step log, and
-// drives the harness through agent.Runtime. It contains no agent loop.
+// starts the chosen harness in the sandbox terminal through agent.Runtime. It contains no agent
+// loop: people work with the harness directly in its own terminal UI.
 type SessionWorker struct {
 	river.WorkerDefaults[RunAgentSessionArgs]
 
-	Pool       *pgxpool.Pool
-	Config     config.Config
-	Sandboxes  sandbox.Manager
-	Gateway    ModelGateway
-	Runtime    agent.Runtime
-	Live       *LiveSessions // registry the command listener dispatches to
-	Prompt     string        // system prompt
-	SampleRepo fs.FS         // copied into /workspace in dev; may be nil
+	Pool      *pgxpool.Pool
+	Config    config.Config
+	Sandboxes sandbox.Manager
+	Gateway   ModelGateway
+	Runtime   agent.Runtime
+	Live      *LiveSessions // registry the command listener dispatches to
+	Prompt    string        // yari.run operating rules for the harness
 	// SpendPoll is how often the budget is checked. Defaults to 5s.
 	SpendPoll time.Duration
 }
 
-// LiveSessions routes API commands (send, stop) to running sessions in this process.
+// LiveSessions routes API commands (stop) to running sessions in this process.
 type LiveSessions struct {
 	mu sync.Mutex
 	m  map[uuid.UUID]*liveSession
 }
 
 type liveSession struct {
-	messages chan string
-	stop     chan struct{}
-	once     sync.Once
+	stop chan struct{}
+	once sync.Once
 }
 
 // NewLiveSessions returns an empty registry.
 func NewLiveSessions() *LiveSessions { return &LiveSessions{m: map[uuid.UUID]*liveSession{}} }
 
 func (l *LiveSessions) add(id uuid.UUID) *liveSession {
-	ls := &liveSession{messages: make(chan string, 16), stop: make(chan struct{})}
+	ls := &liveSession{stop: make(chan struct{})}
 	l.mu.Lock()
 	l.m[id] = ls
 	l.mu.Unlock()
@@ -89,14 +88,7 @@ func (l *LiveSessions) Dispatch(c Command) {
 	if ls == nil {
 		return
 	}
-	switch c.Type {
-	case CommandSend:
-		select {
-		case ls.messages <- c.Message:
-		default:
-			slog.Warn("session inbox full, dropping message", "session", c.SessionID)
-		}
-	case CommandStop:
+	if c.Type == CommandStop {
 		ls.once.Do(func() { close(ls.stop) })
 	}
 }
@@ -170,23 +162,14 @@ type running struct {
 	sess     dbsqlc.AgentSession
 	mcpToken string
 
-	key      gateway.SessionKey
-	sb       sandbox.Sandbox
-	redact   *agent.Redactor
-	result   outcome
-	lastPlan uuid.UUID
+	key    gateway.SessionKey
+	sb     sandbox.Sandbox
+	redact *agent.Redactor
+	result outcome
 }
 
 func (s *running) tenant(ctx context.Context, fn func(ctx context.Context, q *dbsqlc.Queries) error) error {
 	return db.WithTenant(ctx, s.w.Pool, s.org, func(ctx context.Context, tx pgx.Tx) error { return fn(ctx, dbsqlc.New(tx)) })
-}
-
-func newSecret(prefix string) (string, error) {
-	b := make([]byte, 24)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return prefix + base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 func (s *running) step(ctx context.Context, in audit.StepInput) error {
@@ -210,17 +193,22 @@ func (s *running) run(ctx context.Context) error {
 	}
 	budget := float64(s.sess.BudgetUsdMicros) / 1e6
 
+	h, err := s.harness(ctx)
+	if err != nil {
+		return err
+	}
+	sandboxKey, err := termauth.SandboxKey(w.Config.TerminalSecret, s.sid)
+	if err != nil {
+		return err
+	}
+
 	// 1. Model key: one per session, one model, a budget, an expiry. Only its alias is stored.
 	key, err := w.Gateway.CreateSessionKey(ctx, s.sid.String(), s.sess.Model, budget, ttl)
 	if err != nil {
 		return fmt.Errorf("create the session model key: %w", err)
 	}
 	s.key = key
-	agentKey, err := newSecret(sandbox.SessionKeyPrefix)
-	if err != nil {
-		return err
-	}
-	s.redact = agent.NewRedactor(agentKey, key.Key, s.mcpToken)
+	s.redact = agent.NewRedactor(sandboxKey, key.Key, s.mcpToken)
 
 	if err := s.tenant(ctx, func(ctx context.Context, q *dbsqlc.Queries) error {
 		if _, err := q.MarkAgentSessionRunning(ctx, dbsqlc.MarkAgentSessionRunningParams{ID: s.sid, GatewayKeyAlias: pgText(key.Alias)}); err != nil {
@@ -228,63 +216,57 @@ func (s *running) run(ctx context.Context) error {
 		}
 		return audit.Record(ctx, q, audit.Event{OrganizationID: s.org, PrincipalID: s.sess.StartedBy, Action: "agent.session.started",
 			ScopeType: "environment", ScopeID: s.sess.EnvironmentID, Target: s.sid.String(), AgentSessionID: s.sid,
-			Metadata: map[string]any{"model": s.sess.Model, "runtime": w.Runtime.Name(), "budget_usd": budget}})
+			Metadata: map[string]any{"model": s.sess.Model, "harness": h.Name, "budget_usd": budget}})
 	}); err != nil {
 		return err
 	}
 
-	// 2. Sandbox, with the only secret it may hold: the agent server session key.
-	sb, err := w.Sandboxes.Create(ctx, sandbox.Spec{
+	// 2. Sandbox, with the only secret it may hold as environment: the sandbox key.
+	spec := sandbox.Spec{
 		SessionID: s.sid.String(), Image: w.Config.AgentImage, TTL: ttl + 5*time.Minute,
-		Network: sandbox.NetworkAgentEgress, WritablePaths: sandbox.AgentServerWritablePaths, Env: map[string]string{sandbox.AgentServerKeyEnv: agentKey},
-	})
+		Network: sandbox.NetworkAgentEgress, Env: map[string]string{sandbox.SandboxKeyEnv: sandboxKey},
+	}
+	if !h.BuiltIn {
+		spec.Image = h.Image
+		spec.Entrypoint = sandbox.InjectedTermEntrypoint()
+	}
+	sb, err := w.Sandboxes.Create(ctx, spec)
 	if err != nil {
 		return fmt.Errorf("create the sandbox: %w", err)
 	}
 	s.sb = sb
+	if !h.BuiltIn {
+		if err := s.injectTerm(ctx, sb); err != nil {
+			return err
+		}
+	}
 	if err := s.tenant(ctx, func(ctx context.Context, q *dbsqlc.Queries) error {
-		return q.SetAgentSessionSandbox(ctx, dbsqlc.SetAgentSessionSandboxParams{ID: s.sid, SandboxID: pgText(sb.ID())})
+		return q.SetAgentSessionSandbox(ctx, dbsqlc.SetAgentSessionSandboxParams{ID: s.sid, SandboxID: pgText(sb.ID()), SandboxEndpoint: pgText(sb.Endpoint())})
 	}); err != nil {
 		return err
 	}
-	if w.Config.IsDev() && w.SampleRepo != nil {
-		if err := copyTree(ctx, sb, w.SampleRepo, sandbox.ProjectDir); err != nil {
-			return fmt.Errorf("copy the sample repo: %w", err)
-		}
-	}
 
-	// 3. Start the harness.
+	// 3. Start the harness in the sandbox terminal.
 	runCtx, cancel := context.WithTimeout(ctx, ttl)
 	defer cancel()
-	spec := agent.SessionSpec{
-		SessionID: s.sid.String(), EnvironmentID: s.sess.EnvironmentID.String(), Goal: s.sess.Goal, SystemPrompt: w.Prompt, Model: s.sess.Model,
+	r, err := w.Runtime.Start(runCtx, agent.SessionSpec{
+		SessionID: s.sid.String(), EnvironmentID: s.sess.EnvironmentID.String(), Goal: s.sess.Goal, Rules: w.Prompt, Model: s.sess.Model,
 		LLMBaseURL: w.Config.LLMBaseURL, LLMKey: key.Key, MCPURL: w.Config.MCPURL, MCPToken: s.mcpToken,
-		AgentServerKey: agentKey, MaxIterations: int(s.sess.MaxIterations),
-	}
-	r, err := w.Runtime.Start(runCtx, spec, sb)
+		SandboxKey: sandboxKey, Harness: h,
+	}, sb)
 	if err != nil {
-		return fmt.Errorf("start the agent: %w", err)
-	}
-	if c, ok := r.(interface{ ConversationID() string }); ok && c.ConversationID() != "" {
-		_ = s.tenant(ctx, func(ctx context.Context, q *dbsqlc.Queries) error {
-			return q.SetAgentSessionConversation(ctx, dbsqlc.SetAgentSessionConversationParams{ID: s.sid, ExternalConversationID: pgText(c.ConversationID())})
-		})
+		return fmt.Errorf("start %s: %w", h.Name, err)
 	}
 
-	// 4. Consume events. This is the only writer of the step log.
+	// 4. Wait for the harness to end, a stop, the budget or the time limit. The worker is the only
+	// writer of lifecycle steps; plan steps come from the API.
 	poll := w.SpendPoll
 	if poll <= 0 {
 		poll = 5 * time.Second
 	}
 	spendTick := time.NewTicker(poll)
 	defer spendTick.Stop()
-	var (
-		actions    int
-		stopped    bool
-		budgetGone bool
-		iterLimit  bool
-		stopping   bool
-	)
+	var stopped, budgetGone, stopping bool
 	stopRun := func() {
 		if !stopping {
 			stopping = true
@@ -299,31 +281,13 @@ loop:
 			if !ok {
 				break loop
 			}
-			in := s.classify(ctx, ev)
-			if err := s.step(ctx, in); err != nil {
+			if err := s.step(ctx, s.classify(ev)); err != nil {
 				slog.Error("append step", "session", s.sid, "error", err)
-			}
-			if in.PlanID != uuid.Nil {
-				s.lastPlan = in.PlanID
-			}
-			if ev.Kind == agent.EventAction {
-				actions++
-				if s.sess.MaxIterations > 0 && actions > int(s.sess.MaxIterations) && !iterLimit {
-					iterLimit = true
-					_ = s.step(ctx, audit.StepInput{Kind: "guardrail", Location: "none", Summary: fmt.Sprintf("iteration limit of %d reached, stopping", s.sess.MaxIterations), RawEvent: []byte(`{"guardrail":"iteration-limit"}`)})
-					stopRun()
-				}
 			}
 			if ev.Kind == agent.EventError && gateway.IsBudgetExhausted(ev.Summary) && !budgetGone {
 				budgetGone = true
 				stopRun()
 			}
-		case msg := <-live.messages:
-			if err := r.Send(ctx, msg); err != nil {
-				slog.Warn("send to agent", "session", s.sid, "error", err)
-				continue
-			}
-			_ = s.step(ctx, audit.StepInput{Kind: "message", Location: "none", Summary: "follow-up from a person: " + msg, RawEvent: mustJSON(map[string]any{"role": "user", "content": msg})})
 		case <-live.stop:
 			stopped = true
 			stopRun()
@@ -345,15 +309,13 @@ loop:
 	case budgetGone:
 		_ = s.step(ctx, audit.StepInput{Kind: "guardrail", Location: "none", Summary: "budget exhausted: the model gateway refuses further calls", RawEvent: []byte(`{"guardrail":"budget"}`)})
 		s.result = outcome{"failed", "budget exhausted"}
-	case iterLimit:
-		s.result = outcome{"failed", "iteration limit reached"}
 	case stopped:
 		s.result = outcome{"stopped", "stopped by a person"}
 	case errors.Is(runCtx.Err(), context.DeadlineExceeded):
 		_ = s.step(ctx, audit.StepInput{Kind: "guardrail", Location: "none", Summary: "session time limit reached", RawEvent: []byte(`{"guardrail":"ttl"}`)})
 		s.result = outcome{"failed", "time limit reached"}
 	case runErr != nil:
-		_ = s.step(ctx, audit.StepInput{Kind: "error", Location: "none", Summary: "agent failed: " + runErr.Error(), RawEvent: mustJSON(map[string]any{"error": runErr.Error()})})
+		_ = s.step(ctx, audit.StepInput{Kind: "error", Location: "none", Summary: runErr.Error(), RawEvent: mustJSON(map[string]any{"error": runErr.Error()})})
 		s.result = outcome{"failed", runErr.Error()}
 	default:
 		s.result = outcome{"succeeded", ""}
@@ -364,64 +326,65 @@ loop:
 	return nil
 }
 
+// harness resolves the session's harness: a built-in one, or the organization harness it names.
+func (s *running) harness(ctx context.Context) (harness.Harness, error) {
+	if s.sess.Runtime != harness.Custom {
+		h, ok := harness.BuiltIn(s.sess.Runtime)
+		if !ok {
+			return harness.Harness{}, fmt.Errorf("unknown harness %q", s.sess.Runtime)
+		}
+		return h, nil
+	}
+	if !s.sess.HarnessID.Valid {
+		return harness.Harness{}, fmt.Errorf("the harness %q was removed", s.sess.HarnessName)
+	}
+	var row dbsqlc.Harness
+	if err := s.tenant(ctx, func(ctx context.Context, q *dbsqlc.Queries) error {
+		var err error
+		row, err = q.GetHarness(ctx, s.sess.HarnessID.UUID)
+		return err
+	}); err != nil {
+		return harness.Harness{}, fmt.Errorf("load the harness %q: %w", s.sess.HarnessName, err)
+	}
+	return harness.Harness{ID: row.ID.String(), Name: row.Name, Image: row.Image, Command: row.Command, Protocol: harness.Protocol(row.Protocol)}, nil
+}
+
+// injectTerm copies yari-term into a sandbox that runs an organization harness image. The
+// container's entrypoint waits for it and then runs it.
+func (s *running) injectTerm(ctx context.Context, sb sandbox.Sandbox) error {
+	bin, err := os.ReadFile(s.w.Config.TermBinary)
+	if err != nil {
+		return fmt.Errorf("read the yari-term binary (build it with make service-binaries): %w", err)
+	}
+	part := sandbox.InjectedTermPath + ".part"
+	if err := sb.WriteFile(ctx, part, bin); err != nil {
+		return fmt.Errorf("copy yari-term into the sandbox: %w", err)
+	}
+	res, err := sb.Exec(ctx, []string{"sh", "-c", `chmod 0755 "$1" && mv "$1" "$2"`, "sh", part, sandbox.InjectedTermPath}, sandbox.ExecOptions{Dir: "/", Timeout: 30 * time.Second})
+	if err != nil || res.ExitCode != 0 {
+		return fmt.Errorf("install yari-term in the sandbox: %v %s", err, strings.TrimSpace(res.Stderr))
+	}
+	return nil
+}
+
 // pendingPlan reports whether the session's last plan is waiting for approval.
 func (s *running) pendingPlan(ctx context.Context) bool {
-	if s.lastPlan == uuid.Nil {
-		return false
-	}
 	pending := false
 	_ = s.tenant(ctx, func(ctx context.Context, q *dbsqlc.Queries) error {
-		p, err := q.GetPlan(ctx, s.lastPlan)
-		pending = err == nil && p.Status == "pending_approval"
+		n, err := q.CountSessionPlansPendingApproval(ctx, uuid.NullUUID{UUID: s.sid, Valid: true})
+		pending = err == nil && n > 0
 		return nil
 	})
 	return pending
 }
 
-// classify maps a harness event to a step, redacting secrets and linking plans.
-func (s *running) classify(ctx context.Context, ev agent.Event) audit.StepInput {
-	kind := string(ev.Kind)
-	if ev.Kind == agent.EventObservation && strings.Contains(ev.Summary, "guardrail: ") {
-		kind = "guardrail" // a guardrail refused the tool call
-	}
+// classify maps a runtime event to a step.
+func (s *running) classify(ev agent.Event) audit.StepInput {
 	loc := ev.Location
 	if loc == "" {
 		loc = agent.LocationNone
 	}
-	in := audit.StepInput{Kind: kind, Tool: ev.Tool, Location: loc, Summary: ev.Summary, RawEvent: ev.Raw, ExternalEventID: ev.ExternalID}
-	if strings.HasPrefix(ev.Tool, "plan.") && ev.Kind == agent.EventObservation {
-		if id := planIDFrom(ev.Raw); id != uuid.Nil {
-			in.PlanID = id
-			// Only link plans of this organization.
-			ok := false
-			_ = s.tenant(ctx, func(ctx context.Context, q *dbsqlc.Queries) error {
-				_, err := q.GetPlan(ctx, id)
-				ok = err == nil
-				return nil
-			})
-			if !ok {
-				in.PlanID = uuid.Nil
-			}
-		}
-	}
-	return in
-}
-
-func planIDFrom(raw json.RawMessage) uuid.UUID {
-	var outer struct {
-		Result string `json:"result"`
-	}
-	if json.Unmarshal(raw, &outer) != nil || outer.Result == "" {
-		return uuid.Nil
-	}
-	var inner struct {
-		PlanID string `json:"plan_id"`
-	}
-	if json.Unmarshal([]byte(outer.Result), &inner) != nil {
-		return uuid.Nil
-	}
-	id, _ := uuid.Parse(inner.PlanID)
-	return id
+	return audit.StepInput{Kind: string(ev.Kind), Tool: ev.Tool, Location: loc, Summary: ev.Summary, RawEvent: ev.Raw, ExternalEventID: ev.ExternalID}
 }
 
 // cleanup always destroys the sandbox, revokes the model key and the session token, records the
@@ -463,19 +426,6 @@ func (s *running) cleanup() {
 
 // sessionTokenLabel must match api.SessionTokenLabel. It is duplicated to keep jobs free of an api import.
 func sessionTokenLabel(session uuid.UUID) string { return "agent-session:" + session.String() }
-
-func copyTree(ctx context.Context, sb sandbox.Sandbox, fsys fs.FS, dest string) error {
-	return fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		data, err := fs.ReadFile(fsys, path)
-		if err != nil {
-			return err
-		}
-		return sb.WriteFile(ctx, dest+"/"+path, data)
-	})
-}
 
 func mustJSON(v any) json.RawMessage {
 	b, _ := json.Marshal(v)

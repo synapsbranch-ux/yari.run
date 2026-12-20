@@ -57,6 +57,8 @@ M1 does not depend on any of these and proceeds now.
 ### 2026-12-20
 - Sami's review: keep the workbench, make it easier and less crowded, replace orange on black with a dark theme like Supabase's, allow more themes (D-029). Done: theme registry with Dark (default, green accent), Midnight and Light; quieter side bar, status bar and canvas.
 - Next, from the same review: the agent sandbox as a real terminal with a choice of harness (OpenCode by default, Claude Code, Codex and others), and more provider integrations.
+- Agent sessions now run in a real terminal with a choice of harness (D-030). OpenCode (default), Claude Code, Codex and Gemini CLI ship in the agent image; organizations add their own in Settings. The workbench Agent panel shows the harness's own TUI over an audited API relay. Checked: each built-in harness starts offline in a hardened sandbox; in the browser, OpenCode's TUI runs in the panel and takes typing, in dark and light themes; `YARI_TEST_DOCKER` tests attach through the relay. Real model runs wait for P5 and P7.
+- Official logos for providers and harnesses (48 of 53 providers; Aiven, Confluent, Tigris, Northflank and CloudAMQP still missing because their sites are blocked here).
 
 ## Milestones
 

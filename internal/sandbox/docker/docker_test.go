@@ -159,8 +159,8 @@ func TestEnvValidationRejectsPlantedCredentials(t *testing.T) {
 	require.Empty(t, list.Items, "no container is created when validation fails")
 
 	// The agent server key is the one allowed secret.
-	sb := create(t, m, image, "itest-env-ok", sandbox.Spec{Env: map[string]string{sandbox.AgentServerKeyEnv: sandbox.SessionKeyPrefix + "abcdefghijklmnopqrstuvwx"}})
-	require.Contains(t, run(t, sb, "env").Stdout, sandbox.AgentServerKeyEnv+"=")
+	sb := create(t, m, image, "itest-env-ok", sandbox.Spec{Env: map[string]string{sandbox.SandboxKeyEnv: sandbox.SessionKeyPrefix + "abcdefghijklmnopqrstuvwx"}})
+	require.Contains(t, run(t, sb, "env").Stdout, sandbox.SandboxKeyEnv+"=")
 }
 
 func TestRootImagesAreRefused(t *testing.T) {

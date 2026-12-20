@@ -12,10 +12,11 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file yari/v1/agent.proto.
  */
 export const file_yari_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChN5YXJpL3YxL2FnZW50LnByb3RvEgd5YXJpLnYxIuIDCgxBZ2VudFNlc3Npb24SCgoCaWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhYKDmVudmlyb25tZW50X2lkGAMgASgJEhoKEmFnZW50X3ByaW5jaXBhbF9pZBgEIAEoCRISCgpzdGFydGVkX2J5GAUgASgJEgwKBGdvYWwYBiABKAkSDwoHcnVudGltZRgHIAEoCRINCgVtb2RlbBgIIAEoCRImCgZzdGF0dXMYCSABKA4yFi55YXJpLnYxLlNlc3Npb25TdGF0dXMSEgoKc2FuZGJveF9pZBgKIAEoCRIgChhleHRlcm5hbF9jb252ZXJzYXRpb25faWQYCyABKAkSGQoRYnVkZ2V0X3VzZF9taWNyb3MYDCABKAMSGAoQc3BlbmRfdXNkX21pY3JvcxgNIAEoAxIWCg5tYXhfaXRlcmF0aW9ucxgOIAEoBRIuCgpzdGFydGVkX2F0GA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRlZF9hdBgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY3JlYXRlZF9hdBgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi+gEKCUFnZW50U3RlcBIKCgJpZBgBIAEoAxISCgpzZXNzaW9uX2lkGAIgASgJEgsKA3NlcRgDIAEoBRIfCgRraW5kGAQgASgOMhEueWFyaS52MS5TdGVwS2luZBIMCgR0b29sGAUgASgJEicKCGxvY2F0aW9uGAYgASgOMhUueWFyaS52MS5TdGVwTG9jYXRpb24SDwoHc3VtbWFyeRgHIAEoCRIWCg5yYXdfZXZlbnRfanNvbhgIIAEoCRIPCgdwbGFuX2lkGAkgASgJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkIKCU1vZGVsSW5mbxINCgVhbGlhcxgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkSEAoIcHJvdmlkZXIYAyABKAkiSgoTU3RhcnRTZXNzaW9uUmVxdWVzdBIWCg5lbnZpcm9ubWVudF9pZBgBIAEoCRIMCgRnb2FsGAIgASgJEg0KBW1vZGVsGAMgASgJIj4KFFN0YXJ0U2Vzc2lvblJlc3BvbnNlEiYKB3Nlc3Npb24YASABKAsyFS55YXJpLnYxLkFnZW50U2Vzc2lvbiInChFHZXRTZXNzaW9uUmVxdWVzdBISCgpzZXNzaW9uX2lkGAEgASgJIjwKEkdldFNlc3Npb25SZXNwb25zZRImCgdzZXNzaW9uGAEgASgLMhUueWFyaS52MS5BZ2VudFNlc3Npb24iQAoTTGlzdFNlc3Npb25zUmVxdWVzdBIWCg5lbnZpcm9ubWVudF9pZBgBIAEoCRIRCglwYWdlX3NpemUYAiABKAUiPwoUTGlzdFNlc3Npb25zUmVzcG9uc2USJwoIc2Vzc2lvbnMYASADKAsyFS55YXJpLnYxLkFnZW50U2Vzc2lvbiI5ChJTZW5kTWVzc2FnZVJlcXVlc3QSEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdtZXNzYWdlGAIgASgJIhUKE1NlbmRNZXNzYWdlUmVzcG9uc2UiKAoSU3RvcFNlc3Npb25SZXF1ZXN0EhIKCnNlc3Npb25faWQYASABKAkiPQoTU3RvcFNlc3Npb25SZXNwb25zZRImCgdzZXNzaW9uGAEgASgLMhUueWFyaS52MS5BZ2VudFNlc3Npb24iEwoRTGlzdE1vZGVsc1JlcXVlc3QiOAoSTGlzdE1vZGVsc1Jlc3BvbnNlEiIKBm1vZGVscxgBIAMoCzISLnlhcmkudjEuTW9kZWxJbmZvIjwKE1dhdGNoU2Vzc2lvblJlcXVlc3QSEgoKc2Vzc2lvbl9pZBgBIAEoCRIRCglhZnRlcl9zZXEYAiABKAUiYAoUV2F0Y2hTZXNzaW9uUmVzcG9uc2USIAoEc3RlcBgBIAEoCzISLnlhcmkudjEuQWdlbnRTdGVwEiYKBnN0YXR1cxgCIAEoDjIWLnlhcmkudjEuU2Vzc2lvblN0YXR1cyrgAQoNU2Vzc2lvblN0YXR1cxIeChpTRVNTSU9OX1NUQVRVU19VTlNQRUNJRklFRBAAEhkKFVNFU1NJT05fU1RBVFVTX1FVRVVFRBABEhoKFlNFU1NJT05fU1RBVFVTX1JVTk5JTkcQAhIjCh9TRVNTSU9OX1NUQVRVU19XQUlUSU5HX0FQUFJPVkFMEAMSHAoYU0VTU0lPTl9TVEFUVVNfU1VDQ0VFREVEEAQSGQoVU0VTU0lPTl9TVEFUVVNfRkFJTEVEEAUSGgoWU0VTU0lPTl9TVEFUVVNfU1RPUFBFRBAGKrEBCghTdGVwS2luZBIZChVTVEVQX0tJTkRfVU5TUEVDSUZJRUQQABIVChFTVEVQX0tJTkRfTUVTU0FHRRABEhQKEFNURVBfS0lORF9BQ1RJT04QAhIZChVTVEVQX0tJTkRfT0JTRVJWQVRJT04QAxITCg9TVEVQX0tJTkRfRVJST1IQBBIXChNTVEVQX0tJTkRfR1VBUkRSQUlMEAUSFAoQU1RFUF9LSU5EX1NUQVRVUxAGKngKDFN0ZXBMb2NhdGlvbhIdChlTVEVQX0xPQ0FUSU9OX1VOU1BFQ0lGSUVEEAASGQoVU1RFUF9MT0NBVElPTl9TQU5EQk9YEAESFgoSU1RFUF9MT0NBVElPTl9ZQVJJEAISFgoSU1RFUF9MT0NBVElPTl9OT05FEAMymQQKDEFnZW50U2VydmljZRJLCgxTdGFydFNlc3Npb24SHC55YXJpLnYxLlN0YXJ0U2Vzc2lvblJlcXVlc3QaHS55YXJpLnYxLlN0YXJ0U2Vzc2lvblJlc3BvbnNlEkUKCkdldFNlc3Npb24SGi55YXJpLnYxLkdldFNlc3Npb25SZXF1ZXN0GhsueWFyaS52MS5HZXRTZXNzaW9uUmVzcG9uc2USSwoMTGlzdFNlc3Npb25zEhwueWFyaS52MS5MaXN0U2Vzc2lvbnNSZXF1ZXN0Gh0ueWFyaS52MS5MaXN0U2Vzc2lvbnNSZXNwb25zZRJICgtTZW5kTWVzc2FnZRIbLnlhcmkudjEuU2VuZE1lc3NhZ2VSZXF1ZXN0GhwueWFyaS52MS5TZW5kTWVzc2FnZVJlc3BvbnNlEkgKC1N0b3BTZXNzaW9uEhsueWFyaS52MS5TdG9wU2Vzc2lvblJlcXVlc3QaHC55YXJpLnYxLlN0b3BTZXNzaW9uUmVzcG9uc2USRQoKTGlzdE1vZGVscxIaLnlhcmkudjEuTGlzdE1vZGVsc1JlcXVlc3QaGy55YXJpLnYxLkxpc3RNb2RlbHNSZXNwb25zZRJNCgxXYXRjaFNlc3Npb24SHC55YXJpLnYxLldhdGNoU2Vzc2lvblJlcXVlc3QaHS55YXJpLnYxLldhdGNoU2Vzc2lvblJlc3BvbnNlMAFCjgEKC2NvbS55YXJpLnYxQgpBZ2VudFByb3RvUAFaNmdpdGh1Yi5jb20vc3luYXBzYnJhbmNoLXV4L3lhcmkucnVuL2dlbi95YXJpL3YxO3lhcml2MaICA1lYWKoCB1lhcmkuVjHKAgdZYXJpXFYx4gITWWFyaVxWMVxHUEJNZXRhZGF0YeoCCFlhcmk6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChN5YXJpL3YxL2FnZW50LnByb3RvEgd5YXJpLnYxIokECgxBZ2VudFNlc3Npb24SCgoCaWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhYKDmVudmlyb25tZW50X2lkGAMgASgJEhoKEmFnZW50X3ByaW5jaXBhbF9pZBgEIAEoCRISCgpzdGFydGVkX2J5GAUgASgJEgwKBGdvYWwYBiABKAkSDwoHcnVudGltZRgHIAEoCRINCgVtb2RlbBgIIAEoCRImCgZzdGF0dXMYCSABKA4yFi55YXJpLnYxLlNlc3Npb25TdGF0dXMSEgoKc2FuZGJveF9pZBgKIAEoCRIgChhleHRlcm5hbF9jb252ZXJzYXRpb25faWQYCyABKAkSGQoRYnVkZ2V0X3VzZF9taWNyb3MYDCABKAMSGAoQc3BlbmRfdXNkX21pY3JvcxgNIAEoAxIWCg5tYXhfaXRlcmF0aW9ucxgOIAEoBRIuCgpzdGFydGVkX2F0GA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRlZF9hdBgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY3JlYXRlZF9hdBgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHaGFybmVzcxgSIAEoCRIUCgxoYXJuZXNzX25hbWUYEyABKAki2gEKB0hhcm5lc3MSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghidWlsdF9pbhgEIAEoCBINCgVpbWFnZRgFIAEoCRIPCgdjb21tYW5kGAYgAygJEioKCHByb3RvY29sGAcgASgOMhgueWFyaS52MS5IYXJuZXNzUHJvdG9jb2wSEgoKY3JlYXRlZF9ieRgIIAEoCRIuCgpjcmVhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCL6AQoJQWdlbnRTdGVwEgoKAmlkGAEgASgDEhIKCnNlc3Npb25faWQYAiABKAkSCwoDc2VxGAMgASgFEh8KBGtpbmQYBCABKA4yES55YXJpLnYxLlN0ZXBLaW5kEgwKBHRvb2wYBSABKAkSJwoIbG9jYXRpb24YBiABKA4yFS55YXJpLnYxLlN0ZXBMb2NhdGlvbhIPCgdzdW1tYXJ5GAcgASgJEhYKDnJhd19ldmVudF9qc29uGAggASgJEg8KB3BsYW5faWQYCSABKAkSLgoKY3JlYXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQgoJTW9kZWxJbmZvEg0KBWFsaWFzGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIQCghwcm92aWRlchgDIAEoCSJbChNTdGFydFNlc3Npb25SZXF1ZXN0EhYKDmVudmlyb25tZW50X2lkGAEgASgJEgwKBGdvYWwYAiABKAkSDQoFbW9kZWwYAyABKAkSDwoHaGFybmVzcxgEIAEoCSI+ChRTdGFydFNlc3Npb25SZXNwb25zZRImCgdzZXNzaW9uGAEgASgLMhUueWFyaS52MS5BZ2VudFNlc3Npb24iJwoRR2V0U2Vzc2lvblJlcXVlc3QSEgoKc2Vzc2lvbl9pZBgBIAEoCSI8ChJHZXRTZXNzaW9uUmVzcG9uc2USJgoHc2Vzc2lvbhgBIAEoCzIVLnlhcmkudjEuQWdlbnRTZXNzaW9uIkAKE0xpc3RTZXNzaW9uc1JlcXVlc3QSFgoOZW52aXJvbm1lbnRfaWQYASABKAkSEQoJcGFnZV9zaXplGAIgASgFIj8KFExpc3RTZXNzaW9uc1Jlc3BvbnNlEicKCHNlc3Npb25zGAEgAygLMhUueWFyaS52MS5BZ2VudFNlc3Npb24iKAoSU3RvcFNlc3Npb25SZXF1ZXN0EhIKCnNlc3Npb25faWQYASABKAkiPQoTU3RvcFNlc3Npb25SZXNwb25zZRImCgdzZXNzaW9uGAEgASgLMhUueWFyaS52MS5BZ2VudFNlc3Npb24iLwoUTGlzdEhhcm5lc3Nlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJIlUKFUxpc3RIYXJuZXNzZXNSZXNwb25zZRIjCgloYXJuZXNzZXMYASADKAsyEC55YXJpLnYxLkhhcm5lc3MSFwoPZGVmYXVsdF9oYXJuZXNzGAIgASgJIokBChRDcmVhdGVIYXJuZXNzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVpbWFnZRgDIAEoCRIPCgdjb21tYW5kGAQgAygJEioKCHByb3RvY29sGAUgASgOMhgueWFyaS52MS5IYXJuZXNzUHJvdG9jb2wiOgoVQ3JlYXRlSGFybmVzc1Jlc3BvbnNlEiEKB2hhcm5lc3MYASABKAsyEC55YXJpLnYxLkhhcm5lc3MiKgoURGVsZXRlSGFybmVzc1JlcXVlc3QSEgoKaGFybmVzc19pZBgBIAEoCSIXChVEZWxldGVIYXJuZXNzUmVzcG9uc2UiKQoTT3BlblRlcm1pbmFsUmVxdWVzdBISCgpzZXNzaW9uX2lkGAEgASgJIlQKFE9wZW5UZXJtaW5hbFJlc3BvbnNlEgwKBHBhdGgYASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiEwoRTGlzdE1vZGVsc1JlcXVlc3QiOAoSTGlzdE1vZGVsc1Jlc3BvbnNlEiIKBm1vZGVscxgBIAMoCzISLnlhcmkudjEuTW9kZWxJbmZvIjwKE1dhdGNoU2Vzc2lvblJlcXVlc3QSEgoKc2Vzc2lvbl9pZBgBIAEoCRIRCglhZnRlcl9zZXEYAiABKAUiYAoUV2F0Y2hTZXNzaW9uUmVzcG9uc2USIAoEc3RlcBgBIAEoCzISLnlhcmkudjEuQWdlbnRTdGVwEiYKBnN0YXR1cxgCIAEoDjIWLnlhcmkudjEuU2Vzc2lvblN0YXR1cyrgAQoNU2Vzc2lvblN0YXR1cxIeChpTRVNTSU9OX1NUQVRVU19VTlNQRUNJRklFRBAAEhkKFVNFU1NJT05fU1RBVFVTX1FVRVVFRBABEhoKFlNFU1NJT05fU1RBVFVTX1JVTk5JTkcQAhIjCh9TRVNTSU9OX1NUQVRVU19XQUlUSU5HX0FQUFJPVkFMEAMSHAoYU0VTU0lPTl9TVEFUVVNfU1VDQ0VFREVEEAQSGQoVU0VTU0lPTl9TVEFUVVNfRkFJTEVEEAUSGgoWU0VTU0lPTl9TVEFUVVNfU1RPUFBFRBAGKrEBCghTdGVwS2luZBIZChVTVEVQX0tJTkRfVU5TUEVDSUZJRUQQABIVChFTVEVQX0tJTkRfTUVTU0FHRRABEhQKEFNURVBfS0lORF9BQ1RJT04QAhIZChVTVEVQX0tJTkRfT0JTRVJWQVRJT04QAxITCg9TVEVQX0tJTkRfRVJST1IQBBIXChNTVEVQX0tJTkRfR1VBUkRSQUlMEAUSFAoQU1RFUF9LSU5EX1NUQVRVUxAGKngKDFN0ZXBMb2NhdGlvbhIdChlTVEVQX0xPQ0FUSU9OX1VOU1BFQ0lGSUVEEAASGQoVU1RFUF9MT0NBVElPTl9TQU5EQk9YEAESFgoSU1RFUF9MT0NBVElPTl9ZQVJJEAISFgoSU1RFUF9MT0NBVElPTl9OT05FEAMqjQEKD0hhcm5lc3NQcm90b2NvbBIgChxIQVJORVNTX1BST1RPQ09MX1VOU1BFQ0lGSUVEEAASGwoXSEFSTkVTU19QUk9UT0NPTF9PUEVOQUkQARIeChpIQVJORVNTX1BST1RPQ09MX0FOVEhST1BJQxACEhsKF0hBUk5FU1NfUFJPVE9DT0xfR0VNSU5JEAMyjAYKDEFnZW50U2VydmljZRJLCgxTdGFydFNlc3Npb24SHC55YXJpLnYxLlN0YXJ0U2Vzc2lvblJlcXVlc3QaHS55YXJpLnYxLlN0YXJ0U2Vzc2lvblJlc3BvbnNlEkUKCkdldFNlc3Npb24SGi55YXJpLnYxLkdldFNlc3Npb25SZXF1ZXN0GhsueWFyaS52MS5HZXRTZXNzaW9uUmVzcG9uc2USSwoMTGlzdFNlc3Npb25zEhwueWFyaS52MS5MaXN0U2Vzc2lvbnNSZXF1ZXN0Gh0ueWFyaS52MS5MaXN0U2Vzc2lvbnNSZXNwb25zZRJICgtTdG9wU2Vzc2lvbhIbLnlhcmkudjEuU3RvcFNlc3Npb25SZXF1ZXN0GhwueWFyaS52MS5TdG9wU2Vzc2lvblJlc3BvbnNlEkUKCkxpc3RNb2RlbHMSGi55YXJpLnYxLkxpc3RNb2RlbHNSZXF1ZXN0GhsueWFyaS52MS5MaXN0TW9kZWxzUmVzcG9uc2USTQoMV2F0Y2hTZXNzaW9uEhwueWFyaS52MS5XYXRjaFNlc3Npb25SZXF1ZXN0Gh0ueWFyaS52MS5XYXRjaFNlc3Npb25SZXNwb25zZTABEksKDE9wZW5UZXJtaW5hbBIcLnlhcmkudjEuT3BlblRlcm1pbmFsUmVxdWVzdBodLnlhcmkudjEuT3BlblRlcm1pbmFsUmVzcG9uc2USTgoNTGlzdEhhcm5lc3NlcxIdLnlhcmkudjEuTGlzdEhhcm5lc3Nlc1JlcXVlc3QaHi55YXJpLnYxLkxpc3RIYXJuZXNzZXNSZXNwb25zZRJOCg1DcmVhdGVIYXJuZXNzEh0ueWFyaS52MS5DcmVhdGVIYXJuZXNzUmVxdWVzdBoeLnlhcmkudjEuQ3JlYXRlSGFybmVzc1Jlc3BvbnNlEk4KDURlbGV0ZUhhcm5lc3MSHS55YXJpLnYxLkRlbGV0ZUhhcm5lc3NSZXF1ZXN0Gh4ueWFyaS52MS5EZWxldGVIYXJuZXNzUmVzcG9uc2VCjgEKC2NvbS55YXJpLnYxQgpBZ2VudFByb3RvUAFaNmdpdGh1Yi5jb20vc3luYXBzYnJhbmNoLXV4L3lhcmkucnVuL2dlbi95YXJpL3YxO3lhcml2MaICA1lYWKoCB1lhcmkuVjHKAgdZYXJpXFYx4gITWWFyaVxWMVxHUEJNZXRhZGF0YeoCCFlhcmk6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
- * AgentSession is one run of the DevOps agent in its own Sandbox.
+ * AgentSession is one run of a coding agent harness in its own Sandbox. People use the harness's
+ * own terminal UI through a real terminal (see OpenTerminal).
  *
  * @generated from message yari.v1.AgentSession
  */
@@ -51,7 +52,8 @@ export type AgentSession = Message<"yari.v1.AgentSession"> & {
   goal: string;
 
   /**
-   * "openhands" or "fake".
+   * The harness: "opencode", "claude-code", "codex", "gemini-cli", or "custom" for an
+   * organization harness. Sessions from before D-030 say "openhands" or "fake".
    *
    * @generated from field: string runtime = 7;
    */
@@ -106,6 +108,19 @@ export type AgentSession = Message<"yari.v1.AgentSession"> & {
    * @generated from field: google.protobuf.Timestamp created_at = 17;
    */
   createdAt?: Timestamp | undefined;
+
+  /**
+   * The harness id to show and to start again: the built-in id, or the organization harness id
+   * (empty if that harness was removed).
+   *
+   * @generated from field: string harness = 18;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: string harness_name = 19;
+   */
+  harnessName: string;
 };
 
 /**
@@ -114,6 +129,69 @@ export type AgentSession = Message<"yari.v1.AgentSession"> & {
  */
 export const AgentSessionSchema: GenMessage<AgentSession> = /*@__PURE__*/
   messageDesc(file_yari_v1_agent, 0);
+
+/**
+ * Harness is a coding agent that runs in a session's terminal.
+ *
+ * @generated from message yari.v1.Harness
+ */
+export type Harness = Message<"yari.v1.Harness"> & {
+  /**
+   * "opencode", "claude-code", "codex", "gemini-cli", or an organization harness id.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * @generated from field: bool built_in = 4;
+   */
+  builtIn: boolean;
+
+  /**
+   * Organization harnesses only: the container image and the command that starts the terminal UI.
+   *
+   * @generated from field: string image = 5;
+   */
+  image: string;
+
+  /**
+   * @generated from field: repeated string command = 6;
+   */
+  command: string[];
+
+  /**
+   * @generated from field: yari.v1.HarnessProtocol protocol = 7;
+   */
+  protocol: HarnessProtocol;
+
+  /**
+   * @generated from field: string created_by = 8;
+   */
+  createdBy: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 9;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message yari.v1.Harness.
+ * Use `create(HarnessSchema)` to create a new message.
+ */
+export const HarnessSchema: GenMessage<Harness> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 1);
 
 /**
  * AgentStep is one entry of the tamper-evident step log.
@@ -179,7 +257,7 @@ export type AgentStep = Message<"yari.v1.AgentStep"> & {
  * Use `create(AgentStepSchema)` to create a new message.
  */
 export const AgentStepSchema: GenMessage<AgentStep> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 1);
+  messageDesc(file_yari_v1_agent, 2);
 
 /**
  * ModelInfo is a model alias allowed by the model gateway.
@@ -208,7 +286,7 @@ export type ModelInfo = Message<"yari.v1.ModelInfo"> & {
  * Use `create(ModelInfoSchema)` to create a new message.
  */
 export const ModelInfoSchema: GenMessage<ModelInfo> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 2);
+  messageDesc(file_yari_v1_agent, 3);
 
 /**
  * @generated from message yari.v1.StartSessionRequest
@@ -220,6 +298,8 @@ export type StartSessionRequest = Message<"yari.v1.StartSessionRequest"> & {
   environmentId: string;
 
   /**
+   * Optional first instruction, typed into the harness when it starts.
+   *
    * @generated from field: string goal = 2;
    */
   goal: string;
@@ -230,6 +310,13 @@ export type StartSessionRequest = Message<"yari.v1.StartSessionRequest"> & {
    * @generated from field: string model = 3;
    */
   model: string;
+
+  /**
+   * Optional harness id from ListHarnesses. Defaults to OpenCode.
+   *
+   * @generated from field: string harness = 4;
+   */
+  harness: string;
 };
 
 /**
@@ -237,7 +324,7 @@ export type StartSessionRequest = Message<"yari.v1.StartSessionRequest"> & {
  * Use `create(StartSessionRequestSchema)` to create a new message.
  */
 export const StartSessionRequestSchema: GenMessage<StartSessionRequest> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 3);
+  messageDesc(file_yari_v1_agent, 4);
 
 /**
  * @generated from message yari.v1.StartSessionResponse
@@ -254,7 +341,7 @@ export type StartSessionResponse = Message<"yari.v1.StartSessionResponse"> & {
  * Use `create(StartSessionResponseSchema)` to create a new message.
  */
 export const StartSessionResponseSchema: GenMessage<StartSessionResponse> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 4);
+  messageDesc(file_yari_v1_agent, 5);
 
 /**
  * @generated from message yari.v1.GetSessionRequest
@@ -271,7 +358,7 @@ export type GetSessionRequest = Message<"yari.v1.GetSessionRequest"> & {
  * Use `create(GetSessionRequestSchema)` to create a new message.
  */
 export const GetSessionRequestSchema: GenMessage<GetSessionRequest> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 5);
+  messageDesc(file_yari_v1_agent, 6);
 
 /**
  * @generated from message yari.v1.GetSessionResponse
@@ -288,7 +375,7 @@ export type GetSessionResponse = Message<"yari.v1.GetSessionResponse"> & {
  * Use `create(GetSessionResponseSchema)` to create a new message.
  */
 export const GetSessionResponseSchema: GenMessage<GetSessionResponse> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 6);
+  messageDesc(file_yari_v1_agent, 7);
 
 /**
  * @generated from message yari.v1.ListSessionsRequest
@@ -312,7 +399,7 @@ export type ListSessionsRequest = Message<"yari.v1.ListSessionsRequest"> & {
  * Use `create(ListSessionsRequestSchema)` to create a new message.
  */
 export const ListSessionsRequestSchema: GenMessage<ListSessionsRequest> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 7);
+  messageDesc(file_yari_v1_agent, 8);
 
 /**
  * @generated from message yari.v1.ListSessionsResponse
@@ -329,42 +416,7 @@ export type ListSessionsResponse = Message<"yari.v1.ListSessionsResponse"> & {
  * Use `create(ListSessionsResponseSchema)` to create a new message.
  */
 export const ListSessionsResponseSchema: GenMessage<ListSessionsResponse> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 8);
-
-/**
- * @generated from message yari.v1.SendMessageRequest
- */
-export type SendMessageRequest = Message<"yari.v1.SendMessageRequest"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string message = 2;
-   */
-  message: string;
-};
-
-/**
- * Describes the message yari.v1.SendMessageRequest.
- * Use `create(SendMessageRequestSchema)` to create a new message.
- */
-export const SendMessageRequestSchema: GenMessage<SendMessageRequest> = /*@__PURE__*/
   messageDesc(file_yari_v1_agent, 9);
-
-/**
- * @generated from message yari.v1.SendMessageResponse
- */
-export type SendMessageResponse = Message<"yari.v1.SendMessageResponse"> & {
-};
-
-/**
- * Describes the message yari.v1.SendMessageResponse.
- * Use `create(SendMessageResponseSchema)` to create a new message.
- */
-export const SendMessageResponseSchema: GenMessage<SendMessageResponse> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 10);
 
 /**
  * @generated from message yari.v1.StopSessionRequest
@@ -381,7 +433,7 @@ export type StopSessionRequest = Message<"yari.v1.StopSessionRequest"> & {
  * Use `create(StopSessionRequestSchema)` to create a new message.
  */
 export const StopSessionRequestSchema: GenMessage<StopSessionRequest> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 11);
+  messageDesc(file_yari_v1_agent, 10);
 
 /**
  * @generated from message yari.v1.StopSessionResponse
@@ -398,7 +450,179 @@ export type StopSessionResponse = Message<"yari.v1.StopSessionResponse"> & {
  * Use `create(StopSessionResponseSchema)` to create a new message.
  */
 export const StopSessionResponseSchema: GenMessage<StopSessionResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 11);
+
+/**
+ * @generated from message yari.v1.ListHarnessesRequest
+ */
+export type ListHarnessesRequest = Message<"yari.v1.ListHarnessesRequest"> & {
+  /**
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+};
+
+/**
+ * Describes the message yari.v1.ListHarnessesRequest.
+ * Use `create(ListHarnessesRequestSchema)` to create a new message.
+ */
+export const ListHarnessesRequestSchema: GenMessage<ListHarnessesRequest> = /*@__PURE__*/
   messageDesc(file_yari_v1_agent, 12);
+
+/**
+ * @generated from message yari.v1.ListHarnessesResponse
+ */
+export type ListHarnessesResponse = Message<"yari.v1.ListHarnessesResponse"> & {
+  /**
+   * Built-in harnesses first, then the organization's own.
+   *
+   * @generated from field: repeated yari.v1.Harness harnesses = 1;
+   */
+  harnesses: Harness[];
+
+  /**
+   * @generated from field: string default_harness = 2;
+   */
+  defaultHarness: string;
+};
+
+/**
+ * Describes the message yari.v1.ListHarnessesResponse.
+ * Use `create(ListHarnessesResponseSchema)` to create a new message.
+ */
+export const ListHarnessesResponseSchema: GenMessage<ListHarnessesResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 13);
+
+/**
+ * @generated from message yari.v1.CreateHarnessRequest
+ */
+export type CreateHarnessRequest = Message<"yari.v1.CreateHarnessRequest"> & {
+  /**
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * A container image with a non-root user and /bin/sh, for example registry.example.com/aider:0.86.
+   *
+   * @generated from field: string image = 3;
+   */
+  image: string;
+
+  /**
+   * The command that starts the harness's terminal UI, for example ["aider"].
+   *
+   * @generated from field: repeated string command = 4;
+   */
+  command: string[];
+
+  /**
+   * @generated from field: yari.v1.HarnessProtocol protocol = 5;
+   */
+  protocol: HarnessProtocol;
+};
+
+/**
+ * Describes the message yari.v1.CreateHarnessRequest.
+ * Use `create(CreateHarnessRequestSchema)` to create a new message.
+ */
+export const CreateHarnessRequestSchema: GenMessage<CreateHarnessRequest> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 14);
+
+/**
+ * @generated from message yari.v1.CreateHarnessResponse
+ */
+export type CreateHarnessResponse = Message<"yari.v1.CreateHarnessResponse"> & {
+  /**
+   * @generated from field: yari.v1.Harness harness = 1;
+   */
+  harness?: Harness | undefined;
+};
+
+/**
+ * Describes the message yari.v1.CreateHarnessResponse.
+ * Use `create(CreateHarnessResponseSchema)` to create a new message.
+ */
+export const CreateHarnessResponseSchema: GenMessage<CreateHarnessResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 15);
+
+/**
+ * @generated from message yari.v1.DeleteHarnessRequest
+ */
+export type DeleteHarnessRequest = Message<"yari.v1.DeleteHarnessRequest"> & {
+  /**
+   * @generated from field: string harness_id = 1;
+   */
+  harnessId: string;
+};
+
+/**
+ * Describes the message yari.v1.DeleteHarnessRequest.
+ * Use `create(DeleteHarnessRequestSchema)` to create a new message.
+ */
+export const DeleteHarnessRequestSchema: GenMessage<DeleteHarnessRequest> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 16);
+
+/**
+ * @generated from message yari.v1.DeleteHarnessResponse
+ */
+export type DeleteHarnessResponse = Message<"yari.v1.DeleteHarnessResponse"> & {
+};
+
+/**
+ * Describes the message yari.v1.DeleteHarnessResponse.
+ * Use `create(DeleteHarnessResponseSchema)` to create a new message.
+ */
+export const DeleteHarnessResponseSchema: GenMessage<DeleteHarnessResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 17);
+
+/**
+ * @generated from message yari.v1.OpenTerminalRequest
+ */
+export type OpenTerminalRequest = Message<"yari.v1.OpenTerminalRequest"> & {
+  /**
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+};
+
+/**
+ * Describes the message yari.v1.OpenTerminalRequest.
+ * Use `create(OpenTerminalRequestSchema)` to create a new message.
+ */
+export const OpenTerminalRequestSchema: GenMessage<OpenTerminalRequest> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 18);
+
+/**
+ * @generated from message yari.v1.OpenTerminalResponse
+ */
+export type OpenTerminalResponse = Message<"yari.v1.OpenTerminalResponse"> & {
+  /**
+   * Websocket path on the API, with a ticket that expires in a minute. Binary frames
+   * carry terminal bytes both ways; text frames carry JSON control messages: {"type":"resize",
+   * "cols":n,"rows":n} from the client, {"type":"exit","code":n} from the server.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 2;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message yari.v1.OpenTerminalResponse.
+ * Use `create(OpenTerminalResponseSchema)` to create a new message.
+ */
+export const OpenTerminalResponseSchema: GenMessage<OpenTerminalResponse> = /*@__PURE__*/
+  messageDesc(file_yari_v1_agent, 19);
 
 /**
  * @generated from message yari.v1.ListModelsRequest
@@ -411,7 +635,7 @@ export type ListModelsRequest = Message<"yari.v1.ListModelsRequest"> & {
  * Use `create(ListModelsRequestSchema)` to create a new message.
  */
 export const ListModelsRequestSchema: GenMessage<ListModelsRequest> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 13);
+  messageDesc(file_yari_v1_agent, 20);
 
 /**
  * @generated from message yari.v1.ListModelsResponse
@@ -428,7 +652,7 @@ export type ListModelsResponse = Message<"yari.v1.ListModelsResponse"> & {
  * Use `create(ListModelsResponseSchema)` to create a new message.
  */
 export const ListModelsResponseSchema: GenMessage<ListModelsResponse> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 14);
+  messageDesc(file_yari_v1_agent, 21);
 
 /**
  * @generated from message yari.v1.WatchSessionRequest
@@ -452,7 +676,7 @@ export type WatchSessionRequest = Message<"yari.v1.WatchSessionRequest"> & {
  * Use `create(WatchSessionRequestSchema)` to create a new message.
  */
 export const WatchSessionRequestSchema: GenMessage<WatchSessionRequest> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 15);
+  messageDesc(file_yari_v1_agent, 22);
 
 /**
  * @generated from message yari.v1.WatchSessionResponse
@@ -476,7 +700,7 @@ export type WatchSessionResponse = Message<"yari.v1.WatchSessionResponse"> & {
  * Use `create(WatchSessionResponseSchema)` to create a new message.
  */
 export const WatchSessionResponseSchema: GenMessage<WatchSessionResponse> = /*@__PURE__*/
-  messageDesc(file_yari_v1_agent, 16);
+  messageDesc(file_yari_v1_agent, 23);
 
 /**
  * @generated from enum yari.v1.SessionStatus
@@ -608,6 +832,46 @@ export const StepLocationSchema: GenEnum<StepLocation> = /*@__PURE__*/
   enumDesc(file_yari_v1_agent, 2);
 
 /**
+ * HarnessProtocol is the model API a harness speaks. The session's model key and the gateway URL
+ * are handed to the harness in that API's usual environment variables.
+ *
+ * @generated from enum yari.v1.HarnessProtocol
+ */
+export enum HarnessProtocol {
+  /**
+   * @generated from enum value: HARNESS_PROTOCOL_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * OPENAI_BASE_URL and OPENAI_API_KEY.
+   *
+   * @generated from enum value: HARNESS_PROTOCOL_OPENAI = 1;
+   */
+  OPENAI = 1,
+
+  /**
+   * ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN.
+   *
+   * @generated from enum value: HARNESS_PROTOCOL_ANTHROPIC = 2;
+   */
+  ANTHROPIC = 2,
+
+  /**
+   * GOOGLE_GEMINI_BASE_URL and GEMINI_API_KEY.
+   *
+   * @generated from enum value: HARNESS_PROTOCOL_GEMINI = 3;
+   */
+  GEMINI = 3,
+}
+
+/**
+ * Describes the enum yari.v1.HarnessProtocol.
+ */
+export const HarnessProtocolSchema: GenEnum<HarnessProtocol> = /*@__PURE__*/
+  enumDesc(file_yari_v1_agent, 3);
+
+/**
  * @generated from service yari.v1.AgentService
  */
 export const AgentService: GenService<{
@@ -636,14 +900,6 @@ export const AgentService: GenService<{
     output: typeof ListSessionsResponseSchema;
   },
   /**
-   * @generated from rpc yari.v1.AgentService.SendMessage
-   */
-  sendMessage: {
-    methodKind: "unary";
-    input: typeof SendMessageRequestSchema;
-    output: typeof SendMessageResponseSchema;
-  },
-  /**
    * @generated from rpc yari.v1.AgentService.StopSession
    */
   stopSession: {
@@ -666,6 +922,43 @@ export const AgentService: GenService<{
     methodKind: "server_streaming";
     input: typeof WatchSessionRequestSchema;
     output: typeof WatchSessionResponseSchema;
+  },
+  /**
+   * OpenTerminal returns a short-lived websocket path to the session's terminal. Only the person
+   * who started the session may open it, while the session runs.
+   *
+   * @generated from rpc yari.v1.AgentService.OpenTerminal
+   */
+  openTerminal: {
+    methodKind: "unary";
+    input: typeof OpenTerminalRequestSchema;
+    output: typeof OpenTerminalResponseSchema;
+  },
+  /**
+   * @generated from rpc yari.v1.AgentService.ListHarnesses
+   */
+  listHarnesses: {
+    methodKind: "unary";
+    input: typeof ListHarnessesRequestSchema;
+    output: typeof ListHarnessesResponseSchema;
+  },
+  /**
+   * CreateHarness adds an organization harness. Needs agent.manage on the organization.
+   *
+   * @generated from rpc yari.v1.AgentService.CreateHarness
+   */
+  createHarness: {
+    methodKind: "unary";
+    input: typeof CreateHarnessRequestSchema;
+    output: typeof CreateHarnessResponseSchema;
+  },
+  /**
+   * @generated from rpc yari.v1.AgentService.DeleteHarness
+   */
+  deleteHarness: {
+    methodKind: "unary";
+    input: typeof DeleteHarnessRequestSchema;
+    output: typeof DeleteHarnessResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_yari_v1_agent, 0);

@@ -49,8 +49,8 @@
         <BellOff class="size-5" strokeWidth={1.5} />
         <p>No new notifications.</p>
         <p class="text-xs">
-          Approval requests, decisions on your plans, applies and ended OpenCode sessions show up
-          here as they happen.
+          Approval requests, decisions on your plans, applies and ended agent sessions show up here
+          as they happen.
         </p>
       </div>
     {:else}

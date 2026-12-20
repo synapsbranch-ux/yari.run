@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import Bot from '@lucide/svelte/icons/bot';
+  import SquareTerminal from '@lucide/svelte/icons/square-terminal';
   import Command from '@lucide/svelte/icons/command';
   import Lock from '@lucide/svelte/icons/lock';
   import Plus from '@lucide/svelte/icons/plus';
@@ -154,9 +154,9 @@
             aria-pressed={canvas.dock === 'agent'}
             class={cn('h-8 bg-card shadow-sm', canvas.dock === 'agent' && 'bg-accent')}
             disabled={!ctx}
-            title={ctx ? 'Open an OpenCode session' : 'Loading this environment'}
+            title={ctx ? 'Open an agent in a terminal' : 'Loading this environment'}
           >
-            <Bot class="size-4" /> <span class="max-sm:hidden">OpenCode</span>
+            <SquareTerminal class="size-4" /> <span class="max-sm:hidden">Agent</span>
           </Button>
           <Button
             size="sm"
@@ -180,7 +180,10 @@
 
     {#if canvas.dock && ctx}
       <aside
-        class="z-20 w-[460px] max-w-full shrink-0 border-l border-border bg-surface max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:shadow-2xl"
+        class={cn(
+          'z-20 w-[460px] max-w-full shrink-0 border-l border-border bg-surface max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:shadow-2xl',
+          canvas.dock === 'agent' && 'xl:w-[620px]'
+        )}
         aria-label={canvas.dock === 'agent' ? 'Agent' : 'Service details'}
       >
         {#if canvas.dock === 'agent'}

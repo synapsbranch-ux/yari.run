@@ -11,6 +11,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const countSessionPlansPendingApproval = `-- name: CountSessionPlansPendingApproval :one
+SELECT count(*) FROM plans WHERE agent_session_id = $1 AND status = 'pending_approval'
+`
+
+func (q *Queries) CountSessionPlansPendingApproval(ctx context.Context, agentSessionID uuid.NullUUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countSessionPlansPendingApproval, agentSessionID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createPlan = `-- name: CreatePlan :one
 INSERT INTO plans (id, organization_id, environment_id, created_by, agent_session_id, status, changes, cost_delta_cents, risk)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

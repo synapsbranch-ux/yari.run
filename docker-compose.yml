@@ -120,7 +120,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "127.0.0.1:8090:8090" # for the worker's scripted fake runtime and external MCP clients
+      - "127.0.0.1:8090:8090" # for external MCP clients on the host
     networks:
       - default # reaches the API
       - yari-agent-net # reachable by sandboxes

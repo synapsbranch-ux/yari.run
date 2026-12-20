@@ -183,25 +183,30 @@ func newRoot(out io.Writer) *cobra.Command {
 	root.AddCommand(plan)
 
 	ag := &cobra.Command{Use: "agent", Short: "Run the DevOps agent"}
-	var envID, model string
+	var envID, model, harnessRef string
 	start := &cobra.Command{
-		Use: "start --env <environment-id> \"<goal>\"", Short: "Start an agent session", Args: cobra.ExactArgs(1),
+		Use: "start --env <environment-id> [\"<first instruction>\"]", Short: "Start an agent session; open its terminal in the client", Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if envID == "" {
 				return errors.New("--env is required")
 			}
+			goal := ""
+			if len(args) == 1 {
+				goal = args[0]
+			}
 			c := yariv1connect.NewAgentServiceClient(http.DefaultClient, e.api, e.opts())
-			r, err := c.StartSession(cmd.Context(), connect.NewRequest(&yariv1.StartSessionRequest{EnvironmentId: envID, Goal: args[0], Model: model}))
+			r, err := c.StartSession(cmd.Context(), connect.NewRequest(&yariv1.StartSessionRequest{EnvironmentId: envID, Goal: goal, Model: model, Harness: harnessRef}))
 			if err != nil {
 				return err
 			}
 			s := r.Msg.Session
-			fmt.Fprintf(out, "session %s started (runtime %s, model %s)\nwatch it: yari agent watch %s\n", s.Id, s.Runtime, s.Model, s.Id)
+			fmt.Fprintf(out, "session %s started (%s, model %s)\nwatch it: yari agent watch %s\n", s.Id, s.HarnessName, s.Model, s.Id)
 			return nil
 		},
 	}
 	start.Flags().StringVar(&envID, "env", "", "environment id")
 	start.Flags().StringVar(&model, "model", "", "model alias (see the client's model picker)")
+	start.Flags().StringVar(&harnessRef, "harness", "", "opencode (default), claude-code, codex, gemini-cli, or an organization harness id")
 	watch := &cobra.Command{
 		Use: "watch <session-id>", Short: "Stream the steps of a session until it ends", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

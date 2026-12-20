@@ -30,6 +30,9 @@ type AgentSession struct {
 	StartedAt              *time.Time
 	EndedAt                *time.Time
 	CreatedAt              time.Time
+	HarnessID              uuid.NullUUID
+	HarnessName            string
+	SandboxEndpoint        pgtype.Text
 }
 
 type AgentStep struct {
@@ -132,6 +135,17 @@ type Grant struct {
 	Role           string
 	ScopeType      string
 	ScopeID        uuid.UUID
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
+type Harness struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	Name           string
+	Image          string
+	Command        []string
+	Protocol       string
 	CreatedBy      uuid.UUID
 	CreatedAt      time.Time
 }

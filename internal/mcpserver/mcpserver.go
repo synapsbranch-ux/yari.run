@@ -1,6 +1,6 @@
 // Package mcpserver exposes yari.run tools over MCP.
 //
-// It serves two kinds of clients with the same tools: the OpenHands agent of an Agent Session
+// It serves two kinds of clients with the same tools: the harness of an Agent Session
 // (with a session-scoped token) and a person's own MCP client (with a personal API token). Every
 // tool is a call to the Connect API made with the caller's own token, so authorization,
 // protected environments and the audit log apply exactly as they do for a human.

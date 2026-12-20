@@ -6,13 +6,14 @@ import (
 	"strings"
 )
 
-// AgentServerKeyEnv is the exact name of the environment variable the OpenHands agent server reads
-// its session API key from. It is the only secret allowed in a Sandbox environment.
-const AgentServerKeyEnv = "OH_SESSION_API_KEYS_0"
+// SandboxKeyEnv is the exact name of the environment variable the terminal server in the sandbox
+// (cmd/yari-term) reads its key from. It is the only secret allowed in a Sandbox environment, and
+// yari-term removes it from its own environment before it starts the harness.
+const SandboxKeyEnv = "YARI_SANDBOX_KEY"
 
-// SessionKeyPrefix starts every agent server session key that yari.run generates, so a real key
-// can never be mistaken for one.
-const SessionKeyPrefix = "ohs_"
+// SessionKeyPrefix starts every sandbox key that yari.run generates, so a real key can never be
+// mistaken for one.
+const SessionKeyPrefix = "ysk_"
 
 // forbiddenNameParts are name fragments that mark a credential. Matched case-insensitively.
 var forbiddenNameParts = []string{
@@ -24,17 +25,17 @@ var forbiddenNameParts = []string{
 var forbiddenValue = regexp.MustCompile(`(?i)^(sk-[a-z0-9_-]{8,}|sk-ant-|AKIA[0-9A-Z]{8,}|ASIA[0-9A-Z]{8,}|ghp_|gho_|ghs_|github_pat_|glpat-|xox[abprs]-|AIza[0-9A-Za-z_-]{8,}|yari_|eyJ[a-z0-9_-]{8,}\.|-----BEGIN |postgres(ql)?://[^/\s]*@|mysql://[^/\s]*@|mongodb(\+srv)?://[^/\s]*@|redis://[^/\s]*@)`)
 
 // ValidateEnv rejects any variable that looks like a long-lived credential. The only secret
-// allowed is the agent server session key, under exactly AgentServerKeyEnv, and its value must
-// carry SessionKeyPrefix. The LiteLLM virtual key and the yari session token are sent through the
-// agent server API when the conversation is created, never as container environment.
+// allowed is the sandbox key, under exactly SandboxKeyEnv, and its value must carry
+// SessionKeyPrefix. The LiteLLM virtual key and the yari session token are sent to the terminal
+// server when the harness starts, never as container environment.
 func ValidateEnv(env map[string]string) error {
 	for name, value := range env {
 		if name == "" || strings.ContainsAny(name, "= \t\n") {
 			return fmt.Errorf("sandbox: invalid environment variable name %q", name)
 		}
-		if name == AgentServerKeyEnv {
+		if name == SandboxKeyEnv {
 			if !strings.HasPrefix(value, SessionKeyPrefix) || len(value) < len(SessionKeyPrefix)+16 {
-				return fmt.Errorf("sandbox: %s must be a generated session key (prefix %s)", AgentServerKeyEnv, SessionKeyPrefix)
+				return fmt.Errorf("sandbox: %s must be a generated sandbox key (prefix %s)", SandboxKeyEnv, SessionKeyPrefix)
 			}
 			continue
 		}

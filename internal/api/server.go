@@ -55,6 +55,7 @@ type Deps struct {
 // Server implements every Connect service of the API.
 type Server struct {
 	Deps
+	tickets *usedTickets
 }
 
 // New returns the API server.
@@ -62,7 +63,7 @@ func New(d Deps) *Server {
 	if d.WatchPoll == 0 {
 		d.WatchPoll = 500 * time.Millisecond
 	}
-	return &Server{Deps: d}
+	return &Server{Deps: d, tickets: &usedTickets{m: map[string]time.Time{}}}
 }
 
 // Handler mounts all services, health and CORS.
@@ -83,6 +84,7 @@ func (s *Server) Handler() http.Handler {
 		path, h := mount()
 		mux.Handle(path, h)
 	}
+	mux.HandleFunc("GET "+TerminalPath, s.serveTerminal)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()

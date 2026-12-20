@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -15,10 +14,8 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
-	"github.com/synapsbranch-ux/yari.run/agent/fixtures"
 	"github.com/synapsbranch-ux/yari.run/agent/prompts"
-	"github.com/synapsbranch-ux/yari.run/internal/agent"
-	agentfake "github.com/synapsbranch-ux/yari.run/internal/agent/fake"
+	"github.com/synapsbranch-ux/yari.run/internal/agent/terminal"
 	brokerclient "github.com/synapsbranch-ux/yari.run/internal/broker/client"
 	"github.com/synapsbranch-ux/yari.run/internal/config"
 	"github.com/synapsbranch-ux/yari.run/internal/db"
@@ -27,6 +24,7 @@ import (
 	"github.com/synapsbranch-ux/yari.run/internal/provider/all"
 	"github.com/synapsbranch-ux/yari.run/internal/provider/catalog"
 	sandboxdocker "github.com/synapsbranch-ux/yari.run/internal/sandbox/docker"
+	"github.com/synapsbranch-ux/yari.run/internal/termauth"
 )
 
 func main() {
@@ -34,16 +32,6 @@ func main() {
 		slog.Error("worker stopped", "error", err)
 		os.Exit(1)
 	}
-}
-
-func selectRuntime(cfg config.Config) (agent.Runtime, error) {
-	switch cfg.AgentRuntime {
-	case "fake":
-		return &agentfake.Runtime{MCPURL: cfg.MCPWorkerURL, Delay: 400 * time.Millisecond}, nil
-	case "openhands":
-		return newOpenHandsRuntime(cfg)
-	}
-	return nil, fmt.Errorf("YARI_AGENT_RUNTIME must be fake or openhands, got %q", cfg.AgentRuntime)
 }
 
 func run() error {
@@ -80,20 +68,15 @@ func run() error {
 	if cfg.LiteLLMMasterKey == "" {
 		slog.Warn("LITELLM_MASTER_KEY is not set: agent sessions are disabled, plan applies still run")
 	} else {
-		runtime, err := selectRuntime(cfg)
-		if err != nil {
-			return err
+		if err := termauth.CheckSecret(cfg.TerminalSecret); err != nil {
+			return fmt.Errorf("agent sessions need a terminal secret: %w", err)
 		}
 		sandboxes, err := sandboxdocker.New(ctx, sandboxdocker.Config{Runtime: cfg.SandboxRuntime, RequireRuntime: !cfg.IsDev()})
 		if err != nil {
 			return err
 		}
-		sample, err := fs.Sub(fixtures.SampleRepo, "sample-repo")
-		if err != nil {
-			return err
-		}
 		live = jobs.NewLiveSessions()
-		deps.Sandboxes, deps.Runtime, deps.Live, deps.Prompt, deps.SampleRepo = sandboxes, runtime, live, prompts.System, sample
+		deps.Sandboxes, deps.Runtime, deps.Live, deps.Prompt = sandboxes, &terminal.Runtime{}, live, prompts.System
 		deps.Gateway = &gateway.Client{BaseURL: cfg.LiteLLMURL, MasterKey: cfg.LiteLLMMasterKey}
 	}
 
@@ -123,7 +106,7 @@ func run() error {
 			}
 		}()
 	}
-	slog.Info("worker started", "agent_runtime", cfg.AgentRuntime, "agent_sessions", deps.Sandboxes != nil)
+	slog.Info("worker started", "agent_sessions", deps.Sandboxes != nil)
 
 	<-ctx.Done()
 	slog.Info("worker shutting down")

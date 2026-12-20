@@ -181,6 +181,8 @@ Deploy flow, edges, drift
 
 ### M4: the real agent (PR `m4/agent`)
 
+Done ahead of the prerequisites, 2026-12-20 (D-030): every session runs its harness in a real PTY in the sandbox (`yari-term`), shown in the workbench as a terminal through an authenticated API relay. People pick OpenCode (default), Claude Code, Codex or Gemini CLI per session, and organizations can add their own harness image. This replaces the OpenHands runtime and the scripted `fake` runtime. M4-04 and later still need P5 and P7 for real model runs.
+
 | ID | Task | AC |
 | --- | --- | --- |
 | M4-01 | Provision the sandbox host VM, Docker, gVisor `runsc`, firewall, worker connectivity | `docker run --runtime=runsc` works; `dmesg` inside shows gVisor |

@@ -22,3 +22,6 @@ SET status = @status,
     updated_at = now()
 WHERE id = @id
 RETURNING *;
+
+-- name: CountSessionPlansPendingApproval :one
+SELECT count(*) FROM plans WHERE agent_session_id = @agent_session_id AND status = 'pending_approval';

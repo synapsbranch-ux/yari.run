@@ -72,10 +72,10 @@ func (q *Queries) AppendAgentStep(ctx context.Context, arg AppendAgentStepParams
 
 const createAgentSession = `-- name: CreateAgentSession :one
 INSERT INTO agent_sessions (id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model,
-                            status, budget_usd_micros, max_iterations)
+                            status, budget_usd_micros, max_iterations, harness_id, harness_name)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-        'queued', $9, $10)
-RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at
+        'queued', $9, $10, $11, $12)
+RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at, harness_id, harness_name, sandbox_endpoint
 `
 
 type CreateAgentSessionParams struct {
@@ -89,6 +89,8 @@ type CreateAgentSessionParams struct {
 	Model            string
 	BudgetUsdMicros  int64
 	MaxIterations    int32
+	HarnessID        uuid.NullUUID
+	HarnessName      string
 }
 
 func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSessionParams) (AgentSession, error) {
@@ -103,6 +105,8 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		arg.Model,
 		arg.BudgetUsdMicros,
 		arg.MaxIterations,
+		arg.HarnessID,
+		arg.HarnessName,
 	)
 	var i AgentSession
 	err := row.Scan(
@@ -124,14 +128,69 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.HarnessID,
+		&i.HarnessName,
+		&i.SandboxEndpoint,
 	)
 	return i, err
+}
+
+const createHarness = `-- name: CreateHarness :one
+INSERT INTO harnesses (id, organization_id, name, image, command, protocol, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, organization_id, name, image, command, protocol, created_by, created_at
+`
+
+type CreateHarnessParams struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	Name           string
+	Image          string
+	Command        []string
+	Protocol       string
+	CreatedBy      uuid.UUID
+}
+
+func (q *Queries) CreateHarness(ctx context.Context, arg CreateHarnessParams) (Harness, error) {
+	row := q.db.QueryRow(ctx, createHarness,
+		arg.ID,
+		arg.OrganizationID,
+		arg.Name,
+		arg.Image,
+		arg.Command,
+		arg.Protocol,
+		arg.CreatedBy,
+	)
+	var i Harness
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.Name,
+		&i.Image,
+		&i.Command,
+		&i.Protocol,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const deleteHarness = `-- name: DeleteHarness :execrows
+DELETE FROM harnesses WHERE id = $1
+`
+
+func (q *Queries) DeleteHarness(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteHarness, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const finishAgentSession = `-- name: FinishAgentSession :one
 UPDATE agent_sessions
 SET status = $1, spend_usd_micros = $2, ended_at = now()
-WHERE id = $3 RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at
+WHERE id = $3 RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at, harness_id, harness_name, sandbox_endpoint
 `
 
 type FinishAgentSessionParams struct {
@@ -162,12 +221,15 @@ func (q *Queries) FinishAgentSession(ctx context.Context, arg FinishAgentSession
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.HarnessID,
+		&i.HarnessName,
+		&i.SandboxEndpoint,
 	)
 	return i, err
 }
 
 const getAgentSession = `-- name: GetAgentSession :one
-SELECT id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at FROM agent_sessions WHERE id = $1
+SELECT id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at, harness_id, harness_name, sandbox_endpoint FROM agent_sessions WHERE id = $1
 `
 
 func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -191,6 +253,29 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 		&i.MaxIterations,
 		&i.StartedAt,
 		&i.EndedAt,
+		&i.CreatedAt,
+		&i.HarnessID,
+		&i.HarnessName,
+		&i.SandboxEndpoint,
+	)
+	return i, err
+}
+
+const getHarness = `-- name: GetHarness :one
+SELECT id, organization_id, name, image, command, protocol, created_by, created_at FROM harnesses WHERE id = $1
+`
+
+func (q *Queries) GetHarness(ctx context.Context, id uuid.UUID) (Harness, error) {
+	row := q.db.QueryRow(ctx, getHarness, id)
+	var i Harness
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.Name,
+		&i.Image,
+		&i.Command,
+		&i.Protocol,
+		&i.CreatedBy,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -223,7 +308,7 @@ func (q *Queries) LastAgentStep(ctx context.Context, sessionID uuid.UUID) (Agent
 }
 
 const listAgentSessions = `-- name: ListAgentSessions :many
-SELECT id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at FROM agent_sessions
+SELECT id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at, harness_id, harness_name, sandbox_endpoint FROM agent_sessions
 WHERE ($1::uuid IS NULL OR environment_id = $1)
 ORDER BY created_at DESC
 LIMIT $2
@@ -262,6 +347,9 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 			&i.StartedAt,
 			&i.EndedAt,
 			&i.CreatedAt,
+			&i.HarnessID,
+			&i.HarnessName,
+			&i.SandboxEndpoint,
 		); err != nil {
 			return nil, err
 		}
@@ -317,9 +405,51 @@ func (q *Queries) ListAgentSteps(ctx context.Context, arg ListAgentStepsParams) 
 	return items, nil
 }
 
+const listHarnesses = `-- name: ListHarnesses :many
+SELECT id, organization_id, name, image, command, protocol, created_by, created_at FROM harnesses ORDER BY lower(name)
+`
+
+func (q *Queries) ListHarnesses(ctx context.Context) ([]Harness, error) {
+	rows, err := q.db.Query(ctx, listHarnesses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Harness{}
+	for rows.Next() {
+		var i Harness
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.Name,
+			&i.Image,
+			&i.Command,
+			&i.Protocol,
+			&i.CreatedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockAgentSteps = `-- name: LockAgentSteps :exec
+SELECT pg_advisory_xact_lock(hashtextextended(CAST($1::uuid AS text), 0))
+`
+
+func (q *Queries) LockAgentSteps(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockAgentSteps, sessionID)
+	return err
+}
+
 const markAgentSessionRunning = `-- name: MarkAgentSessionRunning :one
 UPDATE agent_sessions SET status = 'running', started_at = COALESCE(started_at, now()), gateway_key_alias = $1
-WHERE id = $2 RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at
+WHERE id = $2 RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at, harness_id, harness_name, sandbox_endpoint
 `
 
 type MarkAgentSessionRunningParams struct {
@@ -349,40 +479,30 @@ func (q *Queries) MarkAgentSessionRunning(ctx context.Context, arg MarkAgentSess
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.HarnessID,
+		&i.HarnessName,
+		&i.SandboxEndpoint,
 	)
 	return i, err
 }
 
-const setAgentSessionConversation = `-- name: SetAgentSessionConversation :exec
-UPDATE agent_sessions SET external_conversation_id = $1 WHERE id = $2
-`
-
-type SetAgentSessionConversationParams struct {
-	ExternalConversationID pgtype.Text
-	ID                     uuid.UUID
-}
-
-func (q *Queries) SetAgentSessionConversation(ctx context.Context, arg SetAgentSessionConversationParams) error {
-	_, err := q.db.Exec(ctx, setAgentSessionConversation, arg.ExternalConversationID, arg.ID)
-	return err
-}
-
 const setAgentSessionSandbox = `-- name: SetAgentSessionSandbox :exec
-UPDATE agent_sessions SET sandbox_id = $1 WHERE id = $2
+UPDATE agent_sessions SET sandbox_id = $1, sandbox_endpoint = $2 WHERE id = $3
 `
 
 type SetAgentSessionSandboxParams struct {
-	SandboxID pgtype.Text
-	ID        uuid.UUID
+	SandboxID       pgtype.Text
+	SandboxEndpoint pgtype.Text
+	ID              uuid.UUID
 }
 
 func (q *Queries) SetAgentSessionSandbox(ctx context.Context, arg SetAgentSessionSandboxParams) error {
-	_, err := q.db.Exec(ctx, setAgentSessionSandbox, arg.SandboxID, arg.ID)
+	_, err := q.db.Exec(ctx, setAgentSessionSandbox, arg.SandboxID, arg.SandboxEndpoint, arg.ID)
 	return err
 }
 
 const setAgentSessionStatus = `-- name: SetAgentSessionStatus :one
-UPDATE agent_sessions SET status = $1 WHERE id = $2 RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at
+UPDATE agent_sessions SET status = $1 WHERE id = $2 RETURNING id, organization_id, environment_id, agent_principal_id, started_by, goal, runtime, model, status, sandbox_id, external_conversation_id, gateway_key_alias, budget_usd_micros, spend_usd_micros, max_iterations, started_at, ended_at, created_at, harness_id, harness_name, sandbox_endpoint
 `
 
 type SetAgentSessionStatusParams struct {
@@ -412,6 +532,9 @@ func (q *Queries) SetAgentSessionStatus(ctx context.Context, arg SetAgentSession
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.HarnessID,
+		&i.HarnessName,
+		&i.SandboxEndpoint,
 	)
 	return i, err
 }

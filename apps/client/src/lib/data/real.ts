@@ -6,6 +6,8 @@ import { session } from '../session.svelte';
 import type {
   AgentSession,
   AgentStep,
+  Harness,
+  HarnessProtocol,
   AppNotification,
   ApiToken,
   AuditEvent,
@@ -201,23 +203,38 @@ function mapChange(c: pb.PlanChange): PlanChange {
   };
 }
 
+const protocolToPb: Record<HarnessProtocol, pb.HarnessProtocol> = {
+  openai: pb.HarnessProtocol.OPENAI,
+  anthropic: pb.HarnessProtocol.ANTHROPIC,
+  gemini: pb.HarnessProtocol.GEMINI
+};
+
+function mapHarness(h: pb.Harness): Harness {
+  const protocol = (Object.entries(protocolToPb).find(([, v]) => v === h.protocol)?.[0] ??
+    'openai') as HarnessProtocol;
+  return {
+    id: h.id,
+    name: h.name,
+    description: h.description,
+    builtIn: h.builtIn,
+    image: h.image,
+    command: [...h.command],
+    protocol
+  };
+}
+
 function mapSession(s: pb.AgentSession, label: string): AgentSession {
   return {
     id: s.id,
     environmentId: s.environmentId,
     environmentLabel: label,
     goal: s.goal,
-    runtime: s.runtime,
+    harness: s.harness,
+    harnessName: s.harnessName || s.runtime,
     model: s.model,
     status: sessionStatus[s.status] ?? 'queued',
-    sandbox: {
-      id: s.sandboxId,
-      status: s.sandboxId ? (s.endedAt ? 'stopped' : 'running') : 'starting',
-      // The API does not expose sandbox limits yet. These are the configured defaults.
-      cpu: 2,
-      memoryGb: 4,
-      network: 'none'
-    },
+    sandboxReady: !!s.sandboxId && !s.endedAt,
+    startedBy: s.startedBy,
     budgetUsdMicros: Number(s.budgetUsdMicros),
     spendUsdMicros: Number(s.spendUsdMicros),
     startedAt: iso(s.startedAt ?? s.createdAt)
@@ -703,8 +720,26 @@ export const real: DataSource = {
     if (!s) throw new Error('The API returned no session');
     return mapSession(s, labelFor(s.environmentId, idx));
   },
-  async sendAgentMessage(sessionId, message) {
-    await api().agent.sendMessage({ sessionId, message });
+  async openTerminal(sessionId) {
+    const res = await api().agent.openTerminal({ sessionId });
+    const base = new URL(session.apiUrl);
+    base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+    return new URL(res.path, base).toString();
+  },
+  async listHarnesses(orgId) {
+    const res = await api().agent.listHarnesses({ organizationId: orgId });
+    return { harnesses: res.harnesses.map(mapHarness), defaultHarness: res.defaultHarness };
+  },
+  async createHarness(input) {
+    const res = await api().agent.createHarness({
+      ...input,
+      protocol: protocolToPb[input.protocol]
+    });
+    if (!res.harness) throw new Error('The harness was not returned');
+    return mapHarness(res.harness);
+  },
+  async deleteHarness(harnessId) {
+    await api().agent.deleteHarness({ harnessId });
   },
   async stopAgentSession(sessionId) {
     const [res, idx] = await Promise.all([

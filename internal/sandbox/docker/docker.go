@@ -9,6 +9,7 @@ package docker
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -116,10 +117,10 @@ func (m *Manager) Create(ctx context.Context, spec sandbox.Spec) (sandbox.Sandbo
 	}
 	pids := int64(spec.PidsLimit)
 	init := true
-	// Docker mounts tmpfs noexec by default. The agent server is a bundled binary that unpacks its
-	// shared libraries into /tmp and maps them executable, and builds run in /workspace, so exec is
-	// set explicitly. nosuid and nodev stay on. This is the one hardening item relaxed for the
-	// agent server; see the README.
+	// Docker mounts tmpfs noexec by default. Harnesses run builds and tests in /workspace, some
+	// unpack native helpers into /tmp, and an organization harness gets yari-term copied into
+	// /tmp, so exec is set explicitly. nosuid and nodev stay on. This is the one hardening item
+	// relaxed for the sandbox; see the README.
 	tmpOpts := func(sizeMB int) string { return fmt.Sprintf("rw,exec,nosuid,nodev,size=%dm,mode=1777", sizeMB) }
 	tmpfs := map[string]string{"/tmp": tmpOpts(512), "/workspace": tmpOpts(spec.DiskMB)}
 	for _, p := range spec.WritablePaths {
@@ -156,6 +157,7 @@ func (m *Manager) Create(ctx context.Context, spec sandbox.Spec) (sandbox.Sandbo
 
 	cfg := &container.Config{
 		Image:      spec.Image,
+		Entrypoint: spec.Entrypoint,
 		Env:        env,
 		User:       user,
 		WorkingDir: "/workspace",
@@ -175,11 +177,18 @@ func (m *Manager) Create(ctx context.Context, spec sandbox.Spec) (sandbox.Sandbo
 	return m.sandboxFor(ctx, created.ID)
 }
 
-// nonRootUser returns the user to run as, and refuses images that would run as root.
+// nonRootUser returns the user to run as, and refuses images that would run as root. An image that
+// is not on the host yet is pulled first.
 func (m *Manager) nonRootUser(ctx context.Context, image string) (string, error) {
 	user := m.cfg.User
 	if user == "" {
 		res, err := m.cli.ImageInspect(ctx, image)
+		if cerrdefs.IsNotFound(err) {
+			if perr := m.pull(ctx, image); perr != nil {
+				return "", perr
+			}
+			res, err = m.cli.ImageInspect(ctx, image)
+		}
 		if err != nil {
 			return "", fmt.Errorf("sandbox: inspect image %q (build it with make agent-image): %w", image, err)
 		}
@@ -192,6 +201,30 @@ func (m *Manager) nonRootUser(ctx context.Context, image string) (string, error)
 		return "", fmt.Errorf("sandbox: image %q would run as root, refusing to start", image)
 	}
 	return user, nil
+}
+
+func (m *Manager) pull(ctx context.Context, image string) error {
+	rc, err := m.cli.ImagePull(ctx, image, client.ImagePullOptions{})
+	if err != nil {
+		return fmt.Errorf("sandbox: pull image %q: %w", image, err)
+	}
+	defer rc.Close()
+	// The pull runs until the progress stream ends; errors are reported inside it.
+	dec := json.NewDecoder(rc)
+	for {
+		var msg struct {
+			Error string `json:"error"`
+		}
+		if err := dec.Decode(&msg); err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return fmt.Errorf("sandbox: pull image %q: %w", image, err)
+		}
+		if msg.Error != "" {
+			return fmt.Errorf("sandbox: pull image %q: %s", image, msg.Error)
+		}
+	}
 }
 
 // Get finds a sandbox by container id.

@@ -41,9 +41,6 @@ const (
 	// AgentServiceListSessionsProcedure is the fully-qualified name of the AgentService's ListSessions
 	// RPC.
 	AgentServiceListSessionsProcedure = "/yari.v1.AgentService/ListSessions"
-	// AgentServiceSendMessageProcedure is the fully-qualified name of the AgentService's SendMessage
-	// RPC.
-	AgentServiceSendMessageProcedure = "/yari.v1.AgentService/SendMessage"
 	// AgentServiceStopSessionProcedure is the fully-qualified name of the AgentService's StopSession
 	// RPC.
 	AgentServiceStopSessionProcedure = "/yari.v1.AgentService/StopSession"
@@ -52,6 +49,18 @@ const (
 	// AgentServiceWatchSessionProcedure is the fully-qualified name of the AgentService's WatchSession
 	// RPC.
 	AgentServiceWatchSessionProcedure = "/yari.v1.AgentService/WatchSession"
+	// AgentServiceOpenTerminalProcedure is the fully-qualified name of the AgentService's OpenTerminal
+	// RPC.
+	AgentServiceOpenTerminalProcedure = "/yari.v1.AgentService/OpenTerminal"
+	// AgentServiceListHarnessesProcedure is the fully-qualified name of the AgentService's
+	// ListHarnesses RPC.
+	AgentServiceListHarnessesProcedure = "/yari.v1.AgentService/ListHarnesses"
+	// AgentServiceCreateHarnessProcedure is the fully-qualified name of the AgentService's
+	// CreateHarness RPC.
+	AgentServiceCreateHarnessProcedure = "/yari.v1.AgentService/CreateHarness"
+	// AgentServiceDeleteHarnessProcedure is the fully-qualified name of the AgentService's
+	// DeleteHarness RPC.
+	AgentServiceDeleteHarnessProcedure = "/yari.v1.AgentService/DeleteHarness"
 )
 
 // AgentServiceClient is a client for the yari.v1.AgentService service.
@@ -59,10 +68,16 @@ type AgentServiceClient interface {
 	StartSession(context.Context, *connect.Request[v1.StartSessionRequest]) (*connect.Response[v1.StartSessionResponse], error)
 	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.GetSessionResponse], error)
 	ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error)
-	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
 	StopSession(context.Context, *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error)
 	ListModels(context.Context, *connect.Request[v1.ListModelsRequest]) (*connect.Response[v1.ListModelsResponse], error)
 	WatchSession(context.Context, *connect.Request[v1.WatchSessionRequest]) (*connect.ServerStreamForClient[v1.WatchSessionResponse], error)
+	// OpenTerminal returns a short-lived websocket path to the session's terminal. Only the person
+	// who started the session may open it, while the session runs.
+	OpenTerminal(context.Context, *connect.Request[v1.OpenTerminalRequest]) (*connect.Response[v1.OpenTerminalResponse], error)
+	ListHarnesses(context.Context, *connect.Request[v1.ListHarnessesRequest]) (*connect.Response[v1.ListHarnessesResponse], error)
+	// CreateHarness adds an organization harness. Needs agent.manage on the organization.
+	CreateHarness(context.Context, *connect.Request[v1.CreateHarnessRequest]) (*connect.Response[v1.CreateHarnessResponse], error)
+	DeleteHarness(context.Context, *connect.Request[v1.DeleteHarnessRequest]) (*connect.Response[v1.DeleteHarnessResponse], error)
 }
 
 // NewAgentServiceClient constructs a client for the yari.v1.AgentService service. By default, it
@@ -94,12 +109,6 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("ListSessions")),
 			connect.WithClientOptions(opts...),
 		),
-		sendMessage: connect.NewClient[v1.SendMessageRequest, v1.SendMessageResponse](
-			httpClient,
-			baseURL+AgentServiceSendMessageProcedure,
-			connect.WithSchema(agentServiceMethods.ByName("SendMessage")),
-			connect.WithClientOptions(opts...),
-		),
 		stopSession: connect.NewClient[v1.StopSessionRequest, v1.StopSessionResponse](
 			httpClient,
 			baseURL+AgentServiceStopSessionProcedure,
@@ -118,18 +127,45 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("WatchSession")),
 			connect.WithClientOptions(opts...),
 		),
+		openTerminal: connect.NewClient[v1.OpenTerminalRequest, v1.OpenTerminalResponse](
+			httpClient,
+			baseURL+AgentServiceOpenTerminalProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("OpenTerminal")),
+			connect.WithClientOptions(opts...),
+		),
+		listHarnesses: connect.NewClient[v1.ListHarnessesRequest, v1.ListHarnessesResponse](
+			httpClient,
+			baseURL+AgentServiceListHarnessesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListHarnesses")),
+			connect.WithClientOptions(opts...),
+		),
+		createHarness: connect.NewClient[v1.CreateHarnessRequest, v1.CreateHarnessResponse](
+			httpClient,
+			baseURL+AgentServiceCreateHarnessProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("CreateHarness")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteHarness: connect.NewClient[v1.DeleteHarnessRequest, v1.DeleteHarnessResponse](
+			httpClient,
+			baseURL+AgentServiceDeleteHarnessProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("DeleteHarness")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // agentServiceClient implements AgentServiceClient.
 type agentServiceClient struct {
-	startSession *connect.Client[v1.StartSessionRequest, v1.StartSessionResponse]
-	getSession   *connect.Client[v1.GetSessionRequest, v1.GetSessionResponse]
-	listSessions *connect.Client[v1.ListSessionsRequest, v1.ListSessionsResponse]
-	sendMessage  *connect.Client[v1.SendMessageRequest, v1.SendMessageResponse]
-	stopSession  *connect.Client[v1.StopSessionRequest, v1.StopSessionResponse]
-	listModels   *connect.Client[v1.ListModelsRequest, v1.ListModelsResponse]
-	watchSession *connect.Client[v1.WatchSessionRequest, v1.WatchSessionResponse]
+	startSession  *connect.Client[v1.StartSessionRequest, v1.StartSessionResponse]
+	getSession    *connect.Client[v1.GetSessionRequest, v1.GetSessionResponse]
+	listSessions  *connect.Client[v1.ListSessionsRequest, v1.ListSessionsResponse]
+	stopSession   *connect.Client[v1.StopSessionRequest, v1.StopSessionResponse]
+	listModels    *connect.Client[v1.ListModelsRequest, v1.ListModelsResponse]
+	watchSession  *connect.Client[v1.WatchSessionRequest, v1.WatchSessionResponse]
+	openTerminal  *connect.Client[v1.OpenTerminalRequest, v1.OpenTerminalResponse]
+	listHarnesses *connect.Client[v1.ListHarnessesRequest, v1.ListHarnessesResponse]
+	createHarness *connect.Client[v1.CreateHarnessRequest, v1.CreateHarnessResponse]
+	deleteHarness *connect.Client[v1.DeleteHarnessRequest, v1.DeleteHarnessResponse]
 }
 
 // StartSession calls yari.v1.AgentService.StartSession.
@@ -147,11 +183,6 @@ func (c *agentServiceClient) ListSessions(ctx context.Context, req *connect.Requ
 	return c.listSessions.CallUnary(ctx, req)
 }
 
-// SendMessage calls yari.v1.AgentService.SendMessage.
-func (c *agentServiceClient) SendMessage(ctx context.Context, req *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error) {
-	return c.sendMessage.CallUnary(ctx, req)
-}
-
 // StopSession calls yari.v1.AgentService.StopSession.
 func (c *agentServiceClient) StopSession(ctx context.Context, req *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error) {
 	return c.stopSession.CallUnary(ctx, req)
@@ -167,15 +198,41 @@ func (c *agentServiceClient) WatchSession(ctx context.Context, req *connect.Requ
 	return c.watchSession.CallServerStream(ctx, req)
 }
 
+// OpenTerminal calls yari.v1.AgentService.OpenTerminal.
+func (c *agentServiceClient) OpenTerminal(ctx context.Context, req *connect.Request[v1.OpenTerminalRequest]) (*connect.Response[v1.OpenTerminalResponse], error) {
+	return c.openTerminal.CallUnary(ctx, req)
+}
+
+// ListHarnesses calls yari.v1.AgentService.ListHarnesses.
+func (c *agentServiceClient) ListHarnesses(ctx context.Context, req *connect.Request[v1.ListHarnessesRequest]) (*connect.Response[v1.ListHarnessesResponse], error) {
+	return c.listHarnesses.CallUnary(ctx, req)
+}
+
+// CreateHarness calls yari.v1.AgentService.CreateHarness.
+func (c *agentServiceClient) CreateHarness(ctx context.Context, req *connect.Request[v1.CreateHarnessRequest]) (*connect.Response[v1.CreateHarnessResponse], error) {
+	return c.createHarness.CallUnary(ctx, req)
+}
+
+// DeleteHarness calls yari.v1.AgentService.DeleteHarness.
+func (c *agentServiceClient) DeleteHarness(ctx context.Context, req *connect.Request[v1.DeleteHarnessRequest]) (*connect.Response[v1.DeleteHarnessResponse], error) {
+	return c.deleteHarness.CallUnary(ctx, req)
+}
+
 // AgentServiceHandler is an implementation of the yari.v1.AgentService service.
 type AgentServiceHandler interface {
 	StartSession(context.Context, *connect.Request[v1.StartSessionRequest]) (*connect.Response[v1.StartSessionResponse], error)
 	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.GetSessionResponse], error)
 	ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error)
-	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
 	StopSession(context.Context, *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error)
 	ListModels(context.Context, *connect.Request[v1.ListModelsRequest]) (*connect.Response[v1.ListModelsResponse], error)
 	WatchSession(context.Context, *connect.Request[v1.WatchSessionRequest], *connect.ServerStream[v1.WatchSessionResponse]) error
+	// OpenTerminal returns a short-lived websocket path to the session's terminal. Only the person
+	// who started the session may open it, while the session runs.
+	OpenTerminal(context.Context, *connect.Request[v1.OpenTerminalRequest]) (*connect.Response[v1.OpenTerminalResponse], error)
+	ListHarnesses(context.Context, *connect.Request[v1.ListHarnessesRequest]) (*connect.Response[v1.ListHarnessesResponse], error)
+	// CreateHarness adds an organization harness. Needs agent.manage on the organization.
+	CreateHarness(context.Context, *connect.Request[v1.CreateHarnessRequest]) (*connect.Response[v1.CreateHarnessResponse], error)
+	DeleteHarness(context.Context, *connect.Request[v1.DeleteHarnessRequest]) (*connect.Response[v1.DeleteHarnessResponse], error)
 }
 
 // NewAgentServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -203,12 +260,6 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("ListSessions")),
 		connect.WithHandlerOptions(opts...),
 	)
-	agentServiceSendMessageHandler := connect.NewUnaryHandler(
-		AgentServiceSendMessageProcedure,
-		svc.SendMessage,
-		connect.WithSchema(agentServiceMethods.ByName("SendMessage")),
-		connect.WithHandlerOptions(opts...),
-	)
 	agentServiceStopSessionHandler := connect.NewUnaryHandler(
 		AgentServiceStopSessionProcedure,
 		svc.StopSession,
@@ -227,6 +278,30 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("WatchSession")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceOpenTerminalHandler := connect.NewUnaryHandler(
+		AgentServiceOpenTerminalProcedure,
+		svc.OpenTerminal,
+		connect.WithSchema(agentServiceMethods.ByName("OpenTerminal")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListHarnessesHandler := connect.NewUnaryHandler(
+		AgentServiceListHarnessesProcedure,
+		svc.ListHarnesses,
+		connect.WithSchema(agentServiceMethods.ByName("ListHarnesses")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceCreateHarnessHandler := connect.NewUnaryHandler(
+		AgentServiceCreateHarnessProcedure,
+		svc.CreateHarness,
+		connect.WithSchema(agentServiceMethods.ByName("CreateHarness")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceDeleteHarnessHandler := connect.NewUnaryHandler(
+		AgentServiceDeleteHarnessProcedure,
+		svc.DeleteHarness,
+		connect.WithSchema(agentServiceMethods.ByName("DeleteHarness")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/yari.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AgentServiceStartSessionProcedure:
@@ -235,14 +310,20 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceGetSessionHandler.ServeHTTP(w, r)
 		case AgentServiceListSessionsProcedure:
 			agentServiceListSessionsHandler.ServeHTTP(w, r)
-		case AgentServiceSendMessageProcedure:
-			agentServiceSendMessageHandler.ServeHTTP(w, r)
 		case AgentServiceStopSessionProcedure:
 			agentServiceStopSessionHandler.ServeHTTP(w, r)
 		case AgentServiceListModelsProcedure:
 			agentServiceListModelsHandler.ServeHTTP(w, r)
 		case AgentServiceWatchSessionProcedure:
 			agentServiceWatchSessionHandler.ServeHTTP(w, r)
+		case AgentServiceOpenTerminalProcedure:
+			agentServiceOpenTerminalHandler.ServeHTTP(w, r)
+		case AgentServiceListHarnessesProcedure:
+			agentServiceListHarnessesHandler.ServeHTTP(w, r)
+		case AgentServiceCreateHarnessProcedure:
+			agentServiceCreateHarnessHandler.ServeHTTP(w, r)
+		case AgentServiceDeleteHarnessProcedure:
+			agentServiceDeleteHarnessHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -264,10 +345,6 @@ func (UnimplementedAgentServiceHandler) ListSessions(context.Context, *connect.R
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.ListSessions is not implemented"))
 }
 
-func (UnimplementedAgentServiceHandler) SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.SendMessage is not implemented"))
-}
-
 func (UnimplementedAgentServiceHandler) StopSession(context.Context, *connect.Request[v1.StopSessionRequest]) (*connect.Response[v1.StopSessionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.StopSession is not implemented"))
 }
@@ -278,4 +355,20 @@ func (UnimplementedAgentServiceHandler) ListModels(context.Context, *connect.Req
 
 func (UnimplementedAgentServiceHandler) WatchSession(context.Context, *connect.Request[v1.WatchSessionRequest], *connect.ServerStream[v1.WatchSessionResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.WatchSession is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) OpenTerminal(context.Context, *connect.Request[v1.OpenTerminalRequest]) (*connect.Response[v1.OpenTerminalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.OpenTerminal is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListHarnesses(context.Context, *connect.Request[v1.ListHarnessesRequest]) (*connect.Response[v1.ListHarnessesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.ListHarnesses is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) CreateHarness(context.Context, *connect.Request[v1.CreateHarnessRequest]) (*connect.Response[v1.CreateHarnessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.CreateHarness is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) DeleteHarness(context.Context, *connect.Request[v1.DeleteHarnessRequest]) (*connect.Response[v1.DeleteHarnessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("yari.v1.AgentService.DeleteHarness is not implemented"))
 }

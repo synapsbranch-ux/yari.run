@@ -24,20 +24,21 @@ type Config struct {
 	ZitadelIssuer   string
 	ZitadelClientID string
 
-	AgentRuntime       string // "fake" or "openhands"
-	AgentImage         string
+	AgentImage         string // the sandbox image with the built-in harnesses and yari-term
 	AgentDefaultModel  string
 	AgentSessionBudget float64 // USD per Agent Session
-	AgentMaxIterations int
 	AgentSessionTTL    time.Duration
 	SandboxRuntime     string // OCI runtime for sandboxes, e.g. runsc
+	// TermBinary is the linux yari-term binary the worker copies into sandboxes that run an
+	// organization harness image (the built-in image already has it).
+	TermBinary string
+	// TerminalSecret derives each session's sandbox key and signs terminal tickets. The API and the
+	// worker must share it. Required for agent sessions; there is no default.
+	TerminalSecret string
 
 	MCPURL  string // MCP URL as seen from inside the sandbox network
 	MCPAddr string // listen address of cmd/mcp
-	// MCPWorkerURL is the MCP URL as seen from the worker, for the scripted fake runtime that runs
-	// outside the sandbox network.
-	MCPWorkerURL string
-	APIURL       string // Connect API base URL used by cmd/mcp and the CLI
+	APIURL  string // Connect API base URL used by cmd/mcp and the CLI
 
 	LiteLLMURL       string
 	LiteLLMMasterKey string // worker side only, never forwarded anywhere
@@ -62,18 +63,17 @@ func FromEnv() Config {
 		ZitadelIssuer:   os.Getenv("ZITADEL_ISSUER"),
 		ZitadelClientID: os.Getenv("ZITADEL_CLIENT_ID"),
 
-		AgentRuntime:       getenv("YARI_AGENT_RUNTIME", "fake"),
 		AgentImage:         getenv("YARI_AGENT_IMAGE", "yari-agent:dev"),
 		AgentDefaultModel:  getenv("YARI_AGENT_DEFAULT_MODEL", "claude-sonnet-5-5"),
 		AgentSessionBudget: budget,
-		AgentMaxIterations: getenvInt("YARI_AGENT_MAX_ITERATIONS", 50),
 		AgentSessionTTL:    time.Duration(getenvInt("YARI_AGENT_SESSION_TTL_MINUTES", 30)) * time.Minute,
 		SandboxRuntime:     getenv("YARI_SANDBOX_RUNTIME", "runsc"),
+		TermBinary:         getenv("YARI_TERM_BINARY", "bin/linux/yari-term"),
+		TerminalSecret:     os.Getenv("YARI_TERMINAL_SECRET"),
 
-		MCPURL:       getenv("YARI_MCP_URL", "http://yari-mcp:8090/mcp"),
-		MCPAddr:      getenv("YARI_MCP_ADDR", ":8090"),
-		MCPWorkerURL: getenv("YARI_MCP_WORKER_URL", "http://127.0.0.1:8090/mcp"),
-		APIURL:       getenv("YARI_API_URL", "http://localhost:8080"),
+		MCPURL:  getenv("YARI_MCP_URL", "http://yari-mcp:8090/mcp"),
+		MCPAddr: getenv("YARI_MCP_ADDR", ":8090"),
+		APIURL:  getenv("YARI_API_URL", "http://localhost:8080"),
 
 		LiteLLMURL:       getenv("LITELLM_URL", "http://localhost:4000"),
 		LiteLLMMasterKey: os.Getenv("LITELLM_MASTER_KEY"),

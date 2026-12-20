@@ -69,8 +69,12 @@ func writeField(w hashWriter, b []byte) {
 }
 
 // AppendStep appends a step to the session log, chaining it to the previous step. It must run
-// inside the session's tenant transaction. The caller is the only writer of a session's log.
+// inside the session's tenant transaction. Appends to one session are serialized with a
+// transaction-level advisory lock, because the worker and the API both write the log.
 func AppendStep(ctx context.Context, q *dbsqlc.Queries, orgID, sessionID uuid.UUID, in StepInput) (dbsqlc.AgentStep, error) {
+	if err := q.LockAgentSteps(ctx, sessionID); err != nil {
+		return dbsqlc.AgentStep{}, fmt.Errorf("audit: lock the step log: %w", err)
+	}
 	var prevHash []byte
 	var seq int32 = 1
 	last, err := q.LastAgentStep(ctx, sessionID)

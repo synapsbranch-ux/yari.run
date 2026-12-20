@@ -4,6 +4,7 @@
   import ChevronUp from '@lucide/svelte/icons/chevron-up';
   import User from '@lucide/svelte/icons/user';
   import X from '@lucide/svelte/icons/x';
+  import HarnessMark from '#lib/components/agent/HarnessMark.svelte';
   import Money from '#lib/components/common/Money.svelte';
   import { approvalsQuery, auditQuery, sessionsQuery } from '#lib/data/queries.js';
   import type { Organization } from '#lib/data/types';
@@ -26,7 +27,7 @@
   );
 
   const tabs = $derived([
-    { id: 'sessions' as const, label: 'OpenCode sessions', count: running },
+    { id: 'sessions' as const, label: 'Agent sessions', count: running },
     { id: 'approvals' as const, label: 'Approvals', count: approvals.data?.length ?? 0 },
     { id: 'activity' as const, label: 'Activity', count: 0 }
   ]);
@@ -136,7 +137,7 @@
         <p class="px-2 py-1 text-destructive">Could not load sessions: {sessions.error.message}</p>
       {:else if sessions.data.length === 0}
         <p class="px-2 py-1 text-muted-foreground">
-          No OpenCode sessions yet. Open an environment and ask the agent from its canvas.
+          No agent sessions yet. Open an environment and start one from its canvas.
         </p>
       {:else}
         <ul>
@@ -147,7 +148,10 @@
                 class="flex items-center gap-3 rounded px-2 py-1 hover:bg-accent"
               >
                 <span class={cn('w-28 shrink-0', statusTone[s.status])}>{titleCase(s.status)}</span>
-                <span class="min-w-0 flex-1 truncate text-foreground">{s.goal}</span>
+                <span class="flex min-w-0 flex-1 items-center gap-2 text-foreground">
+                  <HarnessMark id={s.harness} name={s.harnessName} class="size-3.5" />
+                  <span class="truncate">{s.goal || `${s.harnessName || 'Agent'} session`}</span>
+                </span>
                 <span class="shrink-0 text-muted-foreground">{s.environmentLabel}</span>
                 <span class="w-32 shrink-0 text-right text-muted-foreground">
                   {usdMicros(s.spendUsdMicros)} of {usdMicros(s.budgetUsdMicros)}

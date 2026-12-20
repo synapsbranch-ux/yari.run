@@ -278,27 +278,38 @@ export interface AgentStep {
   at: Iso;
 }
 
-export interface SandboxInfo {
-  id: string;
-  status: 'starting' | 'running' | 'stopped';
-  cpu: number;
-  memoryGb: number;
-  network: 'none' | 'allowlist';
-}
-
 export interface AgentSession {
   id: string;
   environmentId: string;
   /** Display names for lists that span environments. */
   environmentLabel: string;
+  /** The optional first instruction. */
   goal: string;
-  runtime: string;
+  /** Harness id ("opencode", "claude-code", ... or an organization harness id). Empty if removed. */
+  harness: string;
+  harnessName: string;
   model: string;
   status: SessionStatus;
-  sandbox: SandboxInfo;
+  /** Whether the sandbox exists, so the terminal can open. */
+  sandboxReady: boolean;
+  /** Who started the session: only that person can use its terminal. */
+  startedBy: string;
   budgetUsdMicros: number;
   spendUsdMicros: number;
   startedAt: Iso;
+}
+
+export type HarnessProtocol = 'openai' | 'anthropic' | 'gemini';
+
+/** A coding agent that runs in a session terminal: built in, or added by the organization. */
+export interface Harness {
+  id: string;
+  name: string;
+  description: string;
+  builtIn: boolean;
+  image: string;
+  command: string[];
+  protocol: HarnessProtocol;
 }
 
 export interface ModelInfo {

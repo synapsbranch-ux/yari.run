@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"strings"
 	"sync"
@@ -22,12 +22,11 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/stretchr/testify/require"
 
-	"github.com/synapsbranch-ux/yari.run/agent/fixtures"
 	"github.com/synapsbranch-ux/yari.run/agent/prompts"
 	yariv1 "github.com/synapsbranch-ux/yari.run/gen/yari/v1"
 	"github.com/synapsbranch-ux/yari.run/gen/yari/v1/yariv1connect"
 	"github.com/synapsbranch-ux/yari.run/internal/agent"
-	agentfake "github.com/synapsbranch-ux/yari.run/internal/agent/fake"
+	"github.com/synapsbranch-ux/yari.run/internal/agent/harness"
 	"github.com/synapsbranch-ux/yari.run/internal/api"
 	"github.com/synapsbranch-ux/yari.run/internal/audit"
 	"github.com/synapsbranch-ux/yari.run/internal/authn"
@@ -41,7 +40,10 @@ import (
 	"github.com/synapsbranch-ux/yari.run/internal/provider/catalog"
 	"github.com/synapsbranch-ux/yari.run/internal/sandbox"
 	sandboxfake "github.com/synapsbranch-ux/yari.run/internal/sandbox/fake"
+	"github.com/synapsbranch-ux/yari.run/internal/termauth"
 )
+
+const terminalSecret = "jobs-test-terminal-secret-0123456789"
 
 // fakeGateway records key lifecycle and reports a configurable spend.
 type fakeGateway struct {
@@ -114,7 +116,7 @@ func newSessionHarness(t *testing.T) *sessionHarness {
 	inserter, err := river.NewClient[pgx.Tx](riverpgxv5.New(pool), &river.Config{})
 	require.NoError(t, err)
 	apiSrv := httptest.NewServer(api.New(api.Deps{
-		Pool: pool, Config: config.Config{Env: "dev", AgentRuntime: "fake", AgentDefaultModel: "claude-sonnet-5-5", AgentSessionBudget: 2, AgentMaxIterations: 50, AgentSessionTTL: 5 * time.Minute},
+		Pool: pool, Config: config.Config{Env: "dev", AgentDefaultModel: "claude-sonnet-5-5", AgentSessionBudget: 2, AgentSessionTTL: 5 * time.Minute, TerminalSecret: terminalSecret},
 		Authn: authn.New(pool, authn.Config{Env: "dev"}), River: inserter, Catalog: catalog.MustLoad(), Models: staticModels{}, WatchPoll: 20 * time.Millisecond,
 	}).Handler())
 	t.Cleanup(apiSrv.Close)
@@ -151,8 +153,12 @@ func (bearer) WrapStreamingHandler(n connect.StreamingHandlerFunc) connect.Strea
 
 // start creates a session through the API and returns the job args the worker would receive.
 func (h *sessionHarness) start(env uuid.UUID, goal string) (jobs.RunAgentSessionArgs, *yariv1.AgentSession) {
+	return h.startWith(&yariv1.StartSessionRequest{EnvironmentId: env.String(), Goal: goal})
+}
+
+func (h *sessionHarness) startWith(req *yariv1.StartSessionRequest) (jobs.RunAgentSessionArgs, *yariv1.AgentSession) {
 	h.t.Helper()
-	resp, err := h.owner.StartSession(context.Background(), connect.NewRequest(&yariv1.StartSessionRequest{EnvironmentId: env.String(), Goal: goal}))
+	resp, err := h.owner.StartSession(context.Background(), connect.NewRequest(req))
 	require.NoError(h.t, err)
 	var token string
 	require.NoError(h.t, h.pool.QueryRow(context.Background(), `SELECT args ->> 'mcp_token' FROM river_job WHERE kind = 'run_agent_session' AND args ->> 'session_id' = $1`, resp.Msg.Session.Id).Scan(&token))
@@ -160,11 +166,9 @@ func (h *sessionHarness) start(env uuid.UUID, goal string) (jobs.RunAgentSession
 }
 
 func (h *sessionHarness) worker(rt agent.Runtime) *jobs.SessionWorker {
-	sample, err := fs.Sub(fixtures.SampleRepo, "sample-repo")
-	require.NoError(h.t, err)
 	return &jobs.SessionWorker{
-		Pool: h.pool, Config: config.Config{Env: "dev", AgentImage: "fake", AgentSessionTTL: 5 * time.Minute, MCPURL: "http://yari-mcp:8090/mcp", LLMBaseURL: "http://litellm:4000"},
-		Sandboxes: h.sandboxes, Gateway: h.gw, Runtime: rt, Live: h.live, Prompt: prompts.System, SampleRepo: sample, SpendPoll: 15 * time.Millisecond,
+		Pool: h.pool, Config: config.Config{Env: "dev", AgentImage: "yari-agent:dev", AgentSessionTTL: 5 * time.Minute, MCPURL: "http://yari-mcp:8090/mcp", LLMBaseURL: "http://litellm:4000", TerminalSecret: terminalSecret},
+		Sandboxes: h.sandboxes, Gateway: h.gw, Runtime: rt, Live: h.live, Prompt: prompts.System, SpendPoll: 15 * time.Millisecond,
 	}
 }
 
@@ -210,68 +214,210 @@ func (h *sessionHarness) tokenWorks(token string) bool {
 	return err == nil
 }
 
-// The scripted agent runs end to end against a real API and a real MCP server, in a fake sandbox,
-// and stops at waiting_approval because it applied a plan on production.
-func TestFakeRuntimeEndToEndReachesWaitingApprovalOnProduction(t *testing.T) {
-	h := newSessionHarness(t)
-	args, sess := h.start(h.org.ProdEnvID, "make the build pass and deploy it")
-	require.True(t, h.tokenWorks(args.MCPToken), "the session token works while the session lives")
+// scriptRuntime stands in for the terminal runtime: it records the spec, optionally acts as the
+// harness through the API with the session token, and ends when told to or when stopped.
+type scriptRuntime struct {
+	capture *agent.SessionSpec
+	sb      sandbox.Sandbox              // the sandbox the run got
+	act     func(spec agent.SessionSpec) // runs as the harness, before the run ends
+	block   bool                         // keep running until Stop
+	exitErr error
+}
 
-	h.work(h.worker(&agentfake.Runtime{MCPURL: h.mcpURL}), args)
+func (*scriptRuntime) Name() string { return "script" }
+func (r *scriptRuntime) Start(_ context.Context, spec agent.SessionSpec, sb sandbox.Sandbox) (agent.Run, error) {
+	r.sb = sb
+	if r.capture != nil {
+		*r.capture = spec
+	}
+	run := &scriptRun{events: make(chan agent.Event, 4), done: make(chan error, 1), stop: make(chan struct{})}
+	run.events <- agent.Event{Kind: agent.EventStatus, Location: agent.LocationSandbox, Summary: spec.Harness.Name + " started in the session terminal", Raw: []byte(`{"state":"started"}`), At: time.Now()}
+	go func() {
+		if r.act != nil {
+			r.act(spec)
+		}
+		if r.block {
+			<-run.stop
+		}
+		run.events <- agent.Event{Kind: agent.EventStatus, Location: agent.LocationSandbox, Summary: spec.Harness.Name + " exited", Raw: []byte(`{"state":"exited"}`), At: time.Now()}
+		close(run.events)
+		run.done <- r.exitErr
+	}()
+	return run, nil
+}
+
+type scriptRun struct {
+	events chan agent.Event
+	done   chan error
+	stop   chan struct{}
+	once   sync.Once
+}
+
+func (r *scriptRun) Events() <-chan agent.Event { return r.events }
+func (r *scriptRun) Done() <-chan error         { return r.done }
+func (r *scriptRun) Stop(context.Context) error {
+	r.once.Do(func() { close(r.stop) })
+	return nil
+}
+
+// A session runs the default harness with the session secrets, and ends cleanly when the harness exits.
+func TestSessionRunsTheChosenHarnessAndCleansUp(t *testing.T) {
+	h := newSessionHarness(t)
+	args, _ := h.start(h.org.DevEnvID, "")
+	require.True(t, h.tokenWorks(args.MCPToken), "the session token works while the session lives")
+	var spec agent.SessionSpec
+	rt := &scriptRuntime{capture: &spec}
+	h.work(h.worker(rt), args)
 
 	got := h.session(args.SessionID)
-	require.Equal(t, "waiting_approval", got.Status)
+	require.Equal(t, "succeeded", got.Status)
 	require.True(t, got.EndedAt != nil && got.StartedAt != nil)
 	require.Equal(t, gateway.Alias(args.SessionID.String()), got.GatewayKeyAlias.String)
 
-	// Steps: the build failed, was fixed in the sandbox, passed, then a plan was proposed and applied.
-	steps := h.steps(args.SessionID)
-	require.NotEmpty(t, steps)
-	require.NoError(t, audit.VerifyChain(steps), "the step log hash chain verifies")
-	var summaries []string
-	locations := map[string]bool{}
-	var planStep *dbsqlc.AgentStep
-	for i, s := range steps {
-		summaries = append(summaries, s.Kind+":"+s.Summary)
-		locations[s.Location] = true
-		if s.PlanID.Valid && planStep == nil {
-			planStep = &steps[i]
-		}
-	}
-	joined := strings.Join(summaries, "\n")
-	require.Contains(t, joined, "make build: exit 2")
-	require.Contains(t, joined, "write /workspace/project/Makefile")
-	require.Contains(t, joined, "make build: ok")
-	require.Contains(t, joined, "plan.propose")
-	require.Contains(t, joined, "pending_approval")
-	require.True(t, locations["sandbox"] && locations["yari"], "both Sandbox and yari actions are logged: %v", locations)
-	require.NotNil(t, planStep, "a step links the proposed plan")
+	require.Equal(t, harness.OpenCode, spec.Harness.ID)
+	require.True(t, spec.Harness.BuiltIn)
+	wantKey, _ := termauth.SandboxKey(terminalSecret, args.SessionID)
+	require.Equal(t, wantKey, spec.SandboxKey)
+	require.Equal(t, args.MCPToken, spec.MCPToken)
+	require.NotEmpty(t, spec.LLMKey)
+	require.Equal(t, prompts.System, spec.Rules)
 
-	// The plan really is pending approval on production, proposed by the agent principal.
-	plan, err := h.plans.GetPlan(context.Background(), connect.NewRequest(&yariv1.GetPlanRequest{PlanId: planStep.PlanID.UUID.String()}))
-	require.NoError(t, err)
-	require.Equal(t, yariv1.PlanStatus_PLAN_STATUS_PENDING_APPROVAL, plan.Msg.Plan.Status)
-	require.Equal(t, sess.AgentPrincipalId, plan.Msg.Plan.CreatedBy)
-	require.Equal(t, sess.Id, plan.Msg.Plan.AgentSessionId)
-	require.Equal(t, h.org.ProdEnvID.String(), plan.Msg.Plan.EnvironmentId)
-
-	// Cleanup: sandbox destroyed, model key and session token revoked, audit events written.
+	// The sandbox got only the sandbox key as environment, and its endpoint was recorded.
 	require.Len(t, h.sandboxes.Created(), 1)
+	sb := rt.sb
+	fsb := sb.(*sandboxfake.Sandbox)
+	require.Equal(t, map[string]string{sandbox.SandboxKeyEnv: wantKey}, fsb.Spec.Env)
+	require.Equal(t, "yari-agent:dev", fsb.Spec.Image)
+	require.Empty(t, fsb.Spec.Entrypoint, "the agent image runs yari-term itself")
+	require.Equal(t, sb.Endpoint(), got.SandboxEndpoint.String)
+
+	steps := h.steps(args.SessionID)
+	require.NoError(t, audit.VerifyChain(steps))
+	require.Equal(t, "OpenCode started in the session terminal", steps[0].Summary)
+	require.Equal(t, "OpenCode exited", steps[len(steps)-1].Summary)
+
 	require.Equal(t, h.sandboxes.Created(), h.sandboxes.Destroyed())
-	require.Zero(t, h.sandboxes.Live())
 	require.True(t, h.gw.wasRevoked(got.GatewayKeyAlias.String))
 	require.False(t, h.tokenWorks(args.MCPToken), "the session token is revoked at the end")
 	require.Contains(t, h.actions(), "agent.session.started")
 	require.Contains(t, h.actions(), "agent.session.ended")
-
-	// The sandbox only ever received the agent server key as environment.
-	sb, err := h.sandboxes.Get(context.Background(), got.SandboxID.String)
-	if err == nil { // already destroyed in the common case
-		_ = sb
-	}
 }
 
-// Secrets never reach the step log: the three session secrets are removed from every stored event.
+// An organization harness runs from its own image, with yari-term copied in.
+func TestOrganizationHarnessRunsFromItsImage(t *testing.T) {
+	h := newSessionHarness(t)
+	created, err := h.owner.CreateHarness(context.Background(), connect.NewRequest(&yariv1.CreateHarnessRequest{
+		OrganizationId: h.org.ID.String(), Name: "Aider", Image: "registry.example.com/aider:0.86", Command: []string{"aider"},
+		Protocol: yariv1.HarnessProtocol_HARNESS_PROTOCOL_OPENAI,
+	}))
+	require.NoError(t, err)
+	args, _ := h.startWith(&yariv1.StartSessionRequest{EnvironmentId: h.org.DevEnvID.String(), Harness: created.Msg.Harness.Id})
+
+	bin := t.TempDir() + "/yari-term"
+	require.NoError(t, os.WriteFile(bin, []byte("#!/bin/sh\n"), 0o755))
+	h.sandboxes.Exec = func(s *sandboxfake.Sandbox, cmd []string, opts sandbox.ExecOptions) (sandbox.ExecResult, error) {
+		if len(cmd) > 2 && cmd[0] == "sh" && strings.Contains(cmd[2], "chmod 0755") {
+			return sandbox.ExecResult{}, nil // the install step of the injected binary
+		}
+		return sandboxfake.SampleRepoExec(s, cmd, opts)
+	}
+	w := h.worker(nil)
+	w.Config.TermBinary = bin
+	var spec agent.SessionSpec
+	rt := &scriptRuntime{capture: &spec}
+	w.Runtime = rt
+	h.work(w, args)
+
+	require.Equal(t, "succeeded", h.session(args.SessionID).Status)
+	require.Equal(t, "Aider", spec.Harness.Name)
+	require.False(t, spec.Harness.BuiltIn)
+	require.Equal(t, []string{"aider"}, spec.Harness.Command)
+	fsb := rt.sb.(*sandboxfake.Sandbox)
+	require.Equal(t, "registry.example.com/aider:0.86", fsb.Spec.Image)
+	require.Equal(t, sandbox.InjectedTermEntrypoint(), fsb.Spec.Entrypoint)
+	data, err := fsb.ReadFile(context.Background(), sandbox.InjectedTermPath+".part", 0)
+	require.NoError(t, err, "yari-term was copied into the sandbox")
+	require.Equal(t, "#!/bin/sh\n", string(data))
+}
+
+// A plan proposed during the session shows in its step log, and a plan waiting for approval on
+// production ends the session as waiting_approval.
+func TestPlanProposedInTheSessionEndsItWaitingForApproval(t *testing.T) {
+	h := newSessionHarness(t)
+	args, sess := h.start(h.org.ProdEnvID, "deploy the api")
+	var planID string
+	act := func(spec agent.SessionSpec) {
+		pc := yariv1connect.NewPlanServiceClient(http.DefaultClient, h.apiURL, connect.WithInterceptors(bearer(spec.MCPToken)))
+		p, err := pc.CreatePlan(context.Background(), connect.NewRequest(&yariv1.CreatePlanRequest{EnvironmentId: spec.EnvironmentID, AgentSessionId: spec.SessionID,
+			Changes: []*yariv1.PlanChange{{Service: "api", Action: yariv1.ChangeAction_CHANGE_ACTION_CREATE, After: &yariv1.ServiceSpec{Name: "api", Kind: "web", Provider: "railway"}}}}))
+		if !assertNoError(t, err) {
+			return
+		}
+		planID = p.Msg.Plan.Id
+		_, err = pc.ApplyPlan(context.Background(), connect.NewRequest(&yariv1.ApplyPlanRequest{PlanId: planID}))
+		assertNoError(t, err)
+	}
+	h.work(h.worker(&scriptRuntime{act: act}), args)
+
+	require.Equal(t, "waiting_approval", h.session(args.SessionID).Status)
+	require.NotEmpty(t, planID)
+	plan, err := h.plans.GetPlan(context.Background(), connect.NewRequest(&yariv1.GetPlanRequest{PlanId: planID}))
+	require.NoError(t, err)
+	require.Equal(t, yariv1.PlanStatus_PLAN_STATUS_PENDING_APPROVAL, plan.Msg.Plan.Status)
+	require.Equal(t, sess.AgentPrincipalId, plan.Msg.Plan.CreatedBy)
+
+	steps := h.steps(args.SessionID)
+	require.NoError(t, audit.VerifyChain(steps), "the worker and the API append to one chain")
+	var linked bool
+	for _, s := range steps {
+		if s.PlanID.Valid && s.PlanID.UUID.String() == planID {
+			linked = true
+			require.Equal(t, "plan.propose", s.Tool.String)
+			require.Equal(t, "yari", s.Location)
+		}
+	}
+	require.True(t, linked, "a step links the proposed plan")
+}
+
+// A refused delete of a database is recorded as a guardrail step and creates no plan.
+func TestDeleteDatabaseByAgentIsBlockedAndLoggedAsGuardrail(t *testing.T) {
+	h := newSessionHarness(t)
+	ctx := context.Background()
+	args, _ := h.start(h.org.DevEnvID, "remove the old database")
+	var refusal error
+	act := func(spec agent.SessionSpec) {
+		pc := yariv1connect.NewPlanServiceClient(http.DefaultClient, h.apiURL, connect.WithInterceptors(bearer(spec.MCPToken)))
+		_, refusal = pc.CreatePlan(ctx, connect.NewRequest(&yariv1.CreatePlanRequest{EnvironmentId: spec.EnvironmentID, AgentSessionId: spec.SessionID,
+			Changes: []*yariv1.PlanChange{{Service: "db", Action: yariv1.ChangeAction_CHANGE_ACTION_DELETE, After: &yariv1.ServiceSpec{Name: "db", Kind: "postgres", Provider: "neon"}}}}))
+	}
+	h.work(h.worker(&scriptRuntime{act: act}), args)
+
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(refusal))
+	require.ErrorContains(t, refusal, "agents may not delete postgres")
+	var guard *dbsqlc.AgentStep
+	steps := h.steps(args.SessionID)
+	for i, s := range steps {
+		if s.Kind == "guardrail" {
+			guard = &steps[i]
+		}
+		require.False(t, s.PlanID.Valid, "no plan may exist")
+	}
+	require.NotNil(t, guard, "the refusal is a guardrail step")
+	require.Contains(t, guard.Summary, "agents may not delete postgres")
+	require.NoError(t, audit.VerifyChain(steps))
+	require.Equal(t, "succeeded", h.session(args.SessionID).Status)
+}
+
+func assertNoError(t *testing.T, err error) bool {
+	t.Helper()
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+		return false
+	}
+	return true
+}
+
+// Secrets never reach the step log: the session secrets are removed from every stored event.
 func TestStepLogNeverContainsSessionSecrets(t *testing.T) {
 	h := newSessionHarness(t)
 	args, _ := h.start(h.org.DevEnvID, "leak test")
@@ -281,21 +427,17 @@ func TestStepLogNeverContainsSessionSecrets(t *testing.T) {
 
 	require.NotEmpty(t, seen.LLMKey)
 	require.NotEmpty(t, seen.MCPToken)
-	require.NotEmpty(t, seen.AgentServerKey)
-	require.True(t, strings.HasPrefix(seen.AgentServerKey, sandbox.SessionKeyPrefix))
+	require.True(t, strings.HasPrefix(seen.SandboxKey, sandbox.SessionKeyPrefix))
 
 	steps := h.steps(args.SessionID)
 	require.NotEmpty(t, steps)
 	for _, s := range steps {
 		blob := s.Summary + string(s.RawEvent)
-		for _, secret := range []string{seen.LLMKey, seen.MCPToken, seen.AgentServerKey, "AKIAABCDEFGHIJKLMNOP", "postgres://admin:hunter2@db.example.com/x"} {
+		for _, secret := range []string{seen.LLMKey, seen.MCPToken, seen.SandboxKey, "AKIAABCDEFGHIJKLMNOP", "postgres://admin:hunter2@db.example.com/x"} {
 			require.NotContains(t, blob, secret)
 		}
 	}
 	require.Contains(t, steps[0].Summary, agent.Redacted)
-
-	// The sandbox environment held only the agent server key.
-	require.Len(t, h.sandboxes.Created(), 1)
 }
 
 type leakyRuntime struct{ capture *agent.SessionSpec }
@@ -305,7 +447,7 @@ func (l *leakyRuntime) Start(_ context.Context, spec agent.SessionSpec, _ sandbo
 	*l.capture = spec
 	ch := make(chan agent.Event, 4)
 	done := make(chan error, 1)
-	text := "key " + spec.LLMKey + " token " + spec.MCPToken + " server " + spec.AgentServerKey + " aws AKIAABCDEFGHIJKLMNOP db postgres://admin:hunter2@db.example.com/x"
+	text := "key " + spec.LLMKey + " token " + spec.MCPToken + " sandbox " + spec.SandboxKey + " aws AKIAABCDEFGHIJKLMNOP db postgres://admin:hunter2@db.example.com/x"
 	raw, _ := json.Marshal(map[string]any{"text": text})
 	ch <- agent.Event{Kind: agent.EventMessage, Location: agent.LocationNone, Summary: text, Raw: raw, At: time.Now()}
 	close(ch)
@@ -318,30 +460,9 @@ type staticRun struct {
 	done   chan error
 }
 
-func (r *staticRun) Events() <-chan agent.Event         { return r.events }
-func (r *staticRun) Done() <-chan error                 { return r.done }
-func (r *staticRun) Send(context.Context, string) error { return nil }
-func (r *staticRun) Pause(context.Context) error        { return nil }
-func (r *staticRun) Stop(context.Context) error         { return nil }
-
-// A refused delete of a database is recorded as a guardrail step and creates no plan.
-func TestDeleteDatabaseByAgentIsBlockedAndLoggedAsGuardrail(t *testing.T) {
-	h := newSessionHarness(t)
-	args, _ := h.start(h.org.ProdEnvID, "remove the old database")
-	h.work(h.worker(&agentfake.Runtime{MCPURL: h.mcpURL, ProposeDeleteDatabase: true}), args)
-
-	steps := h.steps(args.SessionID)
-	var guard *dbsqlc.AgentStep
-	for i, s := range steps {
-		if s.Kind == "guardrail" {
-			guard = &steps[i]
-		}
-		require.False(t, s.PlanID.Valid, "no plan may exist")
-	}
-	require.NotNil(t, guard, "the refusal is a guardrail step")
-	require.Contains(t, guard.Summary, "agents may not delete postgres")
-	require.Equal(t, "succeeded", h.session(args.SessionID).Status, "the agent stopped and reported")
-}
+func (r *staticRun) Events() <-chan agent.Event { return r.events }
+func (r *staticRun) Done() <-chan error         { return r.done }
+func (r *staticRun) Stop(context.Context) error { return nil }
 
 // Even when the agent crashes or the runtime cannot start, the sandbox is destroyed and keys are revoked.
 func TestSandboxAlwaysDestroyedAndKeysRevokedOnError(t *testing.T) {
@@ -407,7 +528,7 @@ func TestModelKeyFailureStillRevokesTheToken(t *testing.T) {
 	h := newSessionHarness(t)
 	h.gw.failGen = errors.New("gateway down")
 	args, _ := h.start(h.org.DevEnvID, "no gateway")
-	h.work(h.worker(&agentfake.Runtime{MCPURL: h.mcpURL}), args)
+	h.work(h.worker(&scriptRuntime{}), args)
 	require.Equal(t, "failed", h.session(args.SessionID).Status)
 	require.Empty(t, h.sandboxes.Created(), "no sandbox without a model key")
 	require.False(t, h.tokenWorks(args.MCPToken))
@@ -418,7 +539,7 @@ func TestBudgetExhaustionEndsTheSessionAsFailed(t *testing.T) {
 	h := newSessionHarness(t)
 	args, _ := h.start(h.org.DevEnvID, "expensive")
 	h.gw.setSpend(2.5) // budget is 2
-	h.work(h.worker(&agentfake.Runtime{MCPURL: h.mcpURL, Delay: 300 * time.Millisecond}), args)
+	h.work(h.worker(&scriptRuntime{block: true}), args)
 
 	s := h.session(args.SessionID)
 	require.Equal(t, "failed", s.Status)
@@ -441,7 +562,7 @@ func TestStopCommandEndsARunningSession(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		h.work(h.worker(&agentfake.Runtime{MCPURL: h.mcpURL, Delay: 400 * time.Millisecond}), args)
+		h.work(h.worker(&scriptRuntime{block: true}), args)
 	}()
 	require.Eventually(t, func() bool { return h.session(args.SessionID).Status == "running" }, 5*time.Second, 20*time.Millisecond)
 	h.live.Dispatch(jobs.Command{SessionID: args.SessionID, Type: jobs.CommandStop})
@@ -491,14 +612,14 @@ func TestSandboxRejectsLongLivedCredentialsInEnvironment(t *testing.T) {
 		"innocent name, key-shaped value": {"NOTES": "sk-abcdefghijklmnop"},
 		"yari token":                      {"X": "yari_abcdefghijkl"},
 		"connection string":               {"X": "postgresql://user:pw@host/db"},
-		"bad session key":                 {sandbox.AgentServerKeyEnv: "not-generated"},
+		"bad sandbox key":                 {sandbox.SandboxKeyEnv: "not-generated"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := m.Create(context.Background(), sandbox.Spec{SessionID: "s", Image: "i", Env: env})
 			require.Error(t, err)
 		})
 	}
-	_, err := m.Create(context.Background(), sandbox.Spec{SessionID: "ok", Image: "i", Env: map[string]string{sandbox.AgentServerKeyEnv: sandbox.SessionKeyPrefix + "abcdefghijklmnopqrstuvwx", "LANG": "C.UTF-8"}})
+	_, err := m.Create(context.Background(), sandbox.Spec{SessionID: "ok", Image: "i", Env: map[string]string{sandbox.SandboxKeyEnv: sandbox.SessionKeyPrefix + "abcdefghijklmnopqrstuvwx", "LANG": "C.UTF-8"}})
 	require.NoError(t, err)
 }
 

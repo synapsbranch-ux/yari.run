@@ -74,7 +74,7 @@ func TestPlanAppliesEndToEndThroughTheAPIAndTheWorker(t *testing.T) {
 	inserter, err := river.NewClient[pgx.Tx](riverpgxv5.New(pool), &river.Config{})
 	require.NoError(t, err)
 	srv := httptest.NewServer(api.New(api.Deps{
-		Pool: pool, Config: config.Config{Env: "dev", AgentRuntime: "fake"}, Authn: authn.New(pool, authn.Config{Env: "dev"}),
+		Pool: pool, Config: config.Config{Env: "dev"}, Authn: authn.New(pool, authn.Config{Env: "dev"}),
 		River: inserter, Catalog: cat, Models: models{},
 	}).Handler())
 	defer srv.Close()

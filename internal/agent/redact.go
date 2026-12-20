@@ -9,7 +9,7 @@ import (
 var keyPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`sk-[A-Za-z0-9_-]{8,}`),
 	regexp.MustCompile(`yari_[A-Za-z0-9_-]{8,}`),
-	regexp.MustCompile(`ohs_[A-Za-z0-9_-]{8,}`),
+	regexp.MustCompile(`ysk_[A-Za-z0-9_-]{8,}`),
 	regexp.MustCompile(`\b(AKIA|ASIA)[0-9A-Z]{12,}\b`),
 	regexp.MustCompile(`\b(ghp|gho|ghs|ghu)_[A-Za-z0-9]{20,}\b`),
 	regexp.MustCompile(`github_pat_[A-Za-z0-9_]{20,}`),

@@ -52,7 +52,7 @@ func newHarnessWith(t *testing.T, broker *brokerclient.Client) *harness {
 	pool := dbtest.Pool(t)
 	rc, err := river.NewClient[pgx.Tx](riverpgxv5.New(pool), &river.Config{})
 	require.NoError(t, err)
-	cfg := config.Config{Env: "dev", AgentRuntime: "fake", AgentDefaultModel: "claude-sonnet-5-5", AgentSessionBudget: 2, AgentMaxIterations: 20, AgentSessionTTL: 30 * time.Minute}
+	cfg := config.Config{Env: "dev", AgentDefaultModel: "claude-sonnet-5-5", AgentSessionBudget: 2, AgentSessionTTL: 30 * time.Minute, TerminalSecret: testTerminalSecret}
 	srv := api.New(api.Deps{
 		Pool: pool, Config: cfg, Authn: authn.New(pool, authn.Config{Env: "dev"}), River: rc,
 		Catalog: catalog.MustLoad(), Models: models{}, WatchPoll: 20 * time.Millisecond, Broker: broker,
@@ -347,7 +347,9 @@ func TestStartSessionCreatesEverythingInOneTransaction(t *testing.T) {
 	require.NoError(t, err)
 	s := resp.Msg.Session
 	require.Equal(t, yariv1.SessionStatus_SESSION_STATUS_QUEUED, s.Status)
-	require.Equal(t, "fake", s.Runtime)
+	require.Equal(t, "opencode", s.Runtime, "OpenCode is the default harness")
+	require.Equal(t, "opencode", s.Harness)
+	require.Equal(t, "OpenCode", s.HarnessName)
 	require.Equal(t, "claude-sonnet-5-5", s.Model)
 	require.Equal(t, int64(2_000_000), s.BudgetUsdMicros)
 	sessionID := uuid.MustParse(s.Id)
@@ -752,6 +754,8 @@ func TestWatchSessionStreamsStepsUntilTheSessionEnds(t *testing.T) {
 }
 
 func pgText(s string) pgtype.Text { return pgtype.Text{String: s, Valid: true} }
+
+const testTerminalSecret = "test-terminal-secret-0123456789abcdef"
 
 // A user who belongs to several organizations can still address resources by id: the API has to
 // look through the user's organizations until it finds the owner of the id.

@@ -13,6 +13,6 @@
     <ChevronLeft class="size-4" /> Sessions
   </a>
   <div class="min-h-0 flex-1">
-    {#key id}<SessionView sessionId={id} readonly />{/key}
+    {#key id}<SessionView sessionId={id} />{/key}
   </div>
 </div>

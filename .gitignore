@@ -48,3 +48,6 @@ Thumbs.db
 
 # Demo recordings (raw takes; rendered films are committed under demo/out)
 /demo/raw/
+
+# Agent image build context (staged by make agent-image)
+/agent/image/build/

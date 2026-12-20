@@ -16,7 +16,7 @@
   const AREAS = [
     { prefix: '', label: 'All actions' },
     { prefix: 'plan.', label: 'Plans and deploys' },
-    { prefix: 'agent.', label: 'OpenCode sessions' },
+    { prefix: 'agent.', label: 'Agent sessions' },
     { prefix: 'connection.', label: 'Connections' },
     { prefix: 'credential.', label: 'Credential leases' },
     { prefix: 'grant.', label: 'Access grants' },
@@ -196,7 +196,7 @@
             </p>
             <p class="mt-0.5 text-xs text-muted-foreground">
               {e.scope.name}{e.agentSessionId
-                ? ` · OpenCode session ${e.agentSessionId.slice(0, 8)}`
+                ? ` · agent session ${e.agentSessionId.slice(0, 8)}`
                 : ''}
             </p>
           </div>

@@ -34,7 +34,8 @@ enum StepLocation {
   STEP_LOCATION_NONE = 3;
 }
 
-// AgentSession is one run of the DevOps agent in its own Sandbox.
+// AgentSession is one run of a coding agent harness in its own Sandbox. People use the harness's
+// own terminal UI through a real terminal (see OpenTerminal).
 message AgentSession {
   string id = 1;
   string organization_id = 2;
@@ -42,7 +43,8 @@ message AgentSession {
   string agent_principal_id = 4;
   string started_by = 5;
   string goal = 6;
-  // "openhands" or "fake".
+  // The harness: "opencode", "claude-code", "codex", "gemini-cli", or "custom" for an
+  // organization harness. Sessions from before D-030 say "openhands" or "fake".
   string runtime = 7;
   string model = 8;
   SessionStatus status = 9;
@@ -54,6 +56,37 @@ message AgentSession {
   google.protobuf.Timestamp started_at = 15;
   google.protobuf.Timestamp ended_at = 16;
   google.protobuf.Timestamp created_at = 17;
+  // The harness id to show and to start again: the built-in id, or the organization harness id
+  // (empty if that harness was removed).
+  string harness = 18;
+  string harness_name = 19;
+}
+
+// HarnessProtocol is the model API a harness speaks. The session's model key and the gateway URL
+// are handed to the harness in that API's usual environment variables.
+enum HarnessProtocol {
+  HARNESS_PROTOCOL_UNSPECIFIED = 0;
+  // OPENAI_BASE_URL and OPENAI_API_KEY.
+  HARNESS_PROTOCOL_OPENAI = 1;
+  // ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN.
+  HARNESS_PROTOCOL_ANTHROPIC = 2;
+  // GOOGLE_GEMINI_BASE_URL and GEMINI_API_KEY.
+  HARNESS_PROTOCOL_GEMINI = 3;
+}
+
+// Harness is a coding agent that runs in a session's terminal.
+message Harness {
+  // "opencode", "claude-code", "codex", "gemini-cli", or an organization harness id.
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  bool built_in = 4;
+  // Organization harnesses only: the container image and the command that starts the terminal UI.
+  string image = 5;
+  repeated string command = 6;
+  HarnessProtocol protocol = 7;
+  string created_by = 8;
+  google.protobuf.Timestamp created_at = 9;
 }
 
 // AgentStep is one entry of the tamper-evident step log.
@@ -80,9 +113,12 @@ message ModelInfo {
 
 message StartSessionRequest {
   string environment_id = 1;
+  // Optional first instruction, typed into the harness when it starts.
   string goal = 2;
   // Optional. Must be one of ListModels. Defaults to the configured default model.
   string model = 3;
+  // Optional harness id from ListHarnesses. Defaults to OpenCode.
+  string harness = 4;
 }
 
 message StartSessionResponse {
@@ -107,19 +143,54 @@ message ListSessionsResponse {
   repeated AgentSession sessions = 1;
 }
 
-message SendMessageRequest {
-  string session_id = 1;
-  string message = 2;
-}
-
-message SendMessageResponse {}
-
 message StopSessionRequest {
   string session_id = 1;
 }
 
 message StopSessionResponse {
   AgentSession session = 1;
+}
+
+message ListHarnessesRequest {
+  string organization_id = 1;
+}
+
+message ListHarnessesResponse {
+  // Built-in harnesses first, then the organization's own.
+  repeated Harness harnesses = 1;
+  string default_harness = 2;
+}
+
+message CreateHarnessRequest {
+  string organization_id = 1;
+  string name = 2;
+  // A container image with a non-root user and /bin/sh, for example registry.example.com/aider:0.86.
+  string image = 3;
+  // The command that starts the harness's terminal UI, for example ["aider"].
+  repeated string command = 4;
+  HarnessProtocol protocol = 5;
+}
+
+message CreateHarnessResponse {
+  Harness harness = 1;
+}
+
+message DeleteHarnessRequest {
+  string harness_id = 1;
+}
+
+message DeleteHarnessResponse {}
+
+message OpenTerminalRequest {
+  string session_id = 1;
+}
+
+message OpenTerminalResponse {
+  // Websocket path on the API, with a ticket that expires in a minute. Binary frames
+  // carry terminal bytes both ways; text frames carry JSON control messages: {"type":"resize",
+  // "cols":n,"rows":n} from the client, {"type":"exit","code":n} from the server.
+  string path = 1;
+  google.protobuf.Timestamp expires_at = 2;
 }
 
 message ListModelsRequest {}
@@ -144,8 +215,14 @@ service AgentService {
   rpc StartSession(StartSessionRequest) returns (StartSessionResponse);
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
-  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
   rpc StopSession(StopSessionRequest) returns (StopSessionResponse);
   rpc ListModels(ListModelsRequest) returns (ListModelsResponse);
   rpc WatchSession(WatchSessionRequest) returns (stream WatchSessionResponse);
+  // OpenTerminal returns a short-lived websocket path to the session's terminal. Only the person
+  // who started the session may open it, while the session runs.
+  rpc OpenTerminal(OpenTerminalRequest) returns (OpenTerminalResponse);
+  rpc ListHarnesses(ListHarnessesRequest) returns (ListHarnessesResponse);
+  // CreateHarness adds an organization harness. Needs agent.manage on the organization.
+  rpc CreateHarness(CreateHarnessRequest) returns (CreateHarnessResponse);
+  rpc DeleteHarness(DeleteHarnessRequest) returns (DeleteHarnessResponse);
 }

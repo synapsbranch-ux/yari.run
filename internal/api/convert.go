@@ -153,6 +153,13 @@ func sessionToProto(s dbsqlc.AgentSession) *yariv1.AgentSession {
 	if s.ExternalConversationID.Valid {
 		out.ExternalConversationId = s.ExternalConversationID.String
 	}
+	out.HarnessName = s.HarnessName
+	switch {
+	case s.HarnessID.Valid:
+		out.Harness = s.HarnessID.UUID.String()
+	case s.Runtime != "custom":
+		out.Harness = s.Runtime
+	}
 	return out
 }
 
