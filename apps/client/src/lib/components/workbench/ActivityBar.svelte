@@ -9,6 +9,7 @@
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { approvalsQuery } from '#lib/data/queries.js';
   import { theme } from '#lib/theme.svelte.js';
+  import { THEMES } from '#lib/themes.js';
   import { cn } from '#lib/utils.js';
   import { workbench, type SideView } from '#lib/workbench.svelte.js';
 
@@ -89,9 +90,22 @@
           {/snippet}
         </DropdownMenu.Item>
         <DropdownMenu.Separator />
-        <DropdownMenu.Item onSelect={() => theme.toggle()}>
-          {theme.current === 'dark' ? 'Light theme' : 'Dark theme'}
-        </DropdownMenu.Item>
+        <DropdownMenu.Sub>
+          <DropdownMenu.SubTrigger>Theme</DropdownMenu.SubTrigger>
+          <DropdownMenu.SubContent class="w-44">
+            <DropdownMenu.RadioGroup value={theme.id} onValueChange={(v) => theme.set(v)}>
+              {#each THEMES as t (t.id)}
+                <DropdownMenu.RadioItem value={t.id}>
+                  <span
+                    class="size-3 rounded-full border border-border"
+                    style="background: {t.swatch[2]}"
+                  ></span>
+                  {t.name}
+                </DropdownMenu.RadioItem>
+              {/each}
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.SubContent>
+        </DropdownMenu.Sub>
         <DropdownMenu.Item>
           {#snippet child({ props })}
             <a href="/m" {...props}>Phone layout</a>

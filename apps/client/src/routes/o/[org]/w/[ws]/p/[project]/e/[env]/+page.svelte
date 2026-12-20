@@ -2,12 +2,12 @@
   import { page } from '$app/state';
   import Bot from '@lucide/svelte/icons/bot';
   import Command from '@lucide/svelte/icons/command';
+  import Lock from '@lucide/svelte/icons/lock';
   import Plus from '@lucide/svelte/icons/plus';
   import Rocket from '@lucide/svelte/icons/rocket';
   import { CanvasState, setCanvasState } from '#lib/canvas.svelte.js';
   import AgentPanel from '#lib/components/agent/AgentPanel.svelte';
   import Board from '#lib/components/canvas/Board.svelte';
-  import Breadcrumb from '#lib/components/canvas/Breadcrumb.svelte';
   import CommandPalette from '#lib/components/canvas/CommandPalette.svelte';
   import PlanDrawer from '#lib/components/canvas/PlanDrawer.svelte';
   import ServicePanel from '#lib/components/canvas/ServicePanel.svelte';
@@ -67,47 +67,6 @@
 </svelte:head>
 
 <div class="flex h-full flex-col">
-  <div
-    class="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-background px-2 sm:px-3"
-  >
-    {#if ctx}
-      <div class="min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto"><Breadcrumb {ctx} /></div>
-    {:else if hierarchy.isError}
-      <span class="flex-1 text-xs text-destructive">{hierarchy.error.message}</span>
-    {:else}
-      <span class="h-4 w-56 flex-1 animate-pulse rounded bg-muted"></span>
-    {/if}
-
-    <div class="ml-auto flex shrink-0 items-center gap-1.5">
-      <Button
-        variant="outline"
-        size="sm"
-        onclick={() => canvas.openAgent()}
-        aria-pressed={canvas.dock === 'agent'}
-        class={cn(canvas.dock === 'agent' && 'bg-accent')}
-        disabled={!ctx}
-        title={ctx ? undefined : 'Loading this environment'}
-      >
-        <Bot class="size-3.5" /> <span class="max-sm:hidden">OpenCode</span>
-      </Button>
-      <Button
-        size="sm"
-        onclick={() => canvas.openDeploy()}
-        disabled={!ctx}
-        title={ctx ? undefined : 'Loading this environment'}
-      >
-        <Rocket class="size-3.5" /> Deploy
-        {#if changeCount > 0}
-          <span
-            class="ml-0.5 rounded-full bg-primary-foreground/20 px-1.5 text-[11px] leading-[16px]"
-          >
-            {changeCount}
-          </span>
-        {/if}
-      </Button>
-    </div>
-  </div>
-
   <div class="relative flex min-h-0 flex-1">
     <div class="relative min-w-0 flex-1">
       {#if ctx && services.data && edges.data}
@@ -117,7 +76,7 @@
         {#if services.data.length === 0 && canvas.drafts.length === 0}
           <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div
-              class="pointer-events-auto max-w-sm rounded-xl border border-dashed border-border bg-card/80 p-6 text-center backdrop-blur"
+              class="pointer-events-auto mx-4 max-w-sm rounded-xl border border-dashed border-border bg-card/80 p-6 text-center backdrop-blur"
             >
               <p class="text-sm font-medium">This canvas is empty</p>
               <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -129,7 +88,9 @@
                 class="mt-3"
                 onclick={() => (canvas.paletteOpen = true)}
               >
-                What would you like to create? <kbd class="ml-1 text-[11px] text-muted-foreground">
+                What would you like to create? <kbd
+                  class="ml-1 text-[11px] text-muted-foreground max-md:hidden"
+                >
                   {shortcut}
                 </kbd>
               </Button>
@@ -149,18 +110,72 @@
         </div>
       {/if}
 
-      <button
-        type="button"
-        onclick={() => (canvas.paletteOpen = true)}
-        class="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-border bg-card py-1.5 pr-2 pl-2.5 text-xs text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
-      >
-        <Plus class="size-3.5" /> Create
-        <kbd
-          class="flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-sans text-[10.5px] text-muted-foreground max-md:hidden"
+      <!-- Floating controls keep the canvas uncluttered: environment and create on the left,
+           agent and deploy on the right. -->
+      <div class="absolute inset-x-3 top-3 z-10 flex items-start gap-2">
+        {#if ctx}
+          <nav
+            aria-label="Environments"
+            class="flex items-center rounded-lg border border-border bg-card p-0.5 shadow-sm"
+          >
+            {#each ctx.environments as e (e.id)}
+              <a
+                href="/o/{slugs.org}/w/{slugs.ws}/p/{slugs.project}/e/{e.slug}"
+                aria-current={e.id === ctx.environment.id ? 'page' : undefined}
+                class={cn(
+                  'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-muted-foreground hover:text-foreground',
+                  e.id === ctx.environment.id && 'bg-accent font-medium text-foreground'
+                )}
+              >
+                {#if e.protected}<Lock class="size-3" aria-label="Protected" />{/if}
+                {e.name}
+              </a>
+            {/each}
+          </nav>
+        {/if}
+        <button
+          type="button"
+          onclick={() => (canvas.paletteOpen = true)}
+          class="flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-[13px] text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
         >
-          {#if isMac}<Command class="size-2.5" />K{:else}{shortcut}{/if}
-        </kbd>
-      </button>
+          <Plus class="size-4" /> <span class="max-sm:hidden">Add service</span>
+          <kbd
+            class="flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground max-md:hidden"
+          >
+            {#if isMac}<Command class="size-2.5" />K{:else}{shortcut}{/if}
+          </kbd>
+        </button>
+
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onclick={() => canvas.openAgent()}
+            aria-pressed={canvas.dock === 'agent'}
+            class={cn('h-8 bg-card shadow-sm', canvas.dock === 'agent' && 'bg-accent')}
+            disabled={!ctx}
+            title={ctx ? 'Open an OpenCode session' : 'Loading this environment'}
+          >
+            <Bot class="size-4" /> <span class="max-sm:hidden">OpenCode</span>
+          </Button>
+          <Button
+            size="sm"
+            class="h-8 shadow-sm"
+            onclick={() => canvas.openDeploy()}
+            disabled={!ctx}
+            title={ctx ? 'Review and deploy the changes' : 'Loading this environment'}
+          >
+            <Rocket class="size-4" /> Deploy
+            {#if changeCount > 0}
+              <span
+                class="ml-0.5 rounded-full bg-primary-foreground/20 px-1.5 text-[11px] leading-[16px]"
+              >
+                {changeCount}
+              </span>
+            {/if}
+          </Button>
+        </div>
+      </div>
     </div>
 
     {#if canvas.dock && ctx}

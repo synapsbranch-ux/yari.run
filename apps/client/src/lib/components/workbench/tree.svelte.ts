@@ -1,10 +1,10 @@
 /** Shared styles and folded state of the side bar trees. */
 export const treeRow =
-  'flex h-[22px] w-full items-center gap-1.5 pr-2 text-left text-[13px] text-foreground/85 hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset';
+  'flex h-7 w-full items-center gap-2 pr-2 text-left text-[13.5px] text-foreground/85 hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset';
 
 /** Small icon button for pane and view headers. */
 export const paneAction =
-  'flex size-[22px] items-center justify-center rounded-[4px] text-muted-foreground hover:bg-accent hover:text-foreground';
+  'flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground';
 
 class TreeState {
   toggled = $state<Record<string, boolean>>({});

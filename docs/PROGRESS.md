@@ -54,6 +54,10 @@ M1 does not depend on any of these and proceeds now.
 ### 2026-12-13 (progress demo)
 - Progress demo video (D-028): `demo/out/yari-progress-2026-12-13.mp4`, about 1 minute 50, recorded on the real stack from an empty database. Recording it found a bug: Go to only listed one environment per project, so Staging could not be found. Fixed: Go to lists every environment.
 
+### 2026-12-20
+- Sami's review: keep the workbench, make it easier and less crowded, replace orange on black with a dark theme like Supabase's, allow more themes (D-029). Done: theme registry with Dark (default, green accent), Midnight and Light; quieter side bar, status bar and canvas.
+- Next, from the same review: the agent sandbox as a real terminal with a choice of harness (OpenCode by default, Claude Code, Codex and others), and more provider integrations.
+
 ## Milestones
 
 | Milestone | Status | Pull request |

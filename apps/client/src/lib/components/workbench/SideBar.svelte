@@ -3,8 +3,6 @@
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Plus from '@lucide/svelte/icons/plus';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-  import X from '@lucide/svelte/icons/x';
-  import { goto } from '$app/navigation';
   import { useQueryClient } from '@tanstack/svelte-query';
   import ProviderLogo from '#lib/components/common/ProviderLogo.svelte';
   import { providerLabel } from '#lib/catalog.svelte';
@@ -43,59 +41,16 @@
   const approvals = approvalsQuery();
   const audit = auditQuery(() => (view === 'organization' ? org?.id : undefined));
 
-  const TITLES = {
-    explorer: 'Explorer',
-    connections: 'Connections',
-    approvals: 'Approvals',
-    organization: 'Organization'
-  } as const;
-
-  function closeTab(path: string) {
-    const next = workbench.closeTab(path, active);
-    if (next !== null) void goto(next || `/o/${orgSlug}`);
-  }
-
   const orgPages = SECTIONS.filter((s) =>
     ['members', 'roles', 'audit', 'tokens', 'usage', 'settings'].includes(s.id)
   );
 </script>
 
 <div class="flex h-full min-h-0 flex-col bg-surface">
-  <div class="flex h-[35px] shrink-0 items-center pr-2 pl-5">
-    <h2
-      class="flex-1 truncate text-[11px] font-normal tracking-wide text-muted-foreground uppercase"
-    >
-      {TITLES[view]}
-    </h2>
-  </div>
+  <div class="h-1.5 shrink-0"></div>
 
   {#if view === 'explorer'}
-    <Pane id="open-editors" title="Open editors" open={false}>
-      <ul>
-        {#each workbench.tabs as t (t.path)}
-          <li class="group/oe relative">
-            <a
-              href={t.path}
-              onclick={() => onnavigate?.()}
-              class={cn(treeRow, 'pl-6', t.path === active && 'bg-accent text-foreground')}
-            >
-              <span class="truncate">{t.title}</span>
-            </a>
-            <button
-              type="button"
-              aria-label="Close {t.title}"
-              class="absolute top-0 left-1 flex size-[22px] items-center justify-center text-muted-foreground opacity-0 group-hover/oe:opacity-100 hover:text-foreground"
-              onclick={() => closeTab(t.path)}
-            >
-              <X class="size-3.5" />
-            </button>
-          </li>
-        {:else}
-          <li class="px-6 py-1 text-xs text-muted-foreground">No open editors</li>
-        {/each}
-      </ul>
-    </Pane>
-    <Pane id="org-tree" title={org?.name ?? orgSlug} grow>
+    <Pane id="org-tree" title="Projects" grow>
       {#snippet actions()}
         <button
           type="button"
@@ -158,7 +113,7 @@
       {/if}
     </Pane>
   {:else if view === 'connections'}
-    <Pane id="connections" title="Provider connections" grow>
+    <Pane id="connections" title="Connections" grow>
       {#snippet actions()}
         <a
           href="/o/{orgSlug}/connections"
@@ -210,7 +165,7 @@
       {/if}
     </Pane>
   {:else if view === 'approvals'}
-    <Pane id="approvals" title="Waiting for review" grow>
+    <Pane id="approvals" title="Approvals" grow>
       {#snippet actions()}
         <a
           href={`/o/${orgSlug}/approvals`}
@@ -250,7 +205,7 @@
       {/if}
     </Pane>
   {:else}
-    <Pane id="org-pages" title="Manage">
+    <Pane id="org-pages" title="Organization">
       <ul>
         {#each orgPages as s (s.id)}
           {@const Icon = s.icon}

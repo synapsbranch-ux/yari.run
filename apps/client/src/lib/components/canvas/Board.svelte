@@ -84,7 +84,7 @@
     edges={flowEdges}
     {nodeTypes}
     {edgeTypes}
-    colorMode={theme.current}
+    colorMode={theme.scheme}
     fitView
     fitViewOptions={{ padding: 0.18, maxZoom: 1 }}
     minZoom={0.3}

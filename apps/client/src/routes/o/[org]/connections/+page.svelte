@@ -1,8 +1,10 @@
 <script lang="ts">
   import { useQueryClient } from '@tanstack/svelte-query';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import KeyRound from '@lucide/svelte/icons/key-round';
   import EmptyState from '#lib/components/common/EmptyState.svelte';
+  import ProviderLogo from '#lib/components/common/ProviderLogo.svelte';
   import PageHeader from '#lib/components/common/PageHeader.svelte';
   import ConnectionDialog, { CONNECTABLE } from '#lib/components/org/ConnectionDialog.svelte';
   import { Badge } from '#lib/components/ui/badge/index.js';
@@ -141,7 +143,8 @@
       {#each connectable as p (p.id)}
         <article class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
           <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
+            <ProviderLogo provider={p.id} class="mt-0.5 size-5 shrink-0" />
+            <div class="min-w-0 flex-1">
               <h3 class="truncate text-sm font-medium">{p.name}</h3>
               <p class="mt-1 text-xs text-muted-foreground">{p.kinds.slice(0, 5).join(', ')}</p>
             </div>
@@ -167,9 +170,14 @@
 </section>
 
 {#if others.length > 0}
-  <section>
-    <h2 class="mb-1 text-xs font-medium text-muted-foreground">Provider catalog</h2>
-    <p class="mb-3 text-xs text-muted-foreground">
+  <details class="group">
+    <summary
+      class="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+    >
+      <ChevronRight class="size-3.5 transition-transform group-open:rotate-90" />
+      Other providers ({others.length})
+    </summary>
+    <p class="mt-2 mb-3 text-xs text-muted-foreground">
       Where each kind of service can run. These providers have no adapter yet, so they cannot be
       connected.
     </p>
@@ -208,7 +216,7 @@
         </tbody>
       </table>
     </div>
-  </section>
+  </details>
 {/if}
 
 {#if ctx.org && dialog}

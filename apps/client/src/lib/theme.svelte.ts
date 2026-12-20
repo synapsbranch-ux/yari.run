@@ -1,36 +1,41 @@
-type Theme = 'dark' | 'light';
+import { DEFAULT_THEME, themeById, type ThemeInfo } from './themes';
 
 const KEY = 'yari.theme';
 
-function readStored(): Theme | null {
+function readStored(): string | null {
   try {
-    const v = localStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' ? v : null;
+    return localStorage.getItem(KEY);
   } catch {
     return null;
   }
 }
 
-/** Dark by default. A light theme toggle is optional. The preference is not a secret. */
+/** The active theme. The preference is stored in localStorage; it is not a secret. */
 class ThemeState {
-  current = $state<Theme>('dark');
+  id = $state(DEFAULT_THEME);
+  readonly info: ThemeInfo = $derived(themeById(this.id));
+  /** 'dark' or 'light', for components that only need the color scheme. */
+  readonly scheme = $derived(this.info.scheme);
 
   init() {
-    this.apply(readStored() ?? 'dark');
+    this.apply(readStored());
   }
 
-  toggle() {
-    this.apply(this.current === 'dark' ? 'light' : 'dark');
+  set(id: string) {
+    this.apply(id);
     try {
-      localStorage.setItem(KEY, this.current);
+      localStorage.setItem(KEY, this.info.id);
     } catch {
       // Storage may be blocked. The theme still applies for this run.
     }
   }
 
-  private apply(theme: Theme) {
-    this.current = theme;
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+  private apply(id: string | null) {
+    const t = themeById(id);
+    this.id = t.id;
+    const html = document.documentElement;
+    html.dataset.theme = t.id;
+    html.classList.toggle('dark', t.scheme === 'dark');
   }
 }
 

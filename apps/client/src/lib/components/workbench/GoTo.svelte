@@ -5,6 +5,7 @@
   import { projectSummariesQuery } from '#lib/data/queries.js';
   import type { Organization } from '#lib/data/types';
   import { theme } from '#lib/theme.svelte.js';
+  import { THEMES } from '#lib/themes.js';
   import { workbench } from '#lib/workbench.svelte.js';
   import { SECTIONS } from './sections';
 
@@ -80,11 +81,11 @@
       }
     },
     { label: 'Editor: Close Other Editors', keys: '', run: () => workbench.closeOthers(active) },
-    {
-      label: theme.current === 'dark' ? 'Preferences: Light Theme' : 'Preferences: Dark Theme',
+    ...THEMES.filter((t) => t.id !== theme.id).map((t) => ({
+      label: `Preferences: ${t.name} Theme`,
       keys: '',
-      run: () => theme.toggle()
-    },
+      run: () => theme.set(t.id)
+    })),
     ...SECTIONS.map((s) => ({
       label: `Open: ${s.label}`,
       keys: '',

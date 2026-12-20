@@ -5,71 +5,107 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens. Neutral graphite, dark by default, one orange accent. No purple.
- * Light theme is the :root block, dark theme is .dark (set on <html>).
+ * Design tokens. Every theme is a block of the same variables, selected by data-theme on <html>
+ * (see src/lib/themes.ts). To add a theme, copy a block, give it a new id and add it to themes.ts.
+ * Dark themes also get the .dark class so Tailwind's dark: variant works.
+ * The light theme is the :root fallback.
  */
-:root {
+:root,
+[data-theme='light'] {
   --radius: 0.5rem;
 
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.22 0 0);
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.21 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0 0);
+  --card-foreground: oklch(0.21 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0 0);
-  --primary: oklch(0.62 0.17 50);
+  --popover-foreground: oklch(0.21 0 0);
+  --primary: oklch(0.6 0.14 160);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0 0);
-  --secondary-foreground: oklch(0.28 0 0);
-  --muted: oklch(0.955 0 0);
+  --secondary: oklch(0.96 0 0);
+  --secondary-foreground: oklch(0.26 0 0);
+  --muted: oklch(0.965 0 0);
   --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.945 0 0);
-  --accent-foreground: oklch(0.22 0 0);
-  --destructive: oklch(0.55 0.18 25);
-  --border: oklch(0.9 0 0);
-  --input: oklch(0.9 0 0);
-  --ring: oklch(0.62 0.17 50 / 55%);
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.21 0 0);
+  --destructive: oklch(0.56 0.19 25);
+  --border: oklch(0.91 0 0);
+  --input: oklch(0.89 0 0);
+  --ring: oklch(0.6 0.14 160 / 50%);
 
-  --surface: oklch(0.97 0 0);
+  --surface: oklch(0.975 0 0);
   --canvas: oklch(0.975 0 0);
-  --canvas-dot: oklch(0.8 0 0);
+  --canvas-dot: oklch(0.82 0 0);
 
-  --status-online: oklch(0.62 0.12 160);
+  --status-online: oklch(0.6 0.14 160);
   --status-sleeping: oklch(0.6 0 0);
-  --status-deploying: oklch(0.7 0.12 80);
-  --status-failed: oklch(0.58 0.15 25);
+  --status-deploying: oklch(0.7 0.13 80);
+  --status-failed: oklch(0.58 0.17 25);
   --status-draft: oklch(0.6 0.09 230);
 }
 
-.dark {
-  --background: oklch(0.16 0 0);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.195 0 0);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.74 0.15 55);
-  --primary-foreground: oklch(0.18 0 0);
-  --secondary: oklch(0.245 0 0);
+/* Default: calm neutral dark with a green accent. */
+[data-theme='dark'] {
+  --background: oklch(0.215 0 0);
+  --foreground: oklch(0.94 0 0);
+  --card: oklch(0.245 0 0);
+  --card-foreground: oklch(0.94 0 0);
+  --popover: oklch(0.255 0 0);
+  --popover-foreground: oklch(0.94 0 0);
+  --primary: oklch(0.77 0.15 162);
+  --primary-foreground: oklch(0.2 0.03 162);
+  --secondary: oklch(0.275 0 0);
   --secondary-foreground: oklch(0.92 0 0);
-  --muted: oklch(0.225 0 0);
-  --muted-foreground: oklch(0.68 0 0);
-  --accent: oklch(0.255 0 0);
+  --muted: oklch(0.255 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.285 0 0);
   --accent-foreground: oklch(0.95 0 0);
-  --destructive: oklch(0.68 0.14 25);
-  --border: oklch(1 0 0 / 8.5%);
-  --input: oklch(1 0 0 / 11%);
-  --ring: oklch(0.74 0.15 55 / 55%);
+  --destructive: oklch(0.68 0.16 25);
+  --border: oklch(0.32 0 0);
+  --input: oklch(0.34 0 0);
+  --ring: oklch(0.77 0.15 162 / 45%);
 
-  --surface: oklch(0.185 0 0);
-  --canvas: oklch(0.14 0 0);
-  --canvas-dot: oklch(0.32 0 0);
+  --surface: oklch(0.195 0 0);
+  --canvas: oklch(0.19 0 0);
+  --canvas-dot: oklch(0.33 0 0);
 
-  --status-online: oklch(0.72 0.11 160);
+  --status-online: oklch(0.77 0.15 162);
   --status-sleeping: oklch(0.62 0 0);
-  --status-deploying: oklch(0.78 0.11 80);
-  --status-failed: oklch(0.68 0.14 25);
-  --status-draft: oklch(0.72 0.08 230);
+  --status-deploying: oklch(0.8 0.13 85);
+  --status-failed: oklch(0.68 0.16 25);
+  --status-draft: oklch(0.74 0.08 230);
+}
+
+/* Deeper blacks and stronger contrast, same green accent. */
+[data-theme='midnight'] {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.18 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.79 0.16 162);
+  --primary-foreground: oklch(0.18 0.03 162);
+  --secondary: oklch(0.21 0 0);
+  --secondary-foreground: oklch(0.93 0 0);
+  --muted: oklch(0.19 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.22 0 0);
+  --accent-foreground: oklch(0.96 0 0);
+  --destructive: oklch(0.68 0.16 25);
+  --border: oklch(0.26 0 0);
+  --input: oklch(0.28 0 0);
+  --ring: oklch(0.79 0.16 162 / 45%);
+
+  --surface: oklch(0.13 0 0);
+  --canvas: oklch(0.12 0 0);
+  --canvas-dot: oklch(0.27 0 0);
+
+  --status-online: oklch(0.79 0.16 162);
+  --status-sleeping: oklch(0.62 0 0);
+  --status-deploying: oklch(0.8 0.13 85);
+  --status-failed: oklch(0.68 0.16 25);
+  --status-draft: oklch(0.74 0.08 230);
 }
 
 @theme inline {
@@ -126,7 +162,7 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-background font-sans text-[13px] leading-5 text-foreground antialiased;
+    @apply bg-background font-sans text-sm text-foreground antialiased;
     overscroll-behavior: none;
   }
   button:not(:disabled),

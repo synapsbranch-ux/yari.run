@@ -157,7 +157,7 @@
     </div>
   </div>
 
-  <StatusBar {org} title={here.title} kind={here.kind} {mod} />
+  <StatusBar {org} />
   <NotificationToasts />
   <NotificationCenter />
 

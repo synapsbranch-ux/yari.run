@@ -3,70 +3,62 @@
   import BellDot from '@lucide/svelte/icons/bell-dot';
   import Bot from '@lucide/svelte/icons/bot';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
-  import Network from '@lucide/svelte/icons/network';
   import { approvalsQuery, sessionsQuery } from '#lib/data/queries.js';
   import type { Organization } from '#lib/data/types';
   import { notifications } from '#lib/notifications.svelte.js';
   import { workbench } from '#lib/workbench.svelte.js';
 
-  let {
-    org,
-    title,
-    kind,
-    mod
-  }: { org: Organization | undefined; title: string; kind: string; mod: string } = $props();
+  let { org }: { org: Organization | undefined } = $props();
 
   const approvals = approvalsQuery();
   const sessions = sessionsQuery();
-  const pending = $derived(approvals.data?.length ?? 0);
+  const pending = $derived(
+    (approvals.data ?? []).filter((p) => !org || p.organizationId === org.id).length
+  );
   const running = $derived(
     (sessions.data ?? []).filter((s) => s.status === 'running' || s.status === 'queued').length
   );
 </script>
 
+<!-- Quiet by default: an item only shows when there is something to act on. -->
 <footer
-  class="flex h-6 shrink-0 items-stretch border-t border-border bg-surface text-[11.5px] text-muted-foreground select-none max-md:hidden"
+  class="flex h-7 shrink-0 items-stretch border-t border-border bg-surface px-1 text-xs text-muted-foreground select-none max-md:hidden"
 >
-  <span
-    class="flex items-center gap-1.5 bg-primary px-3 font-medium text-primary-foreground"
-    title={kind === 'canvas' ? 'Current environment' : 'Current page'}
-  >
-    {#if kind === 'canvas'}<Network class="size-3" />{/if}
-    {title}
+  <span class="flex items-center gap-1.5 px-2">
+    <span
+      class="size-1.5 rounded-full {notifications.connected
+        ? 'bg-status-online'
+        : 'bg-status-sleeping'}"
+    ></span>
+    {notifications.connected ? 'Live' : 'Connecting'}
   </span>
-  <span class="flex items-center px-3">{org?.name ?? ''}</span>
 
   <div class="ml-auto flex items-stretch">
-    <a
-      href={org ? `/o/${org.slug}/approvals` : '/approvals'}
-      class="flex items-center gap-1.5 px-3 hover:bg-accent hover:text-foreground"
-    >
-      <CircleCheck class="size-3" />
-      {pending === 1 ? '1 approval' : `${pending} approvals`}
-    </a>
+    {#if pending > 0}
+      <a
+        href={org ? `/o/${org.slug}/approvals` : '/approvals'}
+        class="flex items-center gap-1.5 rounded px-2 text-status-deploying hover:bg-accent"
+      >
+        <CircleCheck class="size-3.5" />
+        {pending === 1 ? '1 plan to review' : `${pending} plans to review`}
+      </a>
+    {/if}
+    {#if running > 0}
+      <button
+        type="button"
+        class="flex items-center gap-1.5 rounded px-2 hover:bg-accent hover:text-foreground"
+        onclick={() => {
+          if (!workbench.panelOpen) workbench.togglePanel();
+        }}
+      >
+        <Bot class="size-3.5" />
+        {running === 1 ? '1 session running' : `${running} sessions running`}
+      </button>
+    {/if}
     <button
       type="button"
-      class="flex items-center gap-1.5 px-3 hover:bg-accent hover:text-foreground"
-      onclick={() => {
-        if (!workbench.panelOpen) workbench.togglePanel();
-      }}
-    >
-      <Bot class="size-3" />
-      {running === 1 ? '1 OpenCode session running' : `${running} OpenCode sessions running`}
-    </button>
-    <button
-      type="button"
-      class="flex items-center px-3 hover:bg-accent hover:text-foreground"
-      onclick={() => workbench.togglePanel()}
-    >
-      {mod} J panel
-    </button>
-    <button
-      type="button"
-      class="flex items-center gap-1 px-3 hover:bg-accent hover:text-foreground"
-      title={notifications.connected
-        ? 'Notifications'
-        : 'Notifications (reconnecting to live updates)'}
+      class="flex items-center gap-1 rounded px-2 hover:bg-accent hover:text-foreground"
+      title="Notifications"
       aria-label={notifications.unread > 0
         ? `Notifications, ${notifications.unread} new`
         : 'Notifications'}
