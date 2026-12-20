@@ -50,6 +50,9 @@
 
   const harnessList = $derived(harnesses.data?.harnesses ?? []);
   const selectedHarness = $derived(harness || harnesses.data?.defaultHarness || 'opencode');
+  const takesPrompt = $derived(
+    harnesses.data?.harnesses.find((h) => h.id === selectedHarness)?.acceptsPrompt ?? true
+  );
   const selectedModel = $derived(model || models.data?.[0]?.alias || '');
   const modelLabel = $derived(
     models.data?.find((m) => m.alias === selectedModel)?.displayName ?? selectedModel
@@ -77,7 +80,7 @@
     try {
       const created = await data.startAgentSession({
         environmentId: ctx.environment.id,
-        goal: goal.trim(),
+        goal: takesPrompt ? goal.trim() : '',
         model: selectedModel,
         harness: selectedHarness
       });
@@ -180,7 +183,7 @@
               onclick={() => (harness = h.id)}
               aria-pressed={selectedHarness === h.id}
               class={cn(
-                'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-[13px] transition-colors',
+                'flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors',
                 selectedHarness === h.id
                   ? 'border-primary bg-primary/10'
                   : 'border-border hover:bg-accent'
@@ -221,17 +224,19 @@
         {/if}
       </div>
 
-      <div>
-        <label for="agent-goal" class="text-[13px] font-medium">First instruction</label>
-        <span class="ml-1 text-xs text-muted-foreground">optional</span>
-        <Textarea
-          id="agent-goal"
-          bind:value={goal}
-          rows={3}
-          placeholder="For example: find out why the api restarts and propose a fix"
-          class="mt-1.5 text-[13px]"
-        />
-      </div>
+      {#if takesPrompt}
+        <div>
+          <label for="agent-goal" class="text-[13px] font-medium">First instruction</label>
+          <span class="ml-1 text-xs text-muted-foreground">optional</span>
+          <Textarea
+            id="agent-goal"
+            bind:value={goal}
+            rows={3}
+            placeholder="For example: find out why the api restarts and propose a fix"
+            class="mt-1.5 text-[13px]"
+          />
+        </div>
+      {/if}
 
       {#if startError}<p class="text-xs text-destructive">{startError}</p>{/if}
       <div class="flex justify-end gap-2">

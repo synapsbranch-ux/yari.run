@@ -136,11 +136,14 @@
         <button
           type="button"
           onclick={() => (canvas.paletteOpen = true)}
-          class="flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-[13px] text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
+          class="flex h-8 shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-[13px] whitespace-nowrap text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
         >
           <Plus class="size-4" /> <span class="max-sm:hidden">Add service</span>
           <kbd
-            class="flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground max-md:hidden"
+            class={cn(
+              'flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground max-md:hidden',
+              canvas.dock && 'max-2xl:hidden'
+            )}
           >
             {#if isMac}<Command class="size-2.5" />K{:else}{shortcut}{/if}
           </kbd>

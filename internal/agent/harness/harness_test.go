@@ -81,6 +81,58 @@ func TestBuiltInLaunches(t *testing.T) {
 			files: []string{".gemini/settings.json"},
 		},
 	}
+	cases[Grok] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{argv: []string{"grok", s.Prompt}, rules: ".grok/AGENTS.md", files: []string{".grok/config.toml"}}
+	cases[Copilot] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{
+		argv: []string{"copilot", "--interactive", s.Prompt}, rules: ".copilot/copilot-instructions.md",
+		env:   map[string]string{"COPILOT_OFFLINE": "true", "COPILOT_PROVIDER_BASE_URL": "http://litellm:4000/v1", "COPILOT_PROVIDER_API_KEY": s.LLMKey, "COPILOT_MODEL": s.Model},
+		files: []string{".copilot/config.json", ".copilot/mcp-config.json"},
+	}
+	cases[CodeBuddy] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{
+		argv: []string{"codebuddy", s.Prompt, "--mcp-config", "/workspace/home/.yari/codebuddy-mcp.json"}, rules: ".codebuddy/CODEBUDDY.md",
+		env:   map[string]string{"CODEBUDDY_BASE_URL": "http://litellm:4000/v1", "CODEBUDDY_API_KEY": s.LLMKey, "CODEBUDDY_MODEL": s.Model},
+		files: []string{".yari/codebuddy-mcp.json"},
+	}
+	cases[QwenCode] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{
+		argv: []string{"qwen", "--prompt-interactive", s.Prompt}, rules: ".qwen/QWEN.md",
+		env:   map[string]string{"OPENAI_BASE_URL": "http://litellm:4000/v1", "OPENAI_API_KEY": s.LLMKey, "OPENAI_MODEL": s.Model},
+		files: []string{".qwen/settings.json"},
+	}
+	cases[Kilo] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{argv: []string{"kilo", s.ProjectDir, "--prompt", s.Prompt}, rules: ".config/kilo/AGENTS.md", files: []string{".config/kilo/kilo.json"}}
+	// Crush takes no first instruction: the prompt is left out.
+	cases[Crush] = struct {
+		argv  []string
+		rules string
+		env   map[string]string
+		files []string
+	}{argv: []string{"crush"}, rules: ".yari/AGENTS.md", files: []string{".config/crush/crush.json"}}
+	if len(cases) != len(BuiltIns()) {
+		t.Fatalf("%d cases for %d built-in harnesses", len(cases), len(BuiltIns()))
+	}
 	for id, want := range cases {
 		h, ok := BuiltIn(id)
 		if !ok {

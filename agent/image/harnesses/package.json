@@ -4,8 +4,14 @@
   "description": "The coding agent harnesses baked into the yari agent sandbox image. Versions are exact and at least a week old.",
   "dependencies": {
     "@anthropic-ai/claude-code": "2.1.346",
+    "@charmland/crush": "1.0.0",
+    "@github/copilot": "1.0.125",
     "@google/gemini-cli": "0.73.0",
+    "@kilocode/cli": "7.8.44",
     "@openai/codex": "0.177.4",
+    "@qwen-code/qwen-code": "0.29.10",
+    "@tencent-ai/codebuddy-code": "2.191.0",
+    "@xai-official/grok": "1.0.112",
     "opencode-ai": "1.19.6"
   }
 }

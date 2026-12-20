@@ -66,10 +66,12 @@ func (s *Server) StartSession(ctx context.Context, req *connect.Request[yariv1.S
 		harnessRef = harness.Default
 	}
 	var customID uuid.UUID
-	if _, ok := harness.BuiltIn(harnessRef); !ok {
+	if h, ok := harness.BuiltIn(harnessRef); !ok {
 		if customID, err = uuid.Parse(harnessRef); err != nil {
 			return nil, invalid("harness %q is not a built-in harness or an organization harness id (see ListHarnesses)", harnessRef)
 		}
+	} else if goal != "" && !h.AcceptsPrompt() {
+		return nil, invalid("%s cannot be started with a first instruction; start it and type in its terminal", h.Name)
 	}
 	model := req.Msg.Model
 	if model == "" {

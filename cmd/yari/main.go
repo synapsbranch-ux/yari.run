@@ -206,7 +206,7 @@ func newRoot(out io.Writer) *cobra.Command {
 	}
 	start.Flags().StringVar(&envID, "env", "", "environment id")
 	start.Flags().StringVar(&model, "model", "", "model alias (see the client's model picker)")
-	start.Flags().StringVar(&harnessRef, "harness", "", "opencode (default), claude-code, codex, gemini-cli, or an organization harness id")
+	start.Flags().StringVar(&harnessRef, "harness", "", "opencode (default), claude-code, codex, gemini-cli, grok, copilot, qwen-code, codebuddy, kilo, crush, or an organization harness id")
 	watch := &cobra.Command{
 		Use: "watch <session-id>", Short: "Stream the steps of a session until it ends", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

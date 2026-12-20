@@ -219,7 +219,8 @@ function mapHarness(h: pb.Harness): Harness {
     builtIn: h.builtIn,
     image: h.image,
     command: [...h.command],
-    protocol
+    protocol,
+    acceptsPrompt: h.acceptsPrompt
   };
 }
 

@@ -167,7 +167,7 @@ Intended capabilities were checked against each provider's current documentation
 
 ## AI agent and sandboxes
 
-Every Agent Session runs a coding agent in **its own isolated container**, in a **real terminal**. The person who starts a session picks the harness: **OpenCode** (the default), **Claude Code**, **Codex**, **Gemini CLI**, or one their organization added. The harness runs as it ships, in its own terminal UI, and the workbench shows that terminal (xterm.js) so you type into it directly. yari.run owns everything around it: the hardened sandbox, the model gateway with per-session keys and budgets, the yari tools exposed over MCP, the step log and the approvals. There is no agent loop, chat UI or model client in this repository.
+Every Agent Session runs a coding agent in **its own isolated container**, in a **real terminal**. The person who starts a session picks the harness: **OpenCode** (the default), **Claude Code**, **Codex**, **Gemini CLI**, **Grok Build**, **GitHub Copilot CLI**, **Qwen Code**, **CodeBuddy Code**, **Kilo Code**, **Crush**, or one their organization added. The harness runs as it ships, in its own terminal UI, and the workbench shows that terminal (xterm.js) so you type into it directly. yari.run owns everything around it: the hardened sandbox, the model gateway with per-session keys and budgets, the yari tools exposed over MCP, the step log and the approvals. There is no agent loop, chat UI or model client in this repository.
 
 ```mermaid
 flowchart LR
@@ -269,7 +269,7 @@ Pinned versions of the main pieces, checked against the registries and docs on t
 
 | Area | Versions |
 | --- | --- |
-| Database and infra | PostgreSQL 18.6, Zitadel v4.20.1, LiteLLM `v1.83.14-stable.patch.3` (`litellm-database`), agent harnesses OpenCode 1.19.6, Claude Code 2.1.346, Codex 0.177.4, Gemini CLI 0.73.0 |
+| Database and infra | PostgreSQL 18.6, Zitadel v4.20.1, LiteLLM `v1.83.14-stable.patch.3` (`litellm-database`), agent harnesses OpenCode 1.19.6, Claude Code 2.1.346, Codex 0.177.4, Gemini CLI 0.73.0, Grok Build 1.0.112, Copilot CLI 1.0.125, Qwen Code 0.29.10, CodeBuddy Code 2.191.0, Kilo Code 7.8.44, Crush 1.0.0 |
 | Go libraries | connect 1.21.1, pgx 5.13.0, River 0.51.2, go-oidc 3.22.0, MCP go-sdk 1.9.1, Docker SDK (`moby/moby/client`) 0.6.4, cobra 1.10, creack/pty 1.1.24, coder/websocket 1.8.16 |
 | Go tools (`tool` directives) | buf 1.75.0, sqlc 1.31.1, goose 3.30.2, protoc-gen-go, protoc-gen-connect-go. buf requires an unreleased `google.golang.org/protobuf` snapshot, which `go.mod` therefore pins |
 | TypeScript | Svelte 5.60.2, SvelteKit 3.5.2, adapter-static 4.0.1, Vite 8.4.2, Tailwind 4.3.5, shadcn-svelte 1.8.2, @xyflow/svelte 1.7.1, TanStack Svelte Query 6.4.10, TypeScript 6.0.3, protobuf-es and Connect-ES 2.x |
@@ -357,7 +357,7 @@ Opt-in tests, because they need infrastructure:
 | --- | --- |
 | `YARI_TEST_DATABASE_URL` | Database tests: RLS isolation, append-only logs, security definer functions, authorization inheritance, the API, the worker. Use the `yari_app` URL. |
 | `YARI_TEST_OWNER_DATABASE_URL` | The owner-role checks of the append-only triggers |
-| `YARI_TEST_DOCKER=1` | Hardened sandbox tests, and OpenCode plus an organization harness in a real sandbox reached through the API terminal relay. Needs `make agent-image`; `YARI_TEST_BASE_IMAGE` picks the plain image for the organization harness |
+| `YARI_TEST_DOCKER=1` | Hardened sandbox tests, OpenCode plus an organization harness in a real sandbox reached through the API terminal relay, and every built-in harness checked to call the gateway and the yari tools with the session's credentials. Needs `make agent-image`; `YARI_TEST_BASE_IMAGE` picks the plain image for the organization harness |
 
 ## Code generation
 
@@ -379,7 +379,7 @@ Opt-in tests, because they need infrastructure:
 
 ## Roadmap
 
-1. **MVP**: the canvas, real Railway, Vercel and Supabase adapters, Edges, logs, rollback, governance, and the agent sessions (OpenCode, Claude Code, Codex, Gemini CLI or your own harness) in per-session sandboxes behind the LiteLLM gateway.
+1. **MVP**: the canvas, real Railway, Vercel and Supabase adapters, Edges, logs, rollback, governance, and the agent sessions (ten built-in harnesses or your own) in per-session sandboxes behind the LiteLLM gateway.
 2. More adapters by demand, starting with `s3compat` storage.
 3. Unified logs and metrics.
 4. Real push notifications and OIDC on desktop and mobile.

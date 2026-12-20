@@ -43,13 +43,13 @@ func protocolFromProto(p yariv1.HarnessProtocol) (harness.Protocol, bool) {
 }
 
 func builtInToProto(h harness.Harness) *yariv1.Harness {
-	return &yariv1.Harness{Id: h.ID, Name: h.Name, Description: h.Description, BuiltIn: true, Command: h.Command, Protocol: protocolToProto[h.Protocol]}
+	return &yariv1.Harness{Id: h.ID, Name: h.Name, Description: h.Description, BuiltIn: true, Command: h.Command, Protocol: protocolToProto[h.Protocol], AcceptsPrompt: h.AcceptsPrompt()}
 }
 
 func harnessToProto(h dbsqlc.Harness) *yariv1.Harness {
 	return &yariv1.Harness{
 		Id: h.ID.String(), Name: h.Name, Image: h.Image, Command: h.Command, Protocol: protocolToProto[harness.Protocol(h.Protocol)],
-		Description: "Runs " + h.Image, CreatedBy: h.CreatedBy.String(), CreatedAt: ts(h.CreatedAt),
+		Description: "Runs " + h.Image, CreatedBy: h.CreatedBy.String(), CreatedAt: ts(h.CreatedAt), AcceptsPrompt: true,
 	}
 }
 

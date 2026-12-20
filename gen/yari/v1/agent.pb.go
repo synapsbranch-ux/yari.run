@@ -453,17 +453,19 @@ func (x *AgentSession) GetHarnessName() string {
 // Harness is a coding agent that runs in a session's terminal.
 type Harness struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// "opencode", "claude-code", "codex", "gemini-cli", or an organization harness id.
+	// A built-in harness id such as "opencode" or "claude-code", or an organization harness id.
 	Id          string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name        string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	BuiltIn     bool   `protobuf:"varint,4,opt,name=built_in,json=builtIn,proto3" json:"built_in,omitempty"`
 	// Organization harnesses only: the container image and the command that starts the terminal UI.
-	Image         string                 `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
-	Command       []string               `protobuf:"bytes,6,rep,name=command,proto3" json:"command,omitempty"`
-	Protocol      HarnessProtocol        `protobuf:"varint,7,opt,name=protocol,proto3,enum=yari.v1.HarnessProtocol" json:"protocol,omitempty"`
-	CreatedBy     string                 `protobuf:"bytes,8,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Image     string                 `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
+	Command   []string               `protobuf:"bytes,6,rep,name=command,proto3" json:"command,omitempty"`
+	Protocol  HarnessProtocol        `protobuf:"varint,7,opt,name=protocol,proto3,enum=yari.v1.HarnessProtocol" json:"protocol,omitempty"`
+	CreatedBy string                 `protobuf:"bytes,8,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Whether the harness can be handed a first instruction when it starts.
+	AcceptsPrompt bool `protobuf:"varint,10,opt,name=accepts_prompt,json=acceptsPrompt,proto3" json:"accepts_prompt,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -559,6 +561,13 @@ func (x *Harness) GetCreatedAt() *timestamppb.Timestamp {
 		return x.CreatedAt
 	}
 	return nil
+}
+
+func (x *Harness) GetAcceptsPrompt() bool {
+	if x != nil {
+		return x.AcceptsPrompt
+	}
+	return false
 }
 
 // AgentStep is one entry of the tamper-evident step log.
@@ -1741,7 +1750,7 @@ const file_yari_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x18\n" +
 	"\aharness\x18\x12 \x01(\tR\aharness\x12!\n" +
-	"\fharness_name\x18\x13 \x01(\tR\vharnessName\"\xaa\x02\n" +
+	"\fharness_name\x18\x13 \x01(\tR\vharnessName\"\xd1\x02\n" +
 	"\aHarness\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -1753,7 +1762,9 @@ const file_yari_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"created_by\x18\b \x01(\tR\tcreatedBy\x129\n" +
 	"\n" +
-	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xce\x02\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12%\n" +
+	"\x0eaccepts_prompt\x18\n" +
+	" \x01(\bR\racceptsPrompt\"\xce\x02\n" +
 	"\tAgentStep\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +

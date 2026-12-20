@@ -26,6 +26,8 @@ const MONO = new Set([
   'github',
   'ghcr',
   'codex',
+  'copilot',
+  'grok',
   'resend',
   'planetscale',
   'auth0',

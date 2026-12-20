@@ -103,6 +103,10 @@ agent-image: service-binaries ## Build the hardened agent sandbox image (yari-ag
 	rm -rf agent/image/build && mkdir -p agent/image/build/harnesses
 	cp agent/image/harnesses/package.json agent/image/harnesses/package-lock.json agent/image/build/harnesses/
 	cd agent/image/build/harnesses && npm ci --os=linux --cpu=x64 --libc=glibc --no-audit --no-fund
+	@# Several harnesses link or copy their binary into their own package when they install, and some
+	@# also pull variants for other C libraries. Drop those packages so the image holds each binary once.
+	cd agent/image/build/harnesses/node_modules && rm -rf @kilocode/cli-linux-x64* @xai-official/grok-linux-x64 \
+		@anthropic-ai/claude-code-linux-x64 opencode-linux-x64* @github/copilot-linuxmusl-x64
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o agent/image/build/yari-term ./cmd/yari-term
 	docker build -t yari-agent:dev $(if $(AGENT_BASE_IMAGE),--build-arg BASE_IMAGE=$(AGENT_BASE_IMAGE)) agent/image
 	$(COMPOSE) --profile agent build yari-mcp

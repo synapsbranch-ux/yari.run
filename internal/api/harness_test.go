@@ -37,9 +37,10 @@ func TestHarnessesBuiltInAndOrganization(t *testing.T) {
 	var ids []string
 	for _, x := range list.Msg.Harnesses {
 		require.True(t, x.BuiltIn)
+		require.Equal(t, x.Id != "crush", x.AcceptsPrompt, x.Id)
 		ids = append(ids, x.Id)
 	}
-	require.Equal(t, []string{"opencode", "claude-code", "codex", "gemini-cli"}, ids)
+	require.Equal(t, []string{"opencode", "claude-code", "codex", "gemini-cli", "grok", "copilot", "qwen-code", "codebuddy", "kilo", "crush"}, ids)
 
 	aider := &yariv1.CreateHarnessRequest{OrganizationId: o.ID.String(), Name: "Aider", Image: "registry.example.com/tools/aider:0.86",
 		Command: []string{"aider", "--no-auto-commits"}, Protocol: yariv1.HarnessProtocol_HARNESS_PROTOCOL_OPENAI}
@@ -71,9 +72,10 @@ func TestHarnessesBuiltInAndOrganization(t *testing.T) {
 
 	list, err = dev.Agent.ListHarnesses(ctx, connect.NewRequest(&yariv1.ListHarnessesRequest{OrganizationId: o.ID.String()}))
 	require.NoError(t, err)
-	require.Len(t, list.Msg.Harnesses, 5)
-	require.Equal(t, "Aider", list.Msg.Harnesses[4].Name)
-	require.Equal(t, []string{"aider", "--no-auto-commits"}, list.Msg.Harnesses[4].Command)
+	require.Len(t, list.Msg.Harnesses, len(ids)+1)
+	added := list.Msg.Harnesses[len(ids)]
+	require.Equal(t, "Aider", added.Name)
+	require.Equal(t, []string{"aider", "--no-auto-commits"}, added.Command)
 
 	// Another organization cannot see or use it.
 	other := dbtest.SeedOrg(t, h.pool)
@@ -95,6 +97,12 @@ func TestHarnessesBuiltInAndOrganization(t *testing.T) {
 	require.Equal(t, "Codex", s2.Msg.Session.HarnessName)
 	_, err = dev.Agent.StartSession(ctx, connect.NewRequest(&yariv1.StartSessionRequest{EnvironmentId: o.DevEnvID.String(), Harness: "vim"}))
 	require.Equal(t, connect.CodeInvalidArgument, code(err))
+	// Crush has no way to take a first instruction, so one is refused instead of silently dropped.
+	_, err = dev.Agent.StartSession(ctx, connect.NewRequest(&yariv1.StartSessionRequest{EnvironmentId: o.DevEnvID.String(), Harness: "crush", Goal: "fix the build"}))
+	require.Equal(t, connect.CodeInvalidArgument, code(err))
+	s3, err := dev.Agent.StartSession(ctx, connect.NewRequest(&yariv1.StartSessionRequest{EnvironmentId: o.DevEnvID.String(), Harness: "crush"}))
+	require.NoError(t, err)
+	require.Equal(t, "Crush", s3.Msg.Session.HarnessName)
 
 	// Deleting the harness keeps the session's record of it.
 	_, err = owner.Agent.DeleteHarness(ctx, connect.NewRequest(&yariv1.DeleteHarnessRequest{HarnessId: hid}))

@@ -310,6 +310,8 @@ export interface Harness {
   image: string;
   command: string[];
   protocol: HarnessProtocol;
+  /** Whether it can be handed a first instruction when it starts. */
+  acceptsPrompt: boolean;
 }
 
 export interface ModelInfo {

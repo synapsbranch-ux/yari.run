@@ -35,6 +35,12 @@ const (
 	ClaudeCode = "claude-code"
 	Codex      = "codex"
 	GeminiCLI  = "gemini-cli"
+	Grok       = "grok"
+	Copilot    = "copilot"
+	CodeBuddy  = "codebuddy"
+	QwenCode   = "qwen-code"
+	Crush      = "crush"
+	Kilo       = "kilo"
 	// Custom marks an organization harness in agent_sessions.runtime.
 	Custom = "custom"
 	// Default is the harness a session gets when none is chosen.
@@ -51,7 +57,12 @@ type Harness struct {
 	Image    string
 	Command  []string
 	Protocol Protocol
+	// NoPrompt marks a harness that has no way to take a first instruction when it starts.
+	NoPrompt bool
 }
+
+// AcceptsPrompt reports whether a first instruction can be handed to the harness at start.
+func (h Harness) AcceptsPrompt() bool { return !h.NoPrompt }
 
 // Session is what a harness is wired to.
 type Session struct {
@@ -78,7 +89,8 @@ type Launch struct {
 	Files map[string][]byte
 }
 
-// BuiltIns returns the built-in harnesses, default first.
+// BuiltIns returns the built-in harnesses, default first. Each one can be pointed at the session's
+// gateway key without an account of its own and speaks MCP, so it gets the yari tools.
 func BuiltIns() []Harness {
 	return []Harness{
 		{ID: OpenCode, Name: "OpenCode", BuiltIn: true, Command: []string{"opencode"}, Protocol: ProtocolOpenAI,
@@ -89,6 +101,18 @@ func BuiltIns() []Harness {
 			Description: "OpenAI's coding agent for the terminal."},
 		{ID: GeminiCLI, Name: "Gemini CLI", BuiltIn: true, Command: []string{"gemini"}, Protocol: ProtocolGemini,
 			Description: "Google's coding agent for the terminal."},
+		{ID: Grok, Name: "Grok Build", BuiltIn: true, Command: []string{"grok"}, Protocol: ProtocolOpenAI,
+			Description: "xAI's coding agent for the terminal."},
+		{ID: Copilot, Name: "GitHub Copilot CLI", BuiltIn: true, Command: []string{"copilot"}, Protocol: ProtocolOpenAI,
+			Description: "GitHub's coding agent for the terminal."},
+		{ID: QwenCode, Name: "Qwen Code", BuiltIn: true, Command: []string{"qwen"}, Protocol: ProtocolOpenAI,
+			Description: "Alibaba's open source coding agent for the terminal."},
+		{ID: CodeBuddy, Name: "CodeBuddy Code", BuiltIn: true, Command: []string{"codebuddy"}, Protocol: ProtocolOpenAI,
+			Description: "Tencent's coding agent for the terminal."},
+		{ID: Kilo, Name: "Kilo Code", BuiltIn: true, Command: []string{"kilo"}, Protocol: ProtocolOpenAI,
+			Description: "Open source coding agent for the terminal, by Kilo."},
+		{ID: Crush, Name: "Crush", BuiltIn: true, Command: []string{"crush"}, Protocol: ProtocolOpenAI, NoPrompt: true,
+			Description: "Charm's coding agent for the terminal."},
 	}
 }
 
@@ -113,6 +137,8 @@ func (h Harness) Launch(s Session) (Launch, error) {
 	l := Launch{Argv: append([]string{}, h.Command...), Env: baseEnv(s, h.Protocol), Files: map[string][]byte{}}
 	rules := map[string]string{
 		OpenCode: ".config/opencode/AGENTS.md", ClaudeCode: ".claude/CLAUDE.md", Codex: ".codex/AGENTS.md", GeminiCLI: ".gemini/GEMINI.md",
+		Grok: ".grok/AGENTS.md", Copilot: ".copilot/copilot-instructions.md", CodeBuddy: ".codebuddy/CODEBUDDY.md",
+		QwenCode: ".qwen/QWEN.md", Kilo: ".config/kilo/AGENTS.md",
 	}[h.ID]
 	if !h.BuiltIn || rules == "" {
 		rules = ".yari/AGENTS.md"
@@ -138,6 +164,18 @@ func (h Harness) Launch(s Session) (Launch, error) {
 		codex(s, &l)
 	case h.ID == GeminiCLI:
 		err = gemini(s, &l)
+	case h.ID == Grok:
+		grok(s, &l)
+	case h.ID == Copilot:
+		err = copilot(s, &l)
+	case h.ID == CodeBuddy:
+		err = codeBuddy(s, &l)
+	case h.ID == QwenCode:
+		err = qwen(s, &l)
+	case h.ID == Crush:
+		err = crush(s, &l, path.Join(s.Home, rules))
+	case h.ID == Kilo:
+		err = kilo(s, &l)
 	default:
 		return Launch{}, fmt.Errorf("unknown built-in harness %q", h.ID)
 	}
@@ -171,12 +209,11 @@ func baseEnv(s Session, p Protocol) map[string]string {
 
 func mustJSON(v any) ([]byte, error) { return json.MarshalIndent(v, "", "  ") }
 
-// openCode: a "yari" provider (OpenAI compatible, bundled in OpenCode) pointing at the gateway, the
-// session model as default, and the yari MCP server. Secrets stay in the environment through
-// OpenCode's {env:NAME} substitution.
-func openCode(s Session, l *Launch) error {
-	cfg := map[string]any{
-		"$schema":           "https://opencode.ai/config.json",
+// openCodeConfig is the configuration OpenCode and its forks read: a "yari" provider (OpenAI
+// compatible, bundled) pointing at the gateway, the session model as default, and the yari MCP
+// server. Secrets stay in the environment through the {env:NAME} substitution.
+func openCodeConfig(s Session) ([]byte, error) {
+	return mustJSON(map[string]any{
 		"autoupdate":        false,
 		"share":             "disabled",
 		"model":             "yari/" + s.Model,
@@ -201,14 +238,33 @@ func openCode(s Session, l *Launch) error {
 				"headers": map[string]string{"Authorization": "Bearer {env:YARI_MCP_TOKEN}", s.MCPHeader: s.ID},
 			},
 		},
-	}
-	b, err := mustJSON(cfg)
+	})
+}
+
+// openCode: the shared configuration, no model list or plugin downloads, and the project folder.
+func openCode(s Session, l *Launch) error {
+	b, err := openCodeConfig(s)
 	if err != nil {
 		return err
 	}
 	l.Files[path.Join(s.Home, ".config/opencode/opencode.json")] = b
 	l.Env["OPENCODE_DISABLE_MODELS_FETCH"] = "true"
 	l.Env["OPENCODE_DISABLE_DEFAULT_PLUGINS"] = "true"
+	l.Argv = append(l.Argv, s.ProjectDir)
+	if s.Prompt != "" {
+		l.Argv = append(l.Argv, "--prompt", s.Prompt)
+	}
+	return nil
+}
+
+// kilo: Kilo Code's terminal agent is built on OpenCode and reads the same configuration from its
+// own directory.
+func kilo(s Session, l *Launch) error {
+	b, err := openCodeConfig(s)
+	if err != nil {
+		return err
+	}
+	l.Files[path.Join(s.Home, ".config/kilo/kilo.json")] = b
 	l.Argv = append(l.Argv, s.ProjectDir)
 	if s.Prompt != "" {
 		l.Argv = append(l.Argv, "--prompt", s.Prompt)
@@ -300,6 +356,127 @@ func gemini(s Session, l *Launch) error {
 	if s.Prompt != "" {
 		l.Argv = append(l.Argv, "--prompt-interactive", s.Prompt)
 	}
+	return nil
+}
+
+// grok: Grok Build takes a custom model with a base URL and the name of the variable that holds
+// the key, and expands ${NAME} in MCP headers. Updates are off; the sandbox has no route to xAI.
+func grok(s Session, l *Launch) {
+	var b strings.Builder
+	b.WriteString("[models]\ndefault = \"yari\"\n\n[model.yari]\n")
+	fmt.Fprintf(&b, "model = %s\n", tomlString(s.Model))
+	fmt.Fprintf(&b, "name = %s\n", tomlString(s.Model+" (yari gateway)"))
+	fmt.Fprintf(&b, "base_url = %s\n", tomlString(s.LLMBaseURL+"/v1"))
+	b.WriteString("env_key = \"YARI_LLM_KEY\"\napi_backend = \"chat_completions\"\n\n")
+	b.WriteString("[cli]\nauto_update = false\n\n")
+	fmt.Fprintf(&b, "[mcp_servers.yari]\nurl = %s\n\n", tomlString(s.MCPURL))
+	b.WriteString("[mcp_servers.yari.headers]\nAuthorization = \"Bearer ${YARI_MCP_TOKEN}\"\n")
+	fmt.Fprintf(&b, "%s = %s\n", tomlString(s.MCPHeader), tomlString(s.ID))
+	l.Files[path.Join(s.Home, ".grok/config.toml")] = []byte(b.String())
+	if s.Prompt != "" {
+		l.Argv = append(l.Argv, s.Prompt)
+	}
+}
+
+// copilot: GitHub Copilot CLI in offline mode with a custom provider, so it needs no GitHub
+// sign-in and talks only to the gateway. The project folder is trusted ahead of time, and the yari
+// MCP server comes from its user-level file, where ${NAME} is expanded.
+func copilot(s Session, l *Launch) error {
+	state, err := mustJSON(map[string]any{"trustedFolders": []string{s.ProjectDir}})
+	if err != nil {
+		return err
+	}
+	mcp, err := mustJSON(map[string]any{"mcpServers": map[string]any{
+		"yari": map[string]any{"type": "http", "url": s.MCPURL, "tools": []string{"*"},
+			"headers": map[string]string{"Authorization": "Bearer ${YARI_MCP_TOKEN}", s.MCPHeader: s.ID}},
+	}})
+	if err != nil {
+		return err
+	}
+	l.Files[path.Join(s.Home, ".copilot/config.json")] = state
+	l.Files[path.Join(s.Home, ".copilot/mcp-config.json")] = mcp
+	l.Env["COPILOT_OFFLINE"] = "true"
+	l.Env["COPILOT_PROVIDER_BASE_URL"] = s.LLMBaseURL + "/v1"
+	l.Env["COPILOT_PROVIDER_API_KEY"] = s.LLMKey
+	l.Env["COPILOT_MODEL"] = s.Model
+	if s.Prompt != "" {
+		l.Argv = append(l.Argv, "--interactive", s.Prompt)
+	}
+	return nil
+}
+
+// codeBuddy: CodeBuddy Code takes an OpenAI compatible endpoint, key and model from its own
+// variables, and the yari MCP server from a config file that expands ${NAME}.
+func codeBuddy(s Session, l *Launch) error {
+	mcp, err := mustJSON(map[string]any{"mcpServers": map[string]any{
+		"yari": map[string]any{"type": "http", "url": s.MCPURL,
+			"headers": map[string]string{"Authorization": "Bearer ${YARI_MCP_TOKEN}", s.MCPHeader: s.ID}},
+	}})
+	if err != nil {
+		return err
+	}
+	mcpPath := path.Join(s.Home, ".yari/codebuddy-mcp.json")
+	l.Files[mcpPath] = mcp
+	l.Env["CODEBUDDY_BASE_URL"] = s.LLMBaseURL + "/v1"
+	l.Env["CODEBUDDY_API_KEY"] = s.LLMKey
+	l.Env["CODEBUDDY_MODEL"] = s.Model
+	// --mcp-config can take several values, so the prompt goes before it.
+	if s.Prompt != "" {
+		l.Argv = append(l.Argv, s.Prompt)
+	}
+	l.Argv = append(l.Argv, "--mcp-config", mcpPath)
+	return nil
+}
+
+// qwen: Qwen Code with OpenAI compatible auth from the standard variables, updates and usage
+// statistics off, and the yari MCP server. Like Gemini CLI, it expands $NAME in settings.
+func qwen(s Session, l *Launch) error {
+	settings, err := mustJSON(map[string]any{
+		"general":  map[string]any{"disableAutoUpdate": true, "disableUpdateNag": true},
+		"privacy":  map[string]any{"usageStatisticsEnabled": false},
+		"security": map[string]any{"auth": map[string]any{"selectedType": "openai"}, "folderTrust": map[string]any{"enabled": false}},
+		"model":    map[string]any{"name": s.Model},
+		"mcpServers": map[string]any{
+			"yari": map[string]any{"httpUrl": s.MCPURL, "headers": map[string]string{"Authorization": "Bearer $YARI_MCP_TOKEN", s.MCPHeader: s.ID}},
+		},
+	})
+	if err != nil {
+		return err
+	}
+	l.Files[path.Join(s.Home, ".qwen/settings.json")] = settings
+	l.Env["OPENAI_MODEL"] = s.Model
+	if s.Prompt != "" {
+		l.Argv = append(l.Argv, "--prompt-interactive", s.Prompt)
+	}
+	return nil
+}
+
+// crush: a "yari" provider (OpenAI chat completions) as the only provider, the yari MCP server,
+// and the rules file as global context. Crush expands $NAME in keys and headers. It has no flag
+// for a first instruction in its interactive mode.
+func crush(s Session, l *Launch, rulesPath string) error {
+	model := map[string]any{"model": s.Model, "provider": "yari"}
+	cfg, err := mustJSON(map[string]any{
+		"providers": map[string]any{
+			"yari": map[string]any{
+				"name": "yari gateway", "type": "completions", "base_url": s.LLMBaseURL + "/v1", "api_key": "$YARI_LLM_KEY",
+				"models": []map[string]any{{"id": s.Model, "name": s.Model, "context_window": 200000, "default_max_tokens": 8192}},
+			},
+		},
+		"models": map[string]any{"large": model, "small": model},
+		"mcp": map[string]any{
+			"yari": map[string]any{"type": "http", "url": s.MCPURL,
+				"headers": map[string]string{"Authorization": "Bearer $YARI_MCP_TOKEN", s.MCPHeader: s.ID}},
+		},
+		"options": map[string]any{
+			"disable_provider_auto_update": true, "disable_default_providers": true, "disable_metrics": true,
+			"global_context_paths": []string{rulesPath},
+		},
+	})
+	if err != nil {
+		return err
+	}
+	l.Files[path.Join(s.Home, ".config/crush/crush.json")] = cfg
 	return nil
 }
 

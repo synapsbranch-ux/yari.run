@@ -2,11 +2,12 @@
 #
 # yari agent sandbox image.
 #
-# One image carries every built-in harness (OpenCode, Claude Code, Codex, Gemini CLI) exactly as
-# they ship, plus yari-term, the terminal server that runs the harness chosen for a session in a
-# real PTY. Nothing is downloaded while this image builds: `make agent-image` stages the harnesses
-# (npm ci from the committed lockfile, integrity checked) and the static yari-term binary into
-# build/ first. The sandbox has no internet at run time either.
+# One image carries every built-in harness (OpenCode, Claude Code, Codex, Gemini CLI, Grok Build,
+# GitHub Copilot CLI, CodeBuddy Code, Qwen Code, Crush, Kilo Code) exactly as they ship, plus
+# yari-term, the terminal server that runs the harness chosen for a session in a real PTY. Nothing
+# is downloaded while this image builds: `make agent-image` stages the harnesses (npm ci from the
+# committed lockfile, integrity checked) and the static yari-term binary into build/ first. The
+# sandbox has no internet at run time either.
 #
 # Base: the official Node image (Debian bookworm with git, curl, python3, gcc and make), pinned by
 # tag and digest. To bump: pick a tag at least a week old, update both, then re-run the checks in
@@ -18,9 +19,9 @@ USER root
 COPY build/harnesses/node_modules /opt/harnesses/node_modules
 COPY build/yari-term /usr/local/bin/yari-term
 RUN set -eux; \
-    for bin in opencode claude codex gemini; do ln -s /opt/harnesses/node_modules/.bin/$bin /usr/local/bin/$bin; done; \
+    for bin in opencode claude codex gemini grok copilot codebuddy qwen crush kilo; do ln -s /opt/harnesses/node_modules/.bin/$bin /usr/local/bin/$bin; done; \
     ln -s "$(find /opt/harnesses/node_modules/@openai -path '*x86_64-unknown-linux-musl*' -name rg -type f | head -n1)" /usr/local/bin/rg; \
-    rg --version; opencode --version; claude --version; codex --version; gemini --version; \
+    rg --version; for bin in opencode claude codex gemini grok copilot codebuddy qwen crush kilo; do $bin --version; done; \
     install -d -o node -g node -m 0755 /workspace /workspace/project /workspace/home
 
 # Not secrets. HOME lives on the /workspace tmpfs because the root filesystem is read-only.
@@ -31,6 +32,8 @@ ENV HOME=/workspace/home \
     DISABLE_TELEMETRY=1 \
     OPENCODE_DISABLE_AUTOUPDATE=true \
     OPENCODE_DISABLE_LSP_DOWNLOAD=true \
+    GROK_DISABLE_AUTOUPDATER=1 \
+    COPILOT_AUTO_UPDATE=false \
     NO_UPDATE_NOTIFIER=1 \
     NPM_CONFIG_UPDATE_NOTIFIER=false
 

@@ -76,7 +76,7 @@ enum HarnessProtocol {
 
 // Harness is a coding agent that runs in a session's terminal.
 message Harness {
-  // "opencode", "claude-code", "codex", "gemini-cli", or an organization harness id.
+  // A built-in harness id such as "opencode" or "claude-code", or an organization harness id.
   string id = 1;
   string name = 2;
   string description = 3;
@@ -87,6 +87,8 @@ message Harness {
   HarnessProtocol protocol = 7;
   string created_by = 8;
   google.protobuf.Timestamp created_at = 9;
+  // Whether the harness can be handed a first instruction when it starts.
+  bool accepts_prompt = 10;
 }
 
 // AgentStep is one entry of the tamper-evident step log.
