@@ -2,6 +2,7 @@
   import Building2 from '@lucide/svelte/icons/building-2';
   import CircleCheckBig from '@lucide/svelte/icons/circle-check-big';
   import Files from '@lucide/svelte/icons/files';
+  import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
   import Plug from '@lucide/svelte/icons/plug';
   import Settings from '@lucide/svelte/icons/settings';
   import type { Component } from 'svelte';
@@ -66,6 +67,22 @@
   {/each}
 
   <div class="mt-auto">
+    <!-- Training opens as a page, not a side bar view. -->
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          <a
+            {...props}
+            href="/o/{orgSlug}/training"
+            aria-label="Training"
+            class="flex h-12 w-12 items-center justify-center text-muted-foreground/80 transition-colors hover:text-foreground"
+          >
+            <Gamepad2 class="size-6" strokeWidth={1.5} />
+          </a>
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Content side="right">Training</Tooltip.Content>
+    </Tooltip.Root>
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         aria-label="Manage"

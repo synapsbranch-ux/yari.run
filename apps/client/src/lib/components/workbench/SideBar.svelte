@@ -42,7 +42,7 @@
   const audit = auditQuery(() => (view === 'organization' ? org?.id : undefined));
 
   const orgPages = SECTIONS.filter((s) =>
-    ['members', 'roles', 'audit', 'tokens', 'usage', 'settings'].includes(s.id)
+    ['members', 'roles', 'audit', 'tokens', 'usage', 'training', 'settings'].includes(s.id)
   );
 </script>
 
